@@ -6,6 +6,7 @@ func check(ok,msg):
  print(('PASS: ' if ok else 'FAIL: ')+msg)
  if not ok:failures+=1
 func run():
+ ProjectSettings.set_setting("release/v069_scope", false)
  U.path_override='user://revision_policy.json'
  U._save({})
  for id in load('res://scripts/roster.gd').ids():
