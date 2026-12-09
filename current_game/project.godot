@@ -10,20 +10,22 @@ config_version=5
 
 [application]
 
-config/name="The Legends of Nous Research: Hermes, Breaking Containment"
-config/version="0.6.2"
+config/name="Legends of Nous Research v0.6.9 Alpha"
 config/use_custom_user_dir=true
-config/custom_user_dir_name="NRCU_v06"
+config/custom_user_dir_name="Legends_of_Nous_Research_Containment"
 config/description="Original 2.5D NRCU platform-fighter prototype"
 run/main_scene="res://scenes/startup.tscn"
 config/features=PackedStringArray("4.7")
 
 [autoload]
 
+MatchPreparation="*res://scripts/match_preparation.gd"
+
 FrontendCache="*res://scripts/frontend_cache.gd"
 
 MobileTouch="*res://scripts/mobile_touch.gd"
 DevMode="*res://scripts/dev_mode.gd"
+GameSettings="*res://scripts/game_settings.gd"
 
 [display]
 

@@ -1,5 +1,5 @@
 extends SceneTree
-# Isolate persistence before the main scene is instantiated.
+
 var failures := 0
 var checks := 0
 
@@ -24,5 +24,6 @@ func run() -> void:
 	check(slots.all(func(slot): return slot.has("costume") and config.valid_costume(slot.character, slot.costume)), "every default slot has a valid stable costume")
 	slots[0].costume = "invalid"
 	check(not config.validate(slots, false).is_empty(), "invalid costume is rejected before match launch")
-	print("COSTUME_INTEGRATION_COMPLETE checks=%d failures=%d" % [checks, failures])
-	print("COSTUME_INTEGRATION_COMPLETE");quit(1 if failures else 0)
+	print("COSTUME_INTEGRATION checks=%d failures=%d" % [checks, failures])
+	if failures == 0: print("COSTUME_INTEGRATION_COMPLETE")
+	quit(1 if failures else 0)

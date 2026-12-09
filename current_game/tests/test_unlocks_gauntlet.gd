@@ -1,8 +1,8 @@
 extends SceneTree
-# Fighter unlocks, challenger fights and the 7-encounter Story gauntlet.
-# Uses a scratch save (never the player's real user://nrcu_unlocks.json).
-# Match outcomes are FORCED fixtures (stocks set to 0 + production elimination
-# handler); they prove routing/saves, not natural combat.
+
+
+
+
 var failures := 0
 var U = load("res://scripts/unlocks.gd")
 const SAVE := "user://test_unlocks_gauntlet.json"
@@ -40,15 +40,17 @@ func _versus(arena) -> void:
 	_force_result(arena, arena.player_two)
 
 func run():
+	# Internal legacy progression, not the release-wide availability policy.
+	ProjectSettings.set_setting("release/v069_scope", false)
 	U.path_override = SAVE
 	U.bag_path_override = BAG
 	_wipe()
 	var dev = root.get_node("/root/DevMode")
 	dev.enabled = false
-	# ---- fresh save
-	for id in ["teknium", "turbofit", "doge_man"]: check(U.is_playable(id), "starter %s playable on a fresh save" % id)
-	for id in ["ggb", "bobo", "witcheer", "mephisto"]: check(U.is_locked(id), "%s locked on a fresh save" % id)
-	check(not U.is_playable("ice_mage"), "Ice Mage never playable")
+
+	for id in ["teknium", "turbofit", "doge_man", "ggb", "bobo", "don_piedro"]: check(U.is_playable(id), "starter %s playable on a fresh save" % id)
+	for id in ["witcheer", "mephisto"]: check(U.is_locked(id), "%s locked on a fresh save" % id)
+	check(U.is_playable("don_piedro"), "Don Piedro starts playable")
 	check(U.next_challenger() == "", "no challenger on a fresh save")
 
 	var arena = load("res://scenes/main.tscn").instantiate()
@@ -58,85 +60,71 @@ func run():
 	await process_frame
 	var row = arena.setup.rows[0]
 	var ids := _option_ids(row.character)
-	check(not arena.setup.tiles.has("ice_mage") and not row.character.visible, "visible versus roster has no Ice Mage")
-	check(ids.get("ggb", {}).get("disabled", false) and ids.ggb.text == "??? (Locked)", "GGB shows ??? (Locked) in versus")
+	check(arena.setup.tiles.has("don_piedro") and not row.character.visible, "visible versus roster includes Don Piedro")
+	check(ids.get("mephisto", {}).get("disabled", false) and ids.mephisto.text == "??? (Locked)", "Mephisto shows ??? (Locked) in versus")
 	check(not ids.get("teknium", {"disabled": true}).disabled, "Teknium selectable in versus")
 	for r in arena.setup.rows:
 		check(not r.character.is_item_disabled(r.character.selected), "default slot pick is unlocked (%s)" % r.character.get_selected_metadata())
 
-	# ---- GGB: two versus matches -> challenger -> lose -> returns -> win
+
 	await _versus(arena)
 	check(U.versus_matches() == 1 and U.next_challenger() == "", "1 versus match: no challenger yet")
-	arena.show_setup()
-	await _versus(arena)
-	check(U.versus_matches() == 2 and U.next_challenger() == "ggb", "2 versus matches: GGB condition met")
+	for i in range(1, U.mephisto_match_threshold()):
+		arena.show_setup()
+		await _versus(arena)
+	check(U.versus_matches() == U.mephisto_match_threshold() and U.next_challenger() == "mephisto", "configured versus threshold: Mephisto condition met")
 	await create_timer(1.9).timeout
 	var cs = arena.challenger_screen
 	check(cs.visible and cs.mode == "approach" and cs.title.text == "A NEW FIGHTER APPROACHES!", "approach screen appears after the result")
 	check(not arena.result_panel.visible, "result panel hidden behind approach screen")
 	await create_timer(1.0).timeout
+	cs.secondary.pressed.emit(); await process_frame
+	check(arena.setup.visible and U.is_locked("mephisto"), "LATER returns to setup without unlocking")
+	await _versus(arena); await create_timer(1.9).timeout
+	check(cs.visible and cs.challenger_id == "mephisto", "earned challenge returns after LATER")
+	await create_timer(1.0).timeout
 	cs.primary.pressed.emit()
 	await process_frame
-	check(arena.story_state == "challenger" and arena.player_two.character_id == "ggb" and arena.player_one.character_id == "teknium", "FIGHT starts P1's fighter vs GGB")
+	check(arena.story_state == "challenger" and arena.player_two.character_id == "mephisto" and arena.player_one.character_id == "teknium", "FIGHT starts P1's fighter vs MEPHISTO")
 	arena._cancel_ready()
 	_force_result(arena, arena.player_one)
-	check(cs.visible and cs.mode == "escaped" and U.is_locked("ggb"), "losing the challenger: GOT AWAY, still locked")
+	check(cs.visible and cs.mode == "escaped" and U.is_locked("mephisto"), "losing the challenger: GOT AWAY, still locked")
 	await create_timer(1.0).timeout
 	cs.primary.pressed.emit()
 	await process_frame
 	check(arena.setup.visible, "continue returns to setup")
 	await _versus(arena)
 	await create_timer(1.9).timeout
-	check(cs.visible and cs.challenger_id == "ggb", "GGB challenges again after the next match")
+	check(cs.visible and cs.challenger_id == "mephisto", "MEPHISTO challenges again after the next match")
 	await create_timer(1.0).timeout
 	cs.primary.pressed.emit()
 	await process_frame
 	arena._cancel_ready()
 	_force_result(arena, arena.player_two)
-	check(cs.mode == "joined" and cs.title.text == "GGB JOINS THE BATTLE!" and U.is_playable("ggb"), "beating GGB unlocks him")
+	check(cs.mode == "joined" and cs.title.text == "MEPHISTO JOINS THE BATTLE!" and U.is_playable("mephisto"), "beating MEPHISTO unlocks him")
 	await create_timer(1.0).timeout
 	cs.primary.pressed.emit()
 	await process_frame
 	ids = _option_ids(arena.setup.rows[0].character)
-	check(not ids.ggb.disabled and ids.ggb.text == "GGB", "GGB selectable in versus after unlock")
+	check(not ids.mephisto.disabled and ids.mephisto.text == "Mephisto", "MEPHISTO selectable in versus after unlock")
 
-	# ---- Later button
-	var f := FileAccess.open(BAG, FileAccess.WRITE); f.store_string(JSON.stringify({"doge_man": U.BOBO_SCORE - 1})); f.close()
-	check(U.next_challenger() == "", "bag score below %d: no Bobo challenger" % U.BOBO_SCORE)
-	f = FileAccess.open(BAG, FileAccess.WRITE); f.store_string(JSON.stringify({"doge_man": U.BOBO_SCORE})); f.close()
-	check(U.next_challenger() == "bobo", "bag score %d: Bobo condition met" % U.BOBO_SCORE)
-	await _versus(arena)
-	await create_timer(1.9).timeout
-	check(cs.visible and cs.challenger_id == "bobo", "Bobo approaches")
-	await create_timer(1.0).timeout
-	cs.secondary.pressed.emit()
-	await process_frame
-	check(arena.setup.visible and U.is_locked("bobo"), "LATER returns to setup; Bobo still locked")
-	await _versus(arena)
-	await create_timer(1.9).timeout
-	await create_timer(1.0).timeout
-	cs.primary.pressed.emit()
-	await process_frame
-	check(arena.player_two.get_script() == load("res://scripts/bobo_fighter.gd") and arena.bobo_health_bar.visible, "Bobo challenger is the 400 HP Bobo")
-	arena._cancel_ready()
-	arena.player_two.controls_enabled = true
-	arena.player_two.receive_hit(400, Vector3.RIGHT, 0)
-	check(U.is_playable("bobo") and cs.mode == "joined", "beating Bobo (HP) unlocks him")
-	await create_timer(1.0).timeout
-	cs.primary.pressed.emit()
-	await process_frame
 
-	# ---- Story gauntlet (Teknium)
+	for score in [U.BOBO_SCORE - 1, U.BOBO_SCORE]:
+		var file := FileAccess.open(BAG, FileAccess.WRITE)
+		file.store_string(JSON.stringify({"doge_man": score})); file.close()
+		check(U.best_bag_score() == score and U.is_playable("bobo") and U.next_challenger() == "", "bag score persists without retired Bobo gate")
+
+
 	arena.open_story()
 	var story_ids := _option_ids(arena.story_character)
 	check(story_ids.has("ggb") and not story_ids.ggb.disabled, "unlocked GGB is a Story hero")
-	check(story_ids.get("witcheer", {}).get("disabled", false) and story_ids.get("mephisto", {}).get("disabled", false), "Witcheer/Mephisto locked in Story select")
-	check(not story_ids.has("ice_mage") and not story_ids.has("bobo"), "Ice Mage/Bobo not Story heroes")
+	check(story_ids.get("witcheer", {}).get("disabled", false) and not story_ids.get("mephisto", {}).get("disabled", true), "Witcheer locked and earned Mephisto available in Story")
+	check(story_ids.has("don_piedro") and not story_ids.don_piedro.disabled and story_ids.has("bobo") and not story_ids.bobo.disabled, "Don Piedro/Bobo available as beta Story heroes")
 	for i in arena.story_character.item_count:
 		if arena.story_character.get_item_metadata(i) == "teknium": arena.story_character.select(i)
 	arena.story_action.pressed.emit()
 	await process_frame
-	check(arena.story_route == ["bobo", "ice_mage", "witcheer", "ggb", "turbofit", "doge_man"], "Teknium route skips Teknium; rejected Mephisto boss absent")
+	check(arena.story_route == ["bobo", "don_piedro", "witcheer", "ggb", "turbofit", "doge_man"], "Teknium route skips Teknium; rejected Mephisto boss absent")
 	for n in arena.story_route.size():
 		var opp: String = arena.story_route[n]
 		if opp == "turbofit":
@@ -180,7 +168,7 @@ func run():
 	cs.primary.pressed.emit()
 	await process_frame
 
-	# ---- Story loss retries the current encounter
+
 	arena.open_story()
 	arena.story_action.pressed.emit()
 	await process_frame
@@ -193,20 +181,25 @@ func run():
 	_force_result(arena, arena.player_one)
 	check(arena.story_state == "lost" and arena.story_action.text == "RETRY", "loss offers RETRY")
 	arena.story_action.pressed.emit(); await process_frame
-	check(arena.story_encounter == 1 and arena.player_two.character_id == "ice_mage", "retry keeps the current encounter")
+	check(arena.story_encounter == 1 and arena.player_two.character_id == "don_piedro", "retry keeps the current encounter")
 
-	# ---- Mephisto hardest gate
-	check(U.next_challenger() == "" and not U.condition_met("mephisto"), "Mephisto gated: only Teknium has cleared Story")
-	U.record_story_clear("turbofit")
-	check(not U.condition_met("mephisto"), "Mephisto still gated without Doge Man's clear")
-	U.record_story_clear("doge_man")
-	check(U.condition_met("mephisto") and U.next_challenger() == "mephisto", "all 3 starters cleared + GGB/Bobo/Witcheer unlocked: Mephisto approaches")
-	check(U.CHALLENGER_DIFFICULTY.mephisto == "hard", "Mephisto challenger is a Hard bot")
 
-	# ---- Dev Mode
+	_wipe()
+	U.record_story_clear("teknium"); U.record_story_clear("turbofit"); U.record_story_clear("doge_man")
+	check(not U.condition_met("mephisto") and U.next_challenger() == "witcheer", "three Story clears alone never earn Mephisto")
+	U.record_unlock("witcheer")
+	for i in U.mephisto_match_threshold() - 1: U.record_versus_match()
+	check(not U.condition_met("mephisto") and U.next_challenger() == "", "below configured versus threshold remains locked")
+	U.record_versus_match()
+	check(U.condition_met("mephisto") and U.next_challenger() == "mephisto" and U.is_locked("mephisto"), "threshold earns challenge, never automatic unlock")
+	check(U.CHALLENGER_DIFFICULTY.mephisto == "hard", "Mephisto challenger remains Hard")
+	var saved = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
+	check(saved.versus_matches == U.mephisto_match_threshold() and saved.story_clears == 3 and saved.unlocked == ["witcheer"], "persisted counters and unlock membership exact")
+
+
 	_wipe()
 	dev.enabled = true
-	check(U.is_playable("mephisto") and U.is_playable("ggb") and not U.is_playable("ice_mage"), "Dev Mode unlocks all except Ice Mage")
+	check(U.is_playable("mephisto") and U.is_playable("ggb") and U.is_playable("don_piedro"), "Dev Mode unlocks all beta fighters")
 	check(U.next_challenger() == "", "no challengers in Dev Mode")
 	dev.enabled = false
 	arena.queue_free()

@@ -1,7 +1,7 @@
 @tool
 extends EditorScenePostImport
-# Preserve the ten established 30Hz imported clips. Only the four approved
-# magic cuts need 24Hz baking so source events do not land between re-baked keys.
+
+
 func _post_import(scene: Node) -> Object:
     var document := GLTFDocument.new()
     var state := GLTFState.new()
@@ -17,8 +17,8 @@ func _post_import(scene: Node) -> Object:
         if library.has_animation(clip): library.remove_animation(clip)
         library.add_animation(clip, source_player.get_animation(clip).duplicate(true))
     exact.free()
-    # Keep the approved jump's every 30Hz source sample; the default scene
-    # optimizer otherwise removes keys and shifts the head/limb poses.
+
+
     var jump_state := GLTFState.new()
     var jump_error := document.append_from_file(get_source_file(), jump_state)
     if jump_error != OK:

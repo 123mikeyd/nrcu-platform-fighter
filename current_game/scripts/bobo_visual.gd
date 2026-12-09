@@ -30,8 +30,8 @@ func _ready() -> void:
                 var material: StandardMaterial3D = source.duplicate()
                 if albedo: material.albedo_texture = albedo
                 material.albedo_color = Color.WHITE
-                # Godot reads metallic from B and roughness from G of this
-                # reviewed combined map; both slots must point to the same map.
+
+
                 if metal_rough:
                     material.metallic_texture = metal_rough
                     material.roughness_texture = metal_rough

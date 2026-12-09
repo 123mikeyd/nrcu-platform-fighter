@@ -1,8 +1,9 @@
 extends Node
-# Character-specific static crouch holds with reversible FK transitions.
-# Entry/exit are a responsive reversible FK blend (gameplay transition, not authored animation):
-# Doge .18s, Tek/Turbo .30s. The previous authored Tek v004 / Turbo v005 libraries stay on disk.
-# A grounded down-basic started from the crouch begins on the crouch pose and blends into the attack.
+
+
+
+
+
 const STAMP := "20260928"
 const ATTACK_BLEND := 0.12
 var actor
@@ -54,20 +55,20 @@ func attack_started() -> bool:
  return actor.is_grounded() and actor.hitstun<=0 and (actor.attack_cooldown>0 or (actor.character_id=="turbofit" and not actor.turbofit_attack_clip.is_empty()))
 func cancel():
  if phase=="idle":return
- # A down-basic launched from the crouch starts on the crouch pose (Doge's cape attack does this itself).
- # Tek's planted derivative already has the exact crouch as its first pose.
- # A second FK overlay would displace its anchored foot and replay the stand-up.
+
+
+
  if actor.character_id!="doge_man" and not (actor.character_id=="teknium" and actor.last_move=="LOW SWEEP") and amount>=.5 and attack_started():attack_modifier.start(ATTACK_BLEND*amount)
  phase="idle";amount=0;hold_time=0
  if actor.character_id=="doge_man" and not actor.doge_cape_attack.active:
   actor.doge_cape_attack.reset_morphs()
-  # FK crouch already owns the displayed pose. Discard the paused bark clock
-  # before native locomotion blends, or it reintroduces crouch for one frame.
+
+
   view.animation_player.stop(true)
  view.current_clip=""
  view.animation_player.speed_scale=1
  if actor.character_id!="teknium":view.position.y=base_y
- # Native presenter owns the next pose; never restore collision or movement tuning.
+
 func guard():
  if not allowed():cancel()
 func present(delta:float,interrupted:bool) -> bool:
@@ -79,7 +80,7 @@ func present(delta:float,interrupted:bool) -> bool:
  if phase=="idle" and not down:return false
  var old=amount
  if phase=="idle":
-  # Start from whatever the presenter shows now (idle, mosh idle, end of an attack): no pop.
+
   entry_from.clear()
   for b in skeleton.get_bone_count():entry_from.append(skeleton.get_bone_pose(b))
   base_y=view.position.y
@@ -103,7 +104,7 @@ func present(delta:float,interrupted:bool) -> bool:
  var from:Array[Transform3D]=entry_from if phase!="exit" and entry_from.size()==skeleton.get_bone_count() else standing
  for b in skeleton.get_bone_count():
   skeleton.set_bone_pose(b,from[b].interpolate_with(endpoint[b],weight))
- # Tek's presenter lifts Idle by a floor offset; the crouch hold is authored on the floor (y=0).
+
  view.position.y=lerpf(base_y,0.0,weight)
  if actor.character_id=="teknium":
   view.placement_from=view.position.y;view.placement_target=view.position.y;view.placement_elapsed=.06
@@ -111,7 +112,7 @@ func present(delta:float,interrupted:bool) -> bool:
  sync_receivers()
  return true
 func sync_receivers():
- # Fitted Tek receivers must not remain at the last crouch sample on release.
- # Doge deliberately retains the pre-existing movement-capsule fallback.
+
+
  var hurt=actor.get_node_or_null("BodyHurtboxes")
  if hurt:hurt.sync()

@@ -1,5 +1,5 @@
 extends RefCounted
-# Main-scene preload dependency closure; textures/meshes only, never worker script compilation.
+
 const PATHS = [
  "res://assets/bobo/bobo.glb",
  "res://assets/doge_man/doge_attacks.glb",
@@ -24,5 +24,19 @@ const PATHS = [
  "res://assets/turbofit/snapline_clips_v001.tres",
  "res://assets/turbofit/turbofit_animations.glb",
  "res://assets/witcheer/idle/relaxed_idle.tres",
- "res://assets/witcheer/witcheer_run.glb"
+ "res://assets/witcheer/witcheer_run.glb",
+
+ "res://assets/doge_man/bark/doge_with_bark_mouth.glb",
+ "res://assets/mephisto_four/down.res",
+ "res://assets/mephisto_four/guardian_b.tres",
+ "res://assets/mephisto_four/neutral.res",
+ "res://assets/mephisto_four/proud.res",
+ "res://assets/mephisto_four/side.res",
+ "res://assets/mephisto_girl2/axe_approved.res",
+ "res://assets/shadow_beast_rev002/shadow_beast_rev002.glb",
+ "res://assets/teknium/grenade/grenadada.glb",
+ "res://assets/witcheer/idle/dapper_cane_idle_v004.tres",
+ "res://assets/witcheer/idle/dapper_cane_v004.scn",
+ "res://assets/witcheer/locomotion_v002/HurtCaneReturnV002.tres",
+ "res://assets/witcheer/locomotion_v002/WalkRelaxedV002.tres",
 ]

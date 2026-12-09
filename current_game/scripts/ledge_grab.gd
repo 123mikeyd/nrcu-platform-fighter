@@ -1,7 +1,9 @@
 extends Node
-# Doge Man, Teknium and TurboFit.
-# each clip carries its Blender ledge-edge point in skeleton space, and the fighter origin is placed so
-# that point lands on the game ledge corner. The controller owns position; no physics while on the ledge.
+
+
+
+
+
 const FPS := 30.0
 const CONFIG := {
 	"doge_man": {
@@ -11,7 +13,8 @@ const CONFIG := {
 		"catch": [13.0, 45.0, 0.45],   # source frames from..to, gameplay seconds
 		"climb": [20.0, 131.0, 1.25],
 	},
-	# Same Mixamo sources/frame layout and v3e fingertip method as Doge, retargeted onto Tek's game rig.
+
+
 	"teknium": {
 		"view": "TekniumVisual",
 		"library": "res://assets/teknium/ledge_v001_20261001.tres",
@@ -19,15 +22,16 @@ const CONFIG := {
 		"catch": [13.0, 45.0, 0.45],
 		"climb": [20.0, 131.0, 1.25],
 	},
-	# Same Mixamo sources and v3e fingertip method; skeleton space is -Z up / +Y back (rig node rotated).
+
+
 	"turbofit": {
 		"view": "TurboFitVisual",
 		"library": "res://assets/turbofit/turbofit_ledge_v001_20261001.tres",
 		"edge": {"LedgeCatch": Vector3(0, 128.058655, -205.07164), "LedgeHang": Vector3(0, 22.447077, -228.733582), "LedgeClimb": Vector3(0, 21.724012, -228.556351)},
 		"catch": [13.0, 45.0, 0.45],
 		"climb": [0.0, 131.0, 1.5],
-		# Turbo hangs ~0.62 m lower than Tek; 13.0 gives him about the same clearance over the top
-		# as Doge/Tek get from LEDGE_JUMP_SPEED (gravity 25 m/s^2).
+
+
 		"jump_speed": 13.0,
 	},
 }
@@ -58,7 +62,7 @@ var armed := {}
 var assist_hold := -1.0
 var jump_assist := 0.0          # after a ledge jump: push toward the stage once he has cleared the top
 var stock_at_grab := 0
-# telemetry for tests/review
+
 var grabs := 0
 var climbs := 0
 var drops := 0
@@ -100,7 +104,7 @@ func valid_actor() -> bool:
 		and actor.hitstun <= 0 and actor.freeze_remaining <= 0 and actor.sleep_remaining <= 0 \
 		and not is_instance_valid(actor.caught_by) and not (actor.tumble and actor.tumble.active)
 
-# ---- ledges: solid (non pass-through) stage boxes on layer 1 ----
+
 func ledges() -> Array:
 	var out := []
 	var root = actor.get_parent()
@@ -116,7 +120,7 @@ func ledges() -> Array:
 				out.append({"key": "%d:L" % body.get_instance_id(), "edge": Vector3(c.x - half.x, top, 0), "side": -1.0})
 	return out
 
-# World offset (from the fighter origin) of a clip's ledge-edge point for a facing. Pose-independent.
+
 func edge_offset(clip: String, f: float) -> Vector3:
 	var skel_in_model: Transform3D = view.model.global_transform.affine_inverse() * skeleton.global_transform
 	var model_t := Transform3D(Basis(Vector3.UP, f * PI / 2), view.model.position)
@@ -128,7 +132,7 @@ func hang_spot(edge: Vector3, s: float) -> Vector3:
 	p.z = 0
 	return p
 
-# ---- called from Fighter._physics_process before tumble; true = this tick is owned by the ledge ----
+
 func tick(delta: float) -> bool:
 	cooldown = maxf(0.0, cooldown - delta)
 	intangible = maxf(0.0, intangible - delta)
@@ -188,11 +192,11 @@ func present() -> void:
 	actor.velocity = Vector3.ZERO
 	if actor.crouch_pose: actor.crouch_pose.sync_receivers()
 
-# ---- called from Fighter._physics_process after movement ----
+
 func after_move() -> void:
 	if jump_assist > 0.0:
-		# Ledge jump: rise beside the wall, then drift onto the stage for a short window.
-		# Any held left/right or landing, hit or new move hands control straight back.
+
+
 		var dt: float = actor.get_physics_process_delta_time()
 		var steer: bool = actor._read_raw_controls(0).left or actor._read_raw_controls(0).right
 		if actor.hitstun > 0 or actor.is_grounded() or steer or actor.coordinate_state().control_lane() != "input":
@@ -236,7 +240,7 @@ func grab(l: Dictionary) -> void:
 	present()
 
 func _release(reason: String) -> void:
-	# Start physics outside the stage wall so the movement capsule never begins inside it.
+
 	var p: Vector3 = actor.global_position
 	if (p.x - edge_point.x) * side < WALL_CLEAR: p.x = edge_point.x + side * WALL_CLEAR
 	actor.global_position = p
@@ -257,7 +261,7 @@ func ledge_jump() -> void:
 	actor.jumps_used = 0
 	actor.try_jump()
 	actor.velocity.y = cfg.get("jump_speed", LEDGE_JUMP_SPEED)
-	# Ledge-jump speeds are tuned for classic gravity 25: keep it for this flight (SSB64 Batch 2 jump arc).
+
 	if actor.get("ssb_movement"): actor.ssb_movement.begin_authored_flight()
 	actor.velocity.x = 0.0
 	jump_assist = 0.8; assist_hold = -1.0
@@ -265,7 +269,7 @@ func ledge_jump() -> void:
 	ledge_jumps += 1
 
 func finish_climb() -> void:
-	# Keep the visible hips where the climb ended, then stand on the stage top in the ordinary Idle.
+
 	var hb := skeleton.find_bone("Hips")
 	if hb < 0: hb = skeleton.find_bone("mixamorig_Hips")   # TurboFit's Mixamo rig
 	var hips_end: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(hb).origin
@@ -284,8 +288,8 @@ func finish_climb() -> void:
 	actor.velocity = Vector3.ZERO
 	view.current_clip = "Idle"
 	if cfg.view == "TurboFitVisual":
-		# He was falling when he grabbed; without this his visual plays Landing after standing up.
-		# The 1 cm drop onto the top would also count as a fall, so snap him onto the floor now.
+
+
 		view.falling = false; view.landing_remaining = 0.0
 		actor.apply_floor_snap()
 	climbs += 1; last_event = "climbed"

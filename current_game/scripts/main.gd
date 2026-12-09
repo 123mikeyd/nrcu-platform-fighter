@@ -4,6 +4,10 @@ const FighterScript = preload("res://scripts/fighter.gd")
 const Config = preload("res://scripts/match_config.gd")
 const SetupScript = preload("res://scripts/match_setup.gd")
 const DemoStyle = preload("res://scripts/demo_style.gd")
+var preparing := false
+var preparation_serial := 0
+var preparation_cover: ColorRect
+var preparation_text: Label
 var ready_remaining := 0.0
 var go_remaining := 0.0
 var ready_label: Label
@@ -18,7 +22,7 @@ var hud_labels: Array[Label] = []
 var setup: Control
 var teams_enabled := false
 var active_slots: Array = []
-# Local two-encounter run. Empty state means ordinary freeplay.
+
 var story_state := ""
 var story_encounter := 0
 var story_hero := "turbofit"
@@ -50,13 +54,15 @@ var pause_menu: Control
 var dev_overlay: Node3D
 var heavy_bag_mode: Node   # Heavy Bag mini-game round (null outside the mini-game)
 
+
 const Unlocks = preload("res://scripts/unlocks.gd")
-# Provisional order, not a difficulty ranking. The chosen hero is skipped.
-# Rejected Boss_Meph encounter removed; no replacement boss introduced.
-const STORY_ORDER := ["bobo", "ice_mage", "witcheer", "ggb", "turbofit", "doge_man", "teknium"]
+
+
+const STORY_ORDER := ["bobo", "don_piedro", "witcheer", "ggb", "turbofit", "doge_man", "teknium"]
 const StoryCredits = preload("res://scripts/story_credits.gd")
 var story_route: Array = []
-# victory screen after Story wins, and the STORY COMPLETE? ending + credits roll.
+
+
 var story_vs: Control
 var story_ending: Control
 var story_video: Control
@@ -70,7 +76,7 @@ var challenger_screen: Control
 var challenger_id := ""
 var challenger_hero := "teknium"
 var _challenger_serial := 0
-# Public v0.5 freeplay worlds (character_world.gd); Story/Challenger/Heavy Bag use Fortress there.
+
 const FREEPLAY_WORLDS := ["hall", "meadow"]
 var _special_mode_start := false
 var world: Node3D
@@ -84,7 +90,7 @@ func _ready() -> void:
     var backdrop_start := get_child_count()
     _build_hangar_backdrop()
     var terminal := preload("res://scripts/kainan_terminal.gd").new()
-    # Fortress: keep the Kainan cameo clear of the shaft/bed silhouette (from the v9 candidate).
+
     terminal.position = Vector3(-13.0, 1.0, -6.5)
     terminal.scale = Vector3.ONE * 1.25
     add_child(terminal)
@@ -99,7 +105,7 @@ func _ready() -> void:
     add_child(menu_layer)
     setup = SetupScript.new()
     menu_layer.add_child(setup)
-    setup.start_requested.connect(start_match)
+    setup.start_requested.connect(prepare_match)
     setup.story_requested.connect(open_story)
     setup.heavy_bag_requested.connect(open_heavy_bag)
     setup.back_requested.connect(back_to_menu)
@@ -153,7 +159,8 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
     var mobile = get_node_or_null("/root/MobileTouch")
     var touch_hud: bool = mobile != null and mobile.touch_mode
-    # Damage/stocks, P1 markers, READY/GO and results stay.
+
+
     var dev = get_node_or_null("/root/DevMode")
     var dev_on: bool = dev != null and dev.enabled
     hud_title.visible = dev_on
@@ -175,6 +182,10 @@ func _process(_delta: float) -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
     if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+        if preparing:
+            show_setup()
+            get_viewport().set_input_as_handled()
+            return
         if pause_menu.visible:
             pause_menu.back()
             get_viewport().set_input_as_handled()
@@ -190,17 +201,18 @@ func _unhandled_key_input(event: InputEvent) -> void:
     elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_R and match_over:
         _reset_match()
 
-## A live fight (freeplay or Story) with no menu or result screen on top.
+
 func match_active() -> bool:
-    return not fighters.is_empty() and not setup.visible and not story_panel.visible and not result_panel.visible and not match_over
+    return not preparing and not fighters.is_empty() and not setup.visible and not story_panel.visible and not result_panel.visible and not match_over
 
 func pause_match() -> void:
+    if preparing: return
     DevMode.set_menu_paused(true)
     pause_menu.open()
 
 func resume_match() -> void:
     _close_pause()
-    # Keys used to click menu buttons (Space/Enter) must not fire moves on resume.
+
     for fighter in fighters:
         if fighter.controls_enabled and fighter.control_type == "human":
             var held: Dictionary = fighter.read_controls(0)
@@ -220,6 +232,7 @@ func back_to_menu() -> void:
     get_tree().change_scene_to_file("res://scenes/home.tscn")
 
 func show_setup() -> void:
+    _cancel_preparation()
     if pause_menu:
         pause_menu.clear_guide()
         pause_menu.hide()
@@ -241,9 +254,8 @@ func show_setup() -> void:
     for fighter in fighters:
         fighter.controls_enabled = false
         fighter._clear_move_state()
-        # Retained match actors are not previews: stop rendering/ticking in menus.
-        fighter.hide()
-        fighter.process_mode = Node.PROCESS_MODE_DISABLED
+
+        _park_fighter.call_deferred(fighter)
     for projectile in get_tree().get_nodes_in_group("projectiles") + get_tree().get_nodes_in_group("goo_puddles"):
         projectile.queue_free()
     match_over = false
@@ -253,15 +265,28 @@ func show_setup() -> void:
     setup.find_child("StartMatchButton",true,false).grab_focus()
 
 func start_match(slots: Array, teams: bool, bobo_encounter := false, heavy_bag := false) -> bool:
+    if preload("res://scripts/release_scope.gd").active() and bobo_encounter: return false
+
+    if heavy_bag: return false
     var validation_slots := slots.duplicate(true)
     if bobo_encounter and validation_slots[1].character == "bobo":
-        validation_slots[1].character = "ice_mage"
+        validation_slots[1].character = "don_piedro"
     var error := Config.validate(validation_slots, teams)
     if not error.is_empty():
         setup.error_label.text = error
         return false
     var level: String = setup.selected_level()
     if (_special_mode_start or bobo_encounter or heavy_bag) and level in FREEPLAY_WORLDS: level = "debug"
+    _cancel_preparation()
+    _reset_construction(slots, teams, level)
+    var palette_counts: Dictionary = {}
+    for i in range(slots.size()):
+        var slot: Dictionary = slots[i]
+        if slot.kind != "empty": _spawn_match_fighter(slot, i, teams, palette_counts, bobo_encounter, heavy_bag)
+    _finish_construction(bobo_encounter)
+    return true
+
+func _reset_construction(slots: Array, teams: bool, level: String) -> void:
     apply_level(level)
     for fighter in fighters:
         remove_child(fighter)
@@ -280,33 +305,32 @@ func start_match(slots: Array, teams: bool, bobo_encounter := false, heavy_bag :
     teams_enabled = teams
     match_over = false
     winner_label.visible = false
+
+func _spawn_match_fighter(slot: Dictionary, i: int, teams: bool, palette_counts: Dictionary, bobo_encounter: bool, heavy_bag: bool) -> void:
     var roster = load("res://scripts/roster.gd")
-    var palette_counts: Dictionary = {}
-    for i in range(slots.size()):
-        var slot: Dictionary = slots[i]
-        if slot.kind == "empty":
-            continue
-        var fighter = _create_fighter(slot, i, bobo_encounter, heavy_bag)
-        fighter.character_id = slot.character
-        fighter.costume_id = str(slot.get("costume", Config.default_costume(slot.character)))
-        fighter.fighter_name = roster.display_name(slot.character).to_upper()
-        fighter.player_index = i + 1
-        var palette_index: int = palette_counts.get(slot.character, 0)
-        fighter.body_color = roster.palette(slot.character, palette_index)
-        palette_counts[slot.character] = palette_index + 1
-        fighter.team_id = slot.team if teams else -1
-        fighter.control_type = slot.kind
-        fighter.bot_difficulty = slot.difficulty
-        fighter.input_device = slot.device
-        fighter.position = Vector3([-6.5, -2.2, 2.2, 6.5][i], 0.2, 0)
-        add_child(fighter)
-        fighter.eliminated.connect(_on_fighter_eliminated)
-        hud_labels[fighters.size()].modulate = Config.PLAYER_COLORS[i]
-        var player_marker: Label3D = fighter.get_node_or_null("PlayerLabel")
-        if player_marker:
-            player_marker.modulate = Config.PLAYER_COLORS[i]
-            player_marker.text = "P%d" % [i + 1] + (" · " + ("A" if slot.team == 0 else "B") if teams else "")
-        fighters.append(fighter)
+    var fighter = _create_fighter(slot, i, bobo_encounter, heavy_bag)
+    fighter.character_id = slot.character
+    fighter.costume_id = str(slot.get("costume", Config.default_costume(slot.character)))
+    fighter.fighter_name = roster.display_name(slot.character).to_upper()
+    fighter.player_index = i + 1
+    var palette_index: int = palette_counts.get(slot.character, 0)
+    fighter.body_color = roster.palette(slot.character, palette_index)
+    palette_counts[slot.character] = palette_index + 1
+    fighter.team_id = slot.team if teams else -1
+    fighter.control_type = slot.kind
+    fighter.bot_difficulty = slot.difficulty
+    fighter.input_device = slot.device
+    fighter.position = Vector3([-6.5, -2.2, 2.2, 6.5][i], 0.2, 0)
+    add_child(fighter)
+    fighter.eliminated.connect(_on_fighter_eliminated)
+    hud_labels[fighters.size()].modulate = Config.PLAYER_COLORS[i]
+    var player_marker: Label3D = fighter.get_node_or_null("PlayerLabel")
+    if player_marker:
+        player_marker.modulate = Config.PLAYER_COLORS[i]
+        player_marker.text = "P%d" % [i + 1] + (" · " + ("A" if slot.team == 0 else "B") if teams else "")
+    fighters.append(fighter)
+
+func _finish_construction(bobo_encounter: bool) -> void:
     player_one = fighters[0]
     player_two = fighters[1]
     setup.hide()
@@ -314,12 +338,11 @@ func start_match(slots: Array, teams: bool, bobo_encounter := false, heavy_bag :
     if victory_screen: victory_screen.clear()
     bobo_health_bar.visible = bobo_encounter
     if active_level in FREEPLAY_WORLDS:
-        # World floors differ from the base layout: drop fighters in from above.
+
         var spots: Array = [-4.0, 4.0] if fighters.size() == 2 else [-8.0, -4.0, 4.0, 8.0]
         for i in fighters.size():
             fighters[i].reset_fighter(Vector3(spots[min(i, spots.size() - 1)], 3, 0), true)
     _begin_ready()
-    return true
 
 func _build_story_panel(layer: CanvasLayer) -> void:
     story_panel = Control.new()
@@ -331,7 +354,7 @@ func _build_story_panel(layer: CanvasLayer) -> void:
     shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     story_panel.add_child(shade)
     story_shade = shade
-    # Slim bottom bar used when the victory screen is showing behind the panel.
+
     story_result_bar = ColorRect.new()
     story_result_bar.name = "StoryResultBar"
     story_result_bar.color = Color(0.02, 0.03, 0.045, 0.86)
@@ -407,7 +430,7 @@ func _refresh_story_costumes() -> void:
         if costume == selected: story_costume.select(story_costume.item_count - 1)
     story_costume.disabled = story_costume.item_count < 2
 
-## compact = victory screen visible behind a bottom bar (Story wins).
+
 func _layout_story_panel(compact: bool) -> void:
     if story_shade == null: return
     story_shade.visible = not compact
@@ -423,7 +446,7 @@ func _show_story_victory(headline: String, opponent: String) -> void:
         [{"id": opponent, "color": player_two.body_color, "costume": player_two.costume_id}], headline)
 
 func _on_story_vs_finished() -> void:
-    # Skipped early: READY keeps its normal length.
+
     if ready_remaining > 1.35: ready_remaining = 1.35
     if ready_remaining > 0: ready_label.show()
 
@@ -465,8 +488,8 @@ func apply_level(id: String) -> void:
     var surfaces: Array = layout.surfaces(id)
     for i in layout.NAMES.size():
         var body: StaticBody3D = get_node(layout.NAMES[i])
-        # Keep RIDs alive for existing fighter one-way exceptions, but absent
-        # surfaces must have neither collision nor presentation.
+
+
         body.collision_layer = (1 if i == 0 else 2) if i < surfaces.size() else 0
         if i >= surfaces.size():
             body.get_child(0).hide()
@@ -489,7 +512,7 @@ func apply_level(id: String) -> void:
 func _world_env() -> Environment:
     return (find_children("*", "WorldEnvironment", false, false)[0] as WorldEnvironment).environment
 
-## Restore the base stage after a public freeplay world (keeps the base collider RIDs).
+
 func _clear_world() -> void:
     if not world_environment.is_empty():
         var env: Environment = _world_env()
@@ -501,6 +524,7 @@ func _clear_world() -> void:
     world = null
 
 func open_story() -> void:
+    if preload("res://scripts/release_scope.gd").active(): return
     show_setup()
     story_encounter = 0
     story_route = []
@@ -520,11 +544,8 @@ func _story_controls_text() -> String:
     return "A / D move · Space jump · F basic · G special\nAim with WASD · Esc back to setup"
 
 func _story_playable_ids() -> Array[String]:
-    # Ice Mage is a Story-only NPC. Bobo's incomplete player kit is freeplay-only.
-    var ids: Array[String] = load("res://scripts/roster.gd").ids()
-    ids.erase("ice_mage")
-    ids.erase("bobo")
-    return ids
+
+    return load("res://scripts/roster.gd").ids()
 
 func story_opponent() -> String:
     return story_route[story_encounter] if story_encounter < story_route.size() else ""
@@ -539,12 +560,13 @@ func _show_story_briefing() -> void:
     var opponent := story_opponent()
     story_title.text = "STORY %02d / %s" % [story_encounter + 1, _story_name(opponent)]
     var lines := "Defeat the Normal %s bot.\nBoth fighters start fresh with three stocks." % _story_display(opponent)
-    if opponent == "ice_mage":
-        lines = "Defeat the Normal Ice Mage. Watch for freezing Frost Bolts!\nBoth fighters start fresh with three stocks."
+    if opponent == "don_piedro":
+        lines = "Defeat Don Piedro. Watch for burning fireballs!\nBoth fighters start fresh with three stocks."
     story_detail.text = "%s\n\nCLEARED %d / %d\n\n%s" % [lines, story_encounter, story_route.size(), _story_controls_text()]
     story_action.text = "START ENCOUNTER"
 
 func start_story() -> void:
+    if preload("res://scripts/release_scope.gd").active(): return
     if story_video.active or story_ending.visible: return
     if story_state.begins_with("bag"):
         start_heavy_bag()
@@ -562,7 +584,7 @@ func start_story() -> void:
         _show_story_briefing()
         story_action.grab_focus()
         return
-    # Fresh encounter (from its briefing) gets the VS splash; Retry goes straight in.
+
     var fresh := story_state == "ready"
     if victory_screen: victory_screen.clear()
     _layout_story_panel(false)
@@ -598,7 +620,7 @@ func start_story() -> void:
         hud_title.text = "STORY %02d — %s VS %s" % [story_encounter + 1, player_one.fighter_name, _story_name(opponent)]
         hud_controls.text = "YOU / P1: WASD move & aim · Space jump · F basic · G special\n%s · Esc: pause" % ("Bobo: 400 HP · slow two-hit claws · punish his recovery!" if opponent == "bobo" else "%s: Normal bot · three stocks" % _story_display(opponent))
         player_one.reset_fighter(p1_spawn, true)
-        # Central floor lane keeps this large opponent clear of side platforms.
+
         player_two.reset_fighter(Vector3(0.6, 1.0, 0.0) if opponent == "bobo" else p2_spawn, true)
         player_one.facing = 1.0
         player_two.facing = -1.0
@@ -630,9 +652,9 @@ func _create_fighter(slot: Dictionary, index: int, bobo_encounter: bool, heavy_b
     if slot.character == "bobo": return load("res://scripts/bobo_player.gd").new()
     return FighterScript.new()
 
-# ---------------------------------------------------------------- Challengers (unlocks)
-## After a finished match: if a locked fighter's condition is met, the
-## "A NEW FIGHTER APPROACHES" screen appears over the result after a short beat.
+
+
+
 func _queue_challenger_check(hero: String, expected_state: String) -> void:
     var id := Unlocks.next_challenger()
     if id == "": return
@@ -697,7 +719,7 @@ func _build_environment() -> void:
     key.shadow_enabled = true
     add_child(key)
 
-    # Keep fighters readable under the upper platforms without flattening the set.
+
     var fill := DirectionalLight3D.new()
     fill.rotation_degrees = Vector3(-15.0, 0.0, 0.0)
     fill.light_color = Color(0.7, 0.8, 1.0)
@@ -744,7 +766,7 @@ func _platform(node_name: String, location: Vector3, size: Vector3, color: Color
     add_child(body)
 
 func _build_hangar_backdrop() -> void:
-    # Fortress v9 (cameo is the Tek infiltration).
+
     add_child(preload("res://scripts/fortress_shootout_stage.gd").new())
 
 func _visual_box(location: Vector3, size: Vector3, color: Color, z_rotation := 0.0) -> void:
@@ -883,7 +905,6 @@ func _on_fighter_eliminated(_loser: CharacterBody3D) -> void:
     for fighter in fighters:
         fighter.controls_enabled = false
         fighter._clear_move_state()
-        # Deferred: disabling a body inside the attacker's physics callback pulls it out of the space mid-move.
         _park_fighter.call_deferred(fighter)
     for projectile in get_tree().get_nodes_in_group("projectiles") + get_tree().get_nodes_in_group("goo_puddles"):
         projectile.queue_free()
@@ -904,6 +925,7 @@ func _on_fighter_eliminated(_loser: CharacterBody3D) -> void:
         var last := story_encounter >= story_route.size() - 1
         var opponent := story_opponent()
         story_state = ("complete" if last else "stage_complete") if won else "lost"
+
         story_title.text = ("STORY COMPLETE?" if last else "%s WINS!" % _story_name(story_hero)) if won else "TRY AGAIN"
         story_choice_row.hide()
         winner_label.visible = false
@@ -915,7 +937,7 @@ func _on_fighter_eliminated(_loser: CharacterBody3D) -> void:
                 Unlocks.record_story_clear(story_hero)
                 story_detail.text = "STORY COMPLETE?\n%s beat all %d encounters!\n\n%s\n%s" % [_story_name(story_hero), story_route.size(), StoryCredits.CLOSING, StoryCredits.CREATED_BY]
                 story_action.text = "RESTART RUN"
-                # Victory pose -> fade to black -> credits; the result panel follows.
+
                 story_panel.hide()
                 story_ending.play(story_hero)
                 return
@@ -941,7 +963,7 @@ func _on_fighter_eliminated(_loser: CharacterBody3D) -> void:
     _queue_challenger_check(_first_human_character(), "")
 
 func _show_victory(survivors: Array) -> void:
-    # Melee-style results: winner(s) pose-in to a freeze frame, everyone else claps.
+
     _layout_result(not survivors.is_empty())
     if survivors.is_empty() or victory_screen == null:
         return
@@ -954,7 +976,7 @@ func _show_victory(survivors: Array) -> void:
     victory_screen.show_results(winners, losers, winner_label.text)
 
 func _layout_result(compact: bool) -> void:
-    # compact = slim bar along the bottom so the victory screen stays visible
+
     result_panel.position = Vector2(290, 572) if compact else Vector2(290, 235)
     result_panel.size = Vector2(700, 132) if compact else Vector2(700, 250)
     winner_label.position = Vector2(20, 2) if compact else Vector2(20, 15)
@@ -965,6 +987,7 @@ func _layout_result(compact: bool) -> void:
         action.position = Vector2(30 + i * 335, 62 if compact else 160)
 
 func _reset_match() -> void:
+    if preparing: return
     if story_state.begins_with("challenger"):
         return
     if story_state == "bag_done":
@@ -984,14 +1007,18 @@ func _reset_match() -> void:
     _begin_ready()
 
 func _cancel_ready() -> void:
+    preload("res://scripts/local_audio_polish.gd").stop_owned(self)
     ready_remaining = 0
     go_remaining = 0
     ready_label.hide()
-    for fighter in fighters: fighter.ready_settling = false
+    for fighter in fighters:
+        fighter.ready_settling = false
+        if fighter.summon_warmup: fighter.summon_warmup.clear("ready cancelled")
 
 func _begin_ready() -> void:
     ready_remaining = 1.35
     go_remaining = 0
+    preload("res://scripts/local_audio_polish.gd").bank(self).cue("ready",0.2)
     ready_label.text = "READY"
     ready_label.show()
     for fighter in fighters:
@@ -999,15 +1026,26 @@ func _begin_ready() -> void:
         fighter.controls_enabled = false
         fighter.ready_settling = true
 
+        if not fighter.summon_warmup:
+            fighter.summon_warmup = preload("res://scripts/accepted_taunt.gd").new()
+            fighter.summon_warmup.setup(fighter)
+        fighter.summon_warmup.clear("new match")
+        fighter.summon_warmup.begin(true)
+
 func _physics_process(delta: float) -> void:
     if story_video and story_video.active: return
     if ready_remaining > 0:
+        for fighter in fighters:
+            if fighter.summon_warmup and fighter.summon_warmup.active:
+                fighter.summon_warmup.elapsed = minf(fighter.summon_warmup.duration, fighter.summon_warmup.elapsed + delta)
         ready_remaining = maxf(0,ready_remaining-delta)
         if ready_remaining == 0:
             if story_vs and story_vs.visible: story_vs.skip()
+            preload("res://scripts/local_audio_polish.gd").bank(self).cue("go",0.2)
             ready_label.text = "GO!"
             go_remaining = 0.45
             for fighter in fighters:
+                if fighter.summon_warmup: fighter.summon_warmup.clear("GO")
                 fighter.ready_settling = false
                 fighter.controls_enabled = true
                 if fighter.control_type == "human":
@@ -1020,49 +1058,14 @@ func _physics_process(delta: float) -> void:
         go_remaining = maxf(0,go_remaining-delta)
         if go_remaining == 0: ready_label.hide()
 
-# ---------------------------------------------------------------- Heavy Bag mini-game
+
 func open_heavy_bag() -> void:
+
     show_setup()
-    setup.hide()
-    story_state = "bag_ready"
-    Unlocks.apply_to_option(story_character, [])
-    story_title.text = "HEAVY BAG"
-    story_detail.text = "15 seconds. Hit the bag as hard as you can.\nDeeper hits score more. Break all 4 layers, then shatter THE CORE\nfor a big bonus plus time bonus. Keep hitting to chain combos (up to x2).\n\nA / D move · Space jump · F basic · G special · Esc pause"
-    story_choice_row.show()
-    story_action.text = "START"
-    story_panel.show()
-    story_character.grab_focus()
 
 func start_heavy_bag() -> void:
-    var selected = story_character.get_selected_metadata()
-    if not selected is String or selected not in _story_playable_ids() or Unlocks.is_locked(selected):
-        selected = "turbofit"
-    var slots := Config.default_slots()
-    slots[0].character = selected
-    _refresh_story_costumes()
-    slots[0].costume = str(story_costume.get_selected_metadata()) if selected == story_character.get_selected_metadata() else Config.default_costume(selected)
-    slots[0].kind = "human"
-    slots[0].device = -1
-    slots[1].character = "teknium"   # placeholder id for validation; the bag replaces it
-    slots[1].kind = "bot"
-    slots[2].kind = "empty"
-    slots[3].kind = "empty"
-    if not start_match(slots, false, false, true):
-        return
-    story_state = "bag_playing"
-    player_one.reset_fighter(p1_spawn, true)
-    player_two.reset_fighter(Vector3(0.6, 1.0, 0.0), true)
-    player_one.facing = 1.0
-    heavy_bag_mode = preload("res://scripts/heavy_bag_mode.gd").new()
-    heavy_bag_mode.name = "HeavyBagMode"
-    add_child(heavy_bag_mode)
-    heavy_bag_mode.setup(self, player_two, selected)
-    _begin_ready()
 
-func _park_fighter(fighter) -> void:
-    if match_over and is_instance_valid(fighter):
-        fighter.hide()
-        fighter.process_mode = Node.PROCESS_MODE_DISABLED
+    return
 
 func finish_heavy_bag(mode: Node, best: int, new_best: bool) -> void:
     match_over = true
@@ -1070,7 +1073,6 @@ func finish_heavy_bag(mode: Node, best: int, new_best: bool) -> void:
     for fighter in fighters:
         fighter.controls_enabled = false
         fighter._clear_move_state()
-        # Deferred: disabling a body inside the attacker's physics callback pulls it out of the space mid-move.
         _park_fighter.call_deferred(fighter)
     for projectile in get_tree().get_nodes_in_group("projectiles") + get_tree().get_nodes_in_group("goo_puddles"):
         projectile.queue_free()
@@ -1091,3 +1093,113 @@ func _end_heavy_bag_mode() -> void:
         remove_child(heavy_bag_mode)
         heavy_bag_mode.queue_free()
     heavy_bag_mode = null
+
+func _park_fighter(fighter) -> void:
+    if (match_over or setup.visible) and is_instance_valid(fighter):
+        fighter.hide()
+        fighter.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+func _cancel_preparation() -> void:
+    preparation_serial += 1
+    preparing = false
+    if is_instance_valid(preparation_cover): preparation_cover.hide()
+    _web_phase("preparation_cancelled")
+
+func _web_phase(label:String)->void:
+    if OS.has_feature("web"):
+        JavaScriptBridge.eval("(window.webMatchPhases ||= []).push({phase:"+JSON.stringify(label)+",time:performance.now()});window.webPreparationPhase?.("+JSON.stringify(label)+")")
+
+func prepare_match(slots: Array, teams: bool) -> void:
+    if preparing: return
+    var error := Config.validate(slots, teams)
+    if not error.is_empty():
+        setup.error_label.text = error
+        return
+    var frozen := slots.duplicate(true)
+    var level: String = setup.selected_level()
+    preparation_serial += 1
+    var ticket := preparation_serial
+    preparing = true
+    _web_phase("prepare_begin")
+    _cancel_ready()
+    for fighter in fighters:
+        fighter.controls_enabled = false
+        fighter.process_mode = Node.PROCESS_MODE_DISABLED
+    setup.hide()
+    if not is_instance_valid(preparation_cover):
+        var layer := CanvasLayer.new()
+        layer.layer = 90
+        add_child(layer)
+        preparation_cover = ColorRect.new()
+        preparation_cover.color = Color("112b30")
+        preparation_cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+        layer.add_child(preparation_cover)
+        preparation_text = Label.new()
+        preparation_text.position = Vector2(100, 250)
+        preparation_text.size = Vector2(1080, 120)
+        preparation_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        preparation_text.add_theme_font_size_override("font_size", 32)
+        preparation_cover.add_child(preparation_text)
+        var cancel := Button.new()
+        cancel.text = "CANCEL / BACK"
+        cancel.position = Vector2(500, 440)
+        cancel.size = Vector2(280, 60)
+        cancel.pressed.connect(show_setup)
+        preparation_cover.add_child(cancel)
+    preparation_text.text = "PREPARING MATCH\nLoading selected stage and costumes…"
+    preparation_cover.show()
+    Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+    if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw
+    await get_tree().process_frame
+    if ticket != preparation_serial: return
+    var cache = get_node("/root/MatchPreparation")
+    _web_phase("resources_begin")
+    cache.select_resources(frozen, level)
+    var started := Time.get_ticks_msec()
+    while not cache.is_ready():
+        if ticket != preparation_serial: return
+        if not cache.failures.is_empty() or Time.get_ticks_msec()-started > 60000:
+            show_setup()
+            setup.error_label.text = "Match preparation failed. Please retry."
+            return
+        preparation_text.text = "PREPARING MATCH\nLoading selected resources" + ".".repeat(1 + (Time.get_ticks_msec()/300)%3)
+        await get_tree().process_frame
+    if ticket != preparation_serial: return
+    _web_phase("resources_ready")
+    preparation_text.text = "PREPARING MATCH\nBuilding selected stage…"
+    if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw
+    await get_tree().process_frame
+    if ticket != preparation_serial: return
+    _web_phase("stage_begin")
+    _reset_construction(frozen, teams, level)
+    _web_phase("stage_built")
+    if OS.has_feature("web"):
+        await preload("res://scripts/web_material_preparation.gd").run(self,self,ticket,"stage")
+        if ticket != preparation_serial:return
+    var palette_counts: Dictionary = {}
+    for i in range(frozen.size()):
+        var slot: Dictionary = frozen[i]
+        if slot.kind == "empty": continue
+        preparation_text.text = "PREPARING MATCH\nBuilding fighter %d…" % (i+1)
+        if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw
+        await get_tree().process_frame
+        if ticket != preparation_serial: return
+        _web_phase("fighter_begin_"+str(i)+"_"+str(slot.character))
+        _spawn_match_fighter(slot, i, teams, palette_counts, false, false)
+        _web_phase("fighter_built_"+str(i))
+        fighters[-1].controls_enabled = false
+        fighters[-1].process_mode = Node.PROCESS_MODE_DISABLED
+        if OS.has_feature("web"):
+            await preload("res://scripts/web_material_preparation.gd").run(self,fighters[-1],ticket,"fighter_"+str(i))
+            if ticket != preparation_serial:return
+    preparation_text.text = "PREPARING MATCH\nFinishing first render…"
+    if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw
+    await get_tree().process_frame
+    if ticket != preparation_serial: return
+    for fighter in fighters: fighter.process_mode = Node.PROCESS_MODE_INHERIT
+    preparing = false
+    preparation_cover.hide()
+    _finish_construction(false)
+    _web_phase("construction_finished")

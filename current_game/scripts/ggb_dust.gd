@@ -1,5 +1,5 @@
 extends Node3D
-# Compact floor-local dust; never a body flash or stage-wide effect.
+
 var elapsed:=0.0
 const DURATION:=0.42
 var puffs:Array[MeshInstance3D]=[]

@@ -1,7 +1,8 @@
 extends Node
-# GGB side special: Wing Gust (zero-damage push). Owned by ggb_combat (phase "gust").
-# Tap: rear back 9f -> 3 flaps (3f power down + 5f up) -> 12f recovery.
-# Hold: keep flapping while special is held, ~2 s cap, 2 sputter flaps, 15f recovery.
+
+
+
+
 const F := 1.0 / 60.0
 const STARTUP := 9 * F
 const REST_W := 0.38
@@ -83,7 +84,7 @@ func _start_flap(amp: float, dn: int, up: int) -> void:
 func _held() -> bool:
 	return bool(actor._special_was_down)
 
-# Called from ggb_combat.special_tick (after fighter visuals are synced).
+
 func tick(delta: float) -> bool:
 	if stage.is_empty(): return false
 	t += delta
@@ -105,7 +106,7 @@ func tick(delta: float) -> bool:
 		var lo := UP_W + (DOWN_W - UP_W) * flap_amp
 		var dn_len := flap_dn * F
 		if t - delta < dn_len:
-			# Deliver exactly one stroke's impulse across the downstroke frames.
+
 			_push((minf(t, dn_len) - maxf(t - delta, 0.0)) / dn_len)
 		if f < flap_dn:
 			var u := smoothstep(0.0, 1.0, f / flap_dn)
@@ -155,7 +156,7 @@ func before_move(delta: float) -> void:
 		actor.velocity.y = maxf(actor.velocity.y - 25.0 * delta, -HOVER_FALL)
 		if actor.velocity.y > 0.0: actor.velocity.y = move_toward(actor.velocity.y, 0.0, 40.0 * delta)
 
-# Spread one stroke's impulse across its downstroke frames (fraction = share of this frame).
+
 func _push(fraction: float) -> void:
 	var origin: Vector3 = view.body_center_world()
 	var space = actor.get_world_3d().direct_space_state

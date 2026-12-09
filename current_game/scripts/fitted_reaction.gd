@@ -1,5 +1,5 @@
 extends Node
-# Exact approved v002 local samples; no mesh/rest/scale or combat policy edits.
+
 var actor
 var skeleton: Skeleton3D
 var names: Array = []
@@ -14,7 +14,7 @@ func _ready():
  var data=JSON.parse_string(FileAccess.get_file_as_string("res://assets/reactions/"+actor.character_id+"_fitted.json"))
  names=data.names
  for sk in actor._visual_root.find_children("*","Skeleton3D",true,false):
-  # Girl and native recipient contract, never the separate shadow skeleton.
+
   if sk.get_bone_count()==names.size() and sk.find_bone("headfront")>=0:
    skeleton=sk;break
  assert(skeleton!=null,"Approved recipient skeleton contract missing")
@@ -25,7 +25,7 @@ func _ready():
    for raw in row:
     poses.append(Transform3D(Basis(vec(raw[0]),vec(raw[1]),vec(raw[2])),vec(raw[3])))
    samples[role].append(poses)
- # Select only animation players in the recipient model, not its companion.
+
  var branch=skeleton
  while branch.get_parent()!=actor._visual_root and branch.get_parent()!=null:branch=branch.get_parent()
  players=branch.find_children("*","AnimationPlayer",true,false)

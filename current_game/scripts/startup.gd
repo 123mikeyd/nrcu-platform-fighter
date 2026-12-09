@@ -1,5 +1,5 @@
 extends Control
-## The launch scene owns only the logo; no fighter/main preloads here.
+
 const FRONTEND := "res://scenes/home.tscn"
 const VIDEO := "res://assets/startup/nous_logo.ogv"
 const HOLD := "res://assets/startup/nous_hold.png"
@@ -16,7 +16,7 @@ var entering := false
 var failed := false
 var elapsed := 0.0
 var progress: Array = []
-# In-memory fault-injection seam; production remains zero/no artificial wait.
+
 var readiness_delay := 0.0
 var events: Array = []
 func mark(event: String) -> void:
@@ -60,21 +60,21 @@ func _ready() -> void:
 		get_tree().set_meta("nous_intro_seen", true)
 		video.play()
 		mark("video_started")
-	# Ensure the video/logo is actually drawn BEFORE even requesting frontend IO.
+
 	if DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
 	else:
 		await get_tree().process_frame
 	mark("first_frame")
-	# Godot 4.7.2 leaks parser RefCounteds when these lambda-bearing scripts
-	# are first compiled by a resource worker. Warm only the tiny UI script
-	# after the first draw; the shelf texture stays a threaded scene dependency.
+
+
+
 	frontend_script = load("res://scripts/home.gd")
 	mark("ui_script_ready")
 	_request_frontend()
 	get_node("/root/FrontendCache").start()
 func _exit_tree() -> void:
-	# Pair an outstanding request on early close as well as normal entry.
+
 	if requested and scene == null and ResourceLoader.load_threaded_get_status(FRONTEND) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 		ResourceLoader.load_threaded_get(FRONTEND)
 	if is_instance_valid(video):
@@ -87,10 +87,10 @@ func _fit_video() -> void:
 	video.position = (size - fitted) * 0.5
 func _request_frontend() -> void:
 	failed = false
-	# Keep asynchronous loading, but avoid dependency subthreads: with the
-	# concurrent data-cache warmup they leave a zero-reference RefCounted at
-	# shutdown in the native frontend regression. Explicit scene teardown did
-	# not fix it; the same request without subthreads exits cleanly.
+
+
+
+
 	requested = ResourceLoader.load_threaded_request(FRONTEND, "PackedScene", false) == OK
 	mark("load_requested")
 	if not requested: _load_failed()
@@ -115,7 +115,7 @@ func _process(delta: float) -> void:
 func request_skip() -> void:
 	mark("skip")
 	skip_requested = true
-	# Keep the supplied final logo visible while waiting; never a black hole.
+
 	video.stop()
 	video.hide()
 	if failed: _request_frontend()
@@ -132,11 +132,11 @@ func _unhandled_input(event: InputEvent) -> void:
 func _enter_frontend() -> void:
 	mark("enter_frontend")
 	get_tree().set_meta("nous_startup_events", events.duplicate(true))
-	# Home constructs a few Controls only. Heavy matches/roster are lazy as before.
-	# Release decoder/audio before SceneTree queues this presentation for deletion.
+
+
 	video.stop()
 	video.stream = null
-	# Compile the now-cached arena behind the final logo, not the first click.
+
 	var cache = get_node("/root/FrontendCache")
 	if cache.is_ready: cache.prime_scene()
 	get_tree().change_scene_to_packed(scene)

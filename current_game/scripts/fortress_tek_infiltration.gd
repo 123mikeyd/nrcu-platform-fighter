@@ -1,9 +1,10 @@
 extends Node3D
-# Fortress background cameo: Solid Teknium infiltrates the fortress.
-# generic shadow ninjas. Decorative only: no collision, physics, lights, audio or text.
-# Runs a ~40 s pass every 5-10 min of Fortress play; while waiting it is hidden and its
-# AnimationPlayer is off, so the only cost is one float subtraction per frame.
-# The Fortress stage owns the clock (advance); pause freezes it.
+
+
+
+
+
+
 
 const MODEL := preload("res://assets/solid_teknium/solid_teknium_v002_light.glb")
 const TEK_SCALE := 0.8
@@ -53,7 +54,7 @@ var smoke: Array = []
 var m_solid: StandardMaterial3D
 var m_glow: StandardMaterial3D
 
-# ---------------------------------------------------------------- helpers
+
 func glow(c: Color, alpha := 1.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -65,7 +66,7 @@ func mesh(shape: Mesh, m: Material, parent: Node3D) -> MeshInstance3D:
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(n); return n
 func solid(parent: Node3D, pieces: Array, m: Material) -> MeshInstance3D:
-	# Several vertex-coloured boxes merged into one mesh = one draw call.
+
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for piece in pieces:
 		var cube := BoxMesh.new(); cube.size = piece[1]
@@ -84,13 +85,13 @@ func nearest(p: Vector3) -> int:
 		if contacts[i].distance_to(p) < contacts[best].distance_to(p): best = i
 	return best
 
-# ---------------------------------------------------------------- build
+
 func _ready() -> void:
 	name = "TekInfiltrationCameo"
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	m_solid = StandardMaterial3D.new(); m_solid.vertex_color_use_as_albedo = true; m_solid.roughness = 0.95
 	m_glow = glow(Color.WHITE); m_glow.vertex_color_use_as_albedo = true
-	# Service route: entry deck, three flights, upper walkway, upper service door.
+
 	contacts.append(Vector3(-21.4, 1.74, -8.2))
 	add_line(contacts[-1], Vector3(-18, 1.74, -8.2), 0.4)
 	for i in 20: contacts.append(Vector3(-18 + 0.4 * (i + 0.5), 1.74 + 3.74 * (i + 1) / 20.0, -8.2))
@@ -104,7 +105,7 @@ func _ready() -> void:
 	add_line(contacts[-1], Vector3(-12, 14.48, -16.5), 0.35)
 	plant_route = (nearest(Vector3(-12, 14.48, DOOR_POS.z + 0.5)) - 1) * STEP
 	back_route = (nearest(Vector3(-10.9, 14.48, -14.1)) - 1) * STEP
-	# Solid Teknium.
+
 	pivot = Node3D.new(); pivot.name = "SolidTeknium"; pivot.scale = Vector3.ONE * TEK_SCALE; add_child(pivot)
 	model = MODEL.instantiate(); pivot.add_child(model)
 	model.rotation.y = PI / 2.0   # model faces +X; the pivot yaws it along the route
@@ -127,7 +128,7 @@ func _build_ninja(i: int) -> void:
 	solid(torso, [[Vector3(0, 0.22, 0), Vector3(0.36, 0.46, 0.23), "343846"], [Vector3(0, 0.02, 0), Vector3(0.38, 0.08, 0.26), "9a1c24"],
 		[Vector3(0, 0.57, 0), Vector3(0.23, 0.25, 0.24), "272a35"], [Vector3(0, 0.575, -0.118), Vector3(0.2, 0.06, 0.012), "14151b"],
 		[Vector3(0, 0.36, 0.14), Vector3(0.05, 0.62, 0.04), "0c0c0f"], [Vector3(0, 0.72, 0.14), Vector3(0.035, 0.16, 0.035), "4a2a1a"]], m_solid)
-	# Red eyes: unshaded, so they read in the dark without a light.
+
 	solid(torso, [[Vector3(-0.055, 0.585, -0.095), Vector3(0.07, 0.03, 0.075), "ff1a0d"],
 		[Vector3(0.055, 0.585, -0.095), Vector3(0.07, 0.03, 0.075), "ff1a0d"]], m_glow)
 	var arms: Array = []; var legs: Array = []
@@ -152,14 +153,14 @@ func _build_fx() -> void:
 		var puff := mesh(ball, glow(Color(0.3, 0.31, 0.33), 0.7), self); puff.top_level = true; smoke.append(puff)
 
 func _build_door() -> void:
-	# The service door stays on the stage between passes (closed); one merged mesh.
+
 	door = Node3D.new(); door.name = "TekCameoServiceDoor"; get_parent().add_child(door); door.position = DOOR_POS
 	door_panel = solid(door, [[Vector3.ZERO, Vector3(1.0, 1.78, 0.06), "4f5d66"],
 		[Vector3(0, -0.62, 0.035), Vector3(0.92, 0.12, 0.012), "c99a3a"], [Vector3(0, 0.62, 0.035), Vector3(0.92, 0.12, 0.012), "c99a3a"],
 		[Vector3(0.36, -0.05, 0.04), Vector3(0.07, 0.16, 0.02), "1b2027"]], m_solid)
 	scorch = solid(door, [[Vector3(0, -0.3, 0.035), Vector3(0.9, 0.9, 0.01), "050505"]], m_glow); scorch.hide()
 
-# ---------------------------------------------------------------- clock API
+
 func duration() -> float: return INTRO + _t_shutter_end()
 func _fire_time(i: int) -> float: return float(SHOTS[i]) + 29 * LF
 func _t_walk1_end() -> float: return RESUME + (plant_route - STOP)
@@ -198,7 +199,7 @@ func _reset_door() -> void:
 	if not is_instance_valid(door): return
 	door_panel.position = Vector3.ZERO; door_panel.rotation = Vector3.ZERO; door_panel.show(); scorch.hide()
 
-# ---------------------------------------------------------------- Teknium
+
 func path_pose(r: float, backwards := false) -> void:
 	var k := clampi(int(r / STEP), 0, contacts.size() - 3)
 	position = contacts[k + 1].lerp(contacts[k + 2], clampf(fmod(r, STEP) / STEP, 0, 1))
@@ -212,7 +213,7 @@ func play(c: String, blend := 0.12) -> void:
 		clip = c; anim.speed_scale = 1.0; anim.play(c, blend)
 	elif not anim.is_playing(): anim.play(c)
 
-# ---------------------------------------------------------------- sequence
+
 func update_sequence(time: float) -> void:
 	var t := maxf(0.0, time - INTRO)
 	tele_line.hide(); beam.hide(); flash.hide(); gun.visible = false
@@ -247,7 +248,7 @@ func update_sequence(time: float) -> void:
 	else:
 		phase = "shutter"; path_pose(route_end()); pivot.visible = false
 		_explosion(t - _t_boom())
-		# A fresh shutter drops in behind him; the fortress resets for next time.
+
 		var s := (t - _t_walk2_end()) / SHUTTER_TIME
 		door_panel.show(); door_panel.rotation = Vector3.ZERO
 		door_panel.position = Vector3(0, lerpf(1.9, 0.0, smoothstep(0.0, 1.0, s)), 0)
@@ -261,7 +262,7 @@ func _laser(t: float) -> void:
 	var start: float = SHOTS[target_index]
 	if t < start:
 		play("Idle"); return
-	# Tek's Laser Blast clip, sampled on the cameo clock. The gun is just in his hand.
+
 	var f := clampf(t - start, 0.0, 56 * LF) / LF
 	if clip != "LaserBlast":
 		clip = "LaserBlast"; anim.play("LaserBlast", 0.0)
@@ -312,7 +313,7 @@ func _door_blown(a: float) -> void:
 	door_panel.position = Vector3(0.4 * a, 2.2 * a - 5.5 * a * a, 1.6 * a)
 	door_panel.rotation = Vector3(-3.5 * a, 0.8 * a, 1.6 * a)
 
-# ---------------------------------------------------------------- ninjas
+
 func _ninja_spot(i: int) -> Vector3:
 	return Vector3(-18.8 + i * 0.75, 1.74, -8.2 - i * 0.22)
 func _update_ninja(i: int, time: float, t: float) -> void:

@@ -108,7 +108,7 @@ func hall():
    var ring=mesh_node("SpeakerRim",rim,speaker.position+Vector3(0,0,0.03),black)
    ring.rotation.x=PI/2
   box("AmpBrassTrim",Vector3(x,2.35,-5.35),Vector3(1.45,0.08,0.08),brass)
- # Receding backline / drum hardware establishes performance space, not a nightclub.
+
  var drum = CylinderMesh.new()
  drum.top_radius=0.82; drum.bottom_radius=0.82; drum.height=0.7
  var d=mesh_node("BassDrum",drum,Vector3(0,0.85,-9),curtain)
@@ -153,7 +153,7 @@ func meadow():
   rod("RiverbankTree",Vector3(x,-0.5,-17),Vector3(x+0.5,6,-17),0.35,earth)
   for j in range(7):
    sphere("SoftTreeCanopy",Vector3(x+rng.randf_range(-2,2),5+rng.randf_range(0,2),-17+rng.randf_range(-1,1)),Vector3(4,3,3),green)
- # Multimeshes retain lush clusters without thousands of node/draw calls.
+
  var centers: Array[Vector3]=[]
  for i in range(1100):
   var x=rng.randf_range(-28,28)

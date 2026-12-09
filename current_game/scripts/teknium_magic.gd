@@ -1,5 +1,5 @@
 extends Node
-# Sole Teknium magic combat clock. Presentation is sought from exact source time.
+
 const ForceProjectile = preload("res://scripts/teknium_force_projectile.gd")
 const FORCE_EVENT := 0.25 # Faster anticipation only: source30 ->46.
 const FORCE_SOURCE_EVENT := 16.0/24.0
@@ -14,7 +14,7 @@ const GRAB_COOLDOWN := 3.5
 const GRAB_RADIUS := 0.18
 const TICK_INTERVAL := 0.25
 const TICK_DAMAGE := 2.0
-# One complete approved loop = 1.25s (about1.2s). Tunable, never indefinite.
+
 @export_range(0.25,2.5) var hold_duration := 1.25
 var phase := "idle"
 var elapsed := 0.0
@@ -92,7 +92,7 @@ func advance_phase(delta: float):
         var due:=int(floor((minf(elapsed,bounded)+0.000001)/TICK_INTERVAL))
         while tick_count<due:
             tick_count+=1
-            # Deliberately not receive_hit: no knockback/hitstun or freeze/immunity side effects.
+
             if victim.has_method("apply_status_damage"):
                 victim.apply_status_damage(TICK_DAMAGE)
                 if not is_instance_valid(victim): return
@@ -111,7 +111,7 @@ func advance_phase(delta: float):
 func clear_path(start: Vector3, end: Vector3, target) -> bool:
     var query:=PhysicsRayQueryParameters3D.create(start,end)
     var excluded: Array[RID] = [actor.get_rid(),target.get_rid()]
-    # Fighters do not count as terrain; only the closest eligible victim captures.
+
     for fighter in actor.get_tree().get_nodes_in_group("fighters"):
         excluded.append(fighter.get_rid())
     query.exclude = excluded
@@ -122,8 +122,8 @@ func capture():
     var hand:Vector3=visual.hand_tip("RightHand")
     var best_distance:=INF
     var best
-    # Normal Start now installs the reviewed anatomy. Its accompanying
-    # surface-distance policy must not depend on a diagnostic launcher flag.
+
+
     var reviewed_receiving = actor.get_tree().get_nodes_in_group("fighters").any(func(f): return f.has_node("BodyHurtboxes"))
     for target in actor.get_tree().get_nodes_in_group("fighters"):
         if not actor.can_hit(target) or target.stocks<=0 or target.shielding or target.freeze_remaining>0 or target.grab_immunity>0 or is_instance_valid(target.caught_by):continue
@@ -139,8 +139,8 @@ func capture():
             var radius:=shape.radius*maxf(transform.basis.x.length(),transform.basis.z.length())
             var distance:=hand.distance_to(nearest)
 
-            # Surface distance is needed for differently sized pilot regions;
-            # ordinary legacy launch keeps its original axis-selection policy.
+
+
             var surface_distance := maxf(0.0, distance-radius) if reviewed_receiving else distance
             if distance<=radius+GRAB_RADIUS and surface_distance<best_distance and clear_path(actor.global_position+Vector3.UP,hand,target) and clear_path(hand,nearest,target):
                 best=target;best_distance=surface_distance
@@ -153,7 +153,7 @@ func capture():
     hand_reference=hand-actor.global_position
     actor.add_collision_exception_with(victim);victim.add_collision_exception_with(actor)
 func anchor() -> Vector3:
-    # Keep the successful contact location; follow only capped hand displacement.
+
     var hand:Vector3=visual.hand_tip("RightHand")-actor.global_position
     var adjustment:Vector3=(hand-hand_reference).limit_length(0.25)
     adjustment.z=0
@@ -164,8 +164,8 @@ func update_arcs():
     mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
     var start:Vector3=arcs.to_local(visual.hand_tip("RightHand"))
     var center:Vector3=arcs.to_local(victim.global_position+Vector3(0,1.25,0))
-    # GGB is a small hovering rigid mesh. Attach only its cosmetic ribbons to
-    # the real body; capture capsule, anchor and electrical damage stay exact.
+
+
     if victim.character_id == "ggb":
         var view = victim._visual_root.get_node_or_null("GGBVisual")
         if view: center = arcs.to_local(view.body_center_world())
@@ -176,7 +176,7 @@ func update_arcs():
             var next:=start.lerp(center+Vector3(0,(strand-1.5)*0.16,0.18*sin(strand)),t)
             next+=Vector3(0,sin(point*4+elapsed*32+strand)*0.055,cos(point*3+elapsed*29+strand)*0.055)*sin(t*PI)
             arc_segment(mesh,previous,next);previous=next
-    # Small jagged arcs around the caught torso, never a stage-wide flash.
+
     for strand in 3:
         var previous:=center+Vector3(-0.28,0.36-strand*0.28,0.36)
         for point in range(1,8):
@@ -195,8 +195,8 @@ func release_victim():
             victim.velocity=Vector3(0,minf(victim.velocity.y,0),0)
             victim._visual_root.position=Vector3.ZERO
             victim._resume_frozen_animation() # Resume players only; no freeze status or immunity mutation.
-            # Setup/winner may stop physics immediately: do not leave the
-            # designated victim clip assigned until a nonexistent next tick.
+
+
             if not victim.controls_enabled or (is_instance_valid(actor) and not actor.controls_enabled):
                 victim._update_move_visuals(0.0, true)
         if is_instance_valid(actor):

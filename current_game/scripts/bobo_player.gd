@@ -1,6 +1,6 @@
 extends "res://scripts/fighter.gd"
-# Freeplay foundation, deliberately NOT a subclass of stationary health Bobo.
-# Approved Orc Walk and normal jump phases use a separate player-only visual.
+
+
 var motion_origin := Vector3.ZERO
 var down_air
 func ground_speed_multiplier() -> float:
@@ -9,13 +9,13 @@ func ground_speed_multiplier() -> float:
     if is_instance_valid(_visual_root):
         var v = _visual_root.get_node_or_null("BoboVisual")
         if v and (v.landing >= 0 or v.airborne): return 0.0
-    # Median sole stance regression from approved 5.5s gait, scaled by 1.75.
+
     return inherited * 0.4925375339290258 / MOVE_SPEED
 func _ready() -> void:
     character_id = "bobo"
     fighter_name = "BOBO (PROTOTYPE)"
     super._ready()
-    # Down air v004 (Claw Hammer Drop Flip, review install 10-05): see scripts/bobo_down_air.gd.
+
     down_air = load("res://scripts/bobo_down_air.gd").new()
     down_air.name = "BoboDownAir"
     add_child(down_air)
@@ -31,6 +31,8 @@ func _build_visuals() -> void:
     get_node("PlayerLabel").position.y = 3.2
 func _update_move_visuals(delta := 0.0, interrupted := false) -> void:
     super._update_move_visuals(delta, interrupted)
+    if accepted_taunt and accepted_taunt.active: return
+    if summon_warmup and summon_warmup.active: return
     if not _visual_root: return
     var visual = _visual_root.get_node_or_null("BoboVisual")
     if not visual: return
@@ -42,6 +44,7 @@ func _update_move_visuals(delta := 0.0, interrupted := false) -> void:
         visual.react("Idle")
         return
     if tumble and tumble.active and freeze_remaining <= 0 and not is_instance_valid(caught_by) and tumble.clock >= tumble.BOBO_TUMBLE_ENTRY:
+
         if fitted_reaction and fitted_reaction.active: fitted_reaction.clear()
         visual.cancel_locomotion()
         visual.present_tumble(tumble.clock - tumble.BOBO_TUMBLE_ENTRY, tumble.reeling)
@@ -68,7 +71,7 @@ func _update_move_visuals(delta := 0.0, interrupted := false) -> void:
         return
     if visual.present_crouch(self,delta): return
     visual.locomotion(self, delta)
-# Player-only prototype specials: a single native source clock owns presentation.
+
 var special_move := ""
 var special_time := 0.0
 var special_facing := 1.0
@@ -85,6 +88,7 @@ func reset_air_resources() -> void:
 func special_allowed() -> bool:
     return controls_enabled and stocks > 0 and hitstun <= 0 and freeze_remaining <= 0 and not magic_locked() and not (tumble and tumble.active) and (not revival or revival.phase == "idle")
 func start_special(aim: Vector2) -> void:
+    cancel_presentation_taunt("special")
     if not special_allowed() or not special_move.is_empty() or thrust_active or down_a_active or attack_cooldown > 0 or landing_lag > 0 or counter_hitstop > 0: return
     if aim.y > 0.1: return # No invented Down-B.
     if aim.y < -0.1:
@@ -115,8 +119,8 @@ func release_special() -> void:
     charging = false
     charge_time = 0
     special_move = "neutral_release"
-    # Queue release without skipping native anticipation on a short tap.
-    # Full holds pause at frame49; both paths continue through frame59 discharge.
+
+
 func cancel_bobo_special(clear_shots := true) -> void:
     if not special_move.is_empty(): attack_cooldown = 0
     special_move = ""
@@ -168,7 +172,7 @@ func present_bobo_special() -> void:
     v.pose_at("ThrusterUp" if special_move == "up" else "RocketSide" if special_move == "side" else "ChargeBlast",special_time)
     if special_effect: special_effect.present(self)
 
-# v003 player-only low leading-claw attack; source timing and native painted rig.
+
 const DOWN_A_DURATION := 89.0/30.0
 var down_a_manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/bobo/down_a_v003.json"))
 var down_a_active := false
@@ -181,7 +185,7 @@ func down_a_allowed() -> bool:
 func begin_down_a() -> bool:
     if not down_a_allowed() or down_a_active or thrust_active or attack_cooldown > 0 or counter_hitstop > 0 or landing_lag > 0: return false
     var v = _visual_root.get_node("BoboVisual")
-    # If pressed directly from standing, finish the approved crouch entry first.
+
     var entry: float = maxf(0,37.0/30.0-v.crouch_time)
     v.cancel_locomotion()
     down_a_elapsed = -entry
@@ -263,8 +267,8 @@ func query_down_a_contact() -> void:
         var contact = hurt.shape_contact(space,query,result,hits)
         hurt.deliver(target,float(down_a_manifest.damage),Vector3(down_a_facing,0,0),float(down_a_manifest.knockback),contact,self)
 
-# Original timing map and hand-weighted hulls come from the approved Story implementation.
-# Keep separate from encounter policy: health, AI, stationarity and no-jump never migrate.
+
+
 var thrust_active := false
 var thrust_elapsed := 0.0
 var thrust_sample_elapsed := 0.0
@@ -288,8 +292,8 @@ func begin_thrust_slash(direction: float) -> bool:
     last_move = "TWO-HIT CLAWS"
     _visual_root.get_node("BoboVisual").react("ThrustSlash")
     return true
-# Approved player-only 2x: uniformly compress anticipation, both strikes and recovery.
-# Map once into the original 4.4s clock for both source poses and manifest contacts.
+
+
 const THRUST_SPEED := 2.0
 const THRUST_DURATION := 4.4 / THRUST_SPEED
 func thrust_timing_time() -> float:
@@ -335,8 +339,8 @@ func tick_thrust_slash(delta: float) -> void:
     v.seek_thrust(thrust_source_time())
     if thrust_elapsed >= THRUST_DURATION:
         cancel_thrust_slash()
-        # The complete native recovery and endpoint hold have already played.
-        # Do not append the Story-style invisible rest to a completed player move.
+
+
         thrust_rest = 0.0
 var thrust_manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/bobo/thrust_slash.json"))
 func can_hit(target: Node) -> bool:
@@ -360,16 +364,16 @@ func query_thrust_contacts() -> void:
         if end * THRUST_SPEED >= float(event.active_start) and start * THRUST_SPEED <= float(event.active_end):
             overlaps_window = true
     if not overlaps_window: return
-    # Sample the unchanged native claw hull along the actual pose path. At 2x,
-    # 60Hz endpoints can jump over a receiver between the two source poses.
-    # Bound the original-clock spacing to 1/240s (eight samples at 60Hz/2x).
+
+
+
     var steps := maxi(1, ceili((end - start) * THRUST_SPEED * 240.0 - 0.00001))
     for step in range(steps + 1):
         thrust_elapsed = lerpf(start, end, float(step) / steps)
         _query_thrust_pose_contacts()
         if not thrust_active: return
     thrust_elapsed = end
-    # Queries must never leave the renderer on an intermediate collision pose.
+
     _visual_root.get_node("BoboVisual").seek_thrust(thrust_source_time())
 func _query_thrust_pose_contacts() -> void:
     if not thrust_active or not controls_enabled or stocks <= 0 or hitstun > 0 or freeze_remaining > 0 or magic_locked(): return
@@ -379,8 +383,8 @@ func _query_thrust_pose_contacts() -> void:
         if time + 0.000001 < float(event.active_start) or time > float(event.active_end) + 0.000001: continue
         var transform := thrust_bone_transform(hit)
         var points := PackedVector3Array()
-        # Bake the .01 rig and 1.75 presentation scale into hull vertices;
-        # physics receives an unscaled transform, not an unsupported scaled hull.
+
+
         for p in event.hull_points:
             points.append(transform * Vector3(p[0], p[1], p[2]) - global_position)
         var shape := ConvexPolygonShape3D.new()
@@ -403,13 +407,14 @@ func _query_thrust_pose_contacts() -> void:
             thrust_targets[hit].append(target)
             var contact = preload("res://scripts/body_hurtboxes.gd").shape_contact(space,query,result,hits)
             preload("res://scripts/body_hurtboxes.gd").deliver(target,float(event.damage), Vector3(thrust_facing,0,0), float(event.knockback),contact, self)
-            # Light setup contact: retains damage, shield and hitstun, avoids
-            # shared percent-derived launch defeating the second slow swipe.
+
+
             if hit == 0:
                 target.velocity = target.velocity.limit_length(0.15)
-                # Keep this deliberately light setup swipe out of strong flight.
+
                 if target.tumble: target.tumble.clear()
 func basic_attack(aim: Vector2, airborne: bool) -> void:
+    cancel_presentation_taunt("attack")
     if not special_move.is_empty(): return
     if down_air and down_air.active: return # flip and settle are not attack-cancelable
     if airborne and aim.y > 0.5:
@@ -425,7 +430,7 @@ func basic_attack(aim: Vector2, airborne: bool) -> void:
 func read_controls(delta: float) -> Dictionary:
     var input = super.read_controls(delta)
     if thrust_active or down_a_active or not special_move.is_empty():
-        # Preserve attack/special edges while rejecting movement during commitment.
+
         for action in ["left", "right", "up", "down", "jump"]:
             input[action] = false
     return input
@@ -433,7 +438,7 @@ func try_jump() -> bool:
     if thrust_active or down_a_active or not special_move.is_empty(): return false
     if down_air and down_air.active: return false
     var accepted := super.try_jump()
-    if accepted: _visual_root.get_node("BoboVisual").begin_jump()
+    if accepted and velocity.y > 0: _visual_root.get_node("BoboVisual").begin_jump(velocity.y)
     return accepted
 func _physics_process(delta: float) -> void:
     if not special_allowed(): cancel_bobo_special()

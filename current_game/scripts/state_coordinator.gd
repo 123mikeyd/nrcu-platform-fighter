@@ -1,7 +1,7 @@
 extends RefCounted
-## Adapted from Quarker 09970e27 scripts/core/fighter/state_coordinator.gd.
-## Arbitration only: never owns clocks, input edges, velocity, resources or poses.
-## Current v3 self-cast restraint precedes hitstun; retain that ordering explicitly.
+
+
+
 const LOCOMOTION := ["idle", "run", "rising", "falling"]
 const ACTION := ["neutral", "movement_lock", "landing_lock"]
 const STATUS := ["normal", "disabled", "hitstun", "casting", "caught", "frozen", "sleeping"]
@@ -29,8 +29,8 @@ func transition(layer: String, target: String, reason: String) -> bool:
     if layer == "action" and action == "landing_lock" and target == "movement_lock": return false
     var previous: String = get(layer)
     if previous == target: return true
-    # v3 has instantaneous jumps/launches and no dash/startup/landing state clock.
-    # Every observed contact/velocity transition among these four states is legal.
+
+
     set(layer, target)
     transition_reason = reason
     trace.append({"layer": layer, "from": previous, "to": target, "reason": reason})
@@ -54,7 +54,7 @@ func reconcile(actor) -> void:
     if actor.turbofit_snapline and actor.turbofit_snapline.active(): action_owner = "special"
     scripted_axis = (actor.mephisto_moves != null and not actor.mephisto_moves.move.is_empty()) or (actor.doge_ground_rush != null and actor.doge_ground_rush.phase != "idle")
     var next_action := "landing_lock" if actor.landing_lag > 0 else "movement_lock" if actor.charging or actor.shielding or scripted_axis or action_owner != "input" else "neutral"
-    # Explicit release reconciles an expired landing lock before a new action.
+
     if action != next_action: transition("action", "neutral", "reconcile release")
     transition("action", next_action, "current v3 action ownership")
     var next_motion := "rising" if actor.velocity.y > 0 else "falling"

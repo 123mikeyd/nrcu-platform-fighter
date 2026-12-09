@@ -16,7 +16,7 @@ func run():
  check(scroll is ScrollContainer, "long move guide has an independently scrollable column")
  if scroll:
   check(scroll.position.y + scroll.size.y < page.get_node("HelpBack").position.y, "move column never covers Back")
-  check(scroll.get_child(0).text.ends_with("Frost Rise"), "entire move guide remains present")
+  check(scroll.get_child(0).text == load("res://scripts/demo_style.gd").MOVES, "entire move guide remains present")
   check(scroll.get_child(0).text.contains("Ground: hold Down+Special") and scroll.get_child(0).text.contains("Release either to end"), "Turbo hold and release instructions")
   check(scroll.get_child(0).text.contains("Air Down+basic: Claw Hammer Drop"), "Bobo airborne down-basic instructions")
   scroll.scroll_vertical = 10000

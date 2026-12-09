@@ -1,8 +1,9 @@
 extends Node3D
-## Ported from the Hermes Weaver greybox trial. Collision authority:
-##  - MainPlatform = the arena's existing solid body (stage_layouts "weaver"), so ledge grab works on it.
-##  - Two elliptical one-way movers are AnimatableBody3D in pass_through_platforms, owned here.
-## Hermes god, threads and smoke are presentation only.
+
+
+
+
+
 var arena: Node3D
 var movers: Array = []            # [{body, index}]
 var clock := 0.0
@@ -52,7 +53,7 @@ func _ready() -> void:
 func _dress_main() -> void:
 	gold_mat = StandardMaterial3D.new(); gold_mat.albedo_color = Color(1.0,0.8,0.4); gold_mat.metallic = 0.5; gold_mat.roughness = 0.3
 	gold_mat.emission_enabled = true; gold_mat.emission = Color(1.0,0.75,0.35); gold_mat.emission_energy_multiplier = 0.6
-	# Base platform meshes are presentation-hidden in production; draw our own deck (collision stays on MainPlatform).
+
 	var body: Node3D = arena.get_node("MainPlatform")
 	main_mesh = MeshInstance3D.new(); main_mesh.name = "WeaverDeck"
 	var bm := BoxMesh.new(); bm.size = Vector3(MAIN_HALF*2, 1.0, 4.0); main_mesh.mesh = bm
@@ -165,7 +166,7 @@ func _physics_process(delta: float) -> void:
 		god.update_threads()
 
 func _exit_tree() -> void:
-	# Leave no stale one-way exceptions pointing at freed movers, and restore the shared deck/env.
+
 	for f in arena.get("fighters") if arena.get("fighters") != null else []:
 		if not is_instance_valid(f): continue
 		for m in movers:

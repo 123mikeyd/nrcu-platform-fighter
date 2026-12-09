@@ -1,5 +1,5 @@
 extends Node3D
-# Guitar presentation accompanying the fighter-owned held Sound Orb.
+
 const GUITAR=preload("res://assets/turbofit/real_guitar.glb")
 const WAVE_PRESENTATION_DURATION=0.55*0.8/0.7 # provisional +14.3%, gameplay stays 0.55s
 var guitar: Node3D
@@ -32,8 +32,8 @@ func _ready():
  guitar.name="MikesRealGuitar"
  add_child(guitar)
  guitar.visible=false
- # GLB geometry: +Y neck, +Z strings, body at negative Y.
- # Native imported mesh is 1.9055m; 0.64 gives a 1.22m instrument.
+
+
  process_priority=100
 func hide_now():
  phase=""
@@ -49,7 +49,7 @@ func guard(f,interrupted=false):
  blocked=interrupted or f.hitstun>0 or f.shielding or f.freeze_remaining>0 or f.magic_locked() or not f.controls_enabled or f.stocks<=0 or is_instance_valid(f.caught_by) or (f.tumble and f.tumble.active)
  if blocked and not phase.is_empty(): f._clear_sound_orb()
  if not phase.is_empty() and phase!="release" and f.sound_orb_time<=0:
-  # Release may have been sampled by the early fighter watchdog.
+
   phase="release"
  if blocked or (mode=="wave" and f.charging) or (phase.is_empty() and f.attack_cooldown<=0 and not f.charging and not wave_tail()): hide_now()
 func present(grounded,interrupted,shielding,move,attack_clip,delta):
@@ -88,7 +88,7 @@ func update_attachment():
  skeleton.force_update_all_bone_transforms()
  if mode in ["swing","wave","power"]:
   var hand=bone_world("RightHand")
-  # Neck crosses the palm; pivot 7cm past the wrist, 1cm into palm.
+
   var basis=hand.basis.orthonormalized()*Basis.from_euler(Vector3(0,0,PI/2))
   var grip=hand.origin+hand.basis.orthonormalized()*Vector3(0,0.07,0.01)
   guitar.global_transform=Transform3D(basis*0.8,grip-basis*Vector3(0,0.46,0)*0.8)
@@ -99,8 +99,8 @@ func rock_pose(facing):
  skeleton.clear_bones_global_pose_override()
  view.model.rotation.y=facing*PI/2
  view.current_clip="GuitarRockReview"
- # Editable RockOutSouthpawV2: fixed native Idle reference, authored FK/IK.
- # No independent hair simulation: hair follows the existing skinned head.
+
+
  view.animation_player.play("Idle",0)
  view.animation_player.speed_scale=0
  view.animation_player.seek(0,true)
@@ -122,7 +122,7 @@ func rock_pose(facing):
  var hip=bone_world("Hips")
  hip.origin+=view.model.global_basis*Vector3(0.018*sin(beat/2),-0.12-0.022*(1-cos(beat)),0)
  set_world_bone("Hips",hip)
- # Chest leads, head follows; instrument is anchored to hips, not skull.
+
  rotate_model_bone("Spine",0.08+0.11*(1-cos(beat)))
  rotate_model_bone("Spine1",0.035+0.055*(1-cos(beat)))
  rotate_model_bone("Neck",0.04+0.14*(1-cos(beat-0.55)))
@@ -134,7 +134,7 @@ func rock_pose(facing):
  for side in ["Left","Right"]:
   solve_limb(side+"UpLeg",side+"Leg",side+"Foot",feet[side].origin,feet[side].basis.orthonormalized(),feet[side].origin+view.model.global_basis*Vector3(0,0.3,1))
  update_attachment()
- # Entry and release blend skinned pose, not a timer-only prop toggle.
+
  var weight=smoothstep(0,1,amount)
  if weight<1:
   var posed=[]
@@ -175,7 +175,7 @@ func solve_limb(upper_name,lower_name,end_name,target,hand_basis,pole):
  set_world_bone(end_name,Transform3D(hand_basis.scaled(c.basis.get_scale()),wrist))
 
 func apply_playing_grip():
- # Left-handed: RIGHT frets, LEFT strums; +Z strings stay outward.
+
  var hips=view.model.to_local(bone_world("Hips").origin)
  var rotation=Basis(Vector3.BACK,1.20)
  var local_pose=Transform3D(rotation*0.64,hips+Vector3(-0.03,0.23,0.18))
@@ -187,7 +187,7 @@ func apply_playing_grip():
  var left_basis=Basis(-gb.z,-gb.x,gb.y)
  solve_arm("Right",right_target,right_basis,guitar.to_global(Vector3(-0.64,0.43,-0.15)))
  solve_arm("Left",left_target,left_basis,view.model.to_global(hips+Vector3(0.55,-0.08,0.25)))
- # Approved stage-two axial-roll distribution, exact original33 limb targets.
+
  for side in ["Right","Left"]:
   var a=bone_world(side+"Arm");var b=bone_world(side+"ForeArm");var h=bone_world(side+"Hand")
   var axis=(h.origin-b.origin).normalized()
@@ -198,8 +198,8 @@ func apply_playing_grip():
   set_world_bone(side+"Arm",a)
   b.basis=Basis(axis,angle*0.85)*b.basis
   set_world_bone(side+"ForeArm",b);set_world_bone(side+"Hand",h)
- # Export has one grouped Index chain per hand, not independent five fingers.
- # Curl those real skinned joints: no invented finger rig or mesh replacement.
+
+
  for side in ["Right","Left"]:
   for segment in [1,2,3]:
    var name=side+"HandIndex"+str(segment)

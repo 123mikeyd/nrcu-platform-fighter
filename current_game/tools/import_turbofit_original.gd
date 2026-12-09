@@ -1,8 +1,8 @@
 @tool
 extends EditorScenePostImport
-# Restoration-only derivative. Existing 96-Hz Electrocution hook is retained.
-# Replaces ONLY repaired native Idle with unoptimized 30-Hz data; the standard
-# importer otherwise simplified its small wrist curves by ~0.21 degrees.
+
+
+
 func _post_import(scene: Node) -> Object:
  var original_hook=load("res://tools/import_electrocution.gd")
  scene=original_hook.replace_reaction(scene,get_source_file())

@@ -1,10 +1,10 @@
 extends RefCounted
-# Down-special DREAM GRASP (Mephisto sleep kit, first playable pass).
-# The companion demon reaches forward with the accepted Mephisto03 Swipe arm
-# path; the accepted Grasp finger curl closes on the first opponent whose
-# receiving anatomy meets the right hand. A caught opponent is held head-in-palm,
-# crushed for small damage, then dropped asleep. Whiffs close on air and recover.
-# The girl commands it with the installed ForcePush cast/hold/recovery pose.
+
+
+
+
+
+
 var moves
 var victim = null
 var caught_at := -1.0
@@ -13,13 +13,13 @@ var released := false
 var close_weight := 0.0
 var floor_y := 0.0
 var head_dx_local := 0.0
-# Adaptive lunge: point-blank grabs keep the original arm path (which already
-# closes on overlapping targets); farther targets get up to LUNGE_MAX extra reach.
+
+
 var lunge := 0.0
 const LUNGE_MAX := 0.9
 const HAND_REACH := 0.95         # unlunged wrist->fingers reach in front of Mephisto
-# Reach aim: the arm tilts about the shoulder toward the nearest opponent's
-# head during the reach, so short (GGB) and very close targets are not passed over.
+
+
 var aim_y := NAN
 const AIM_MIN := -1.0
 const AIM_MAX := 0.6
@@ -34,7 +34,7 @@ func nearest_front_head_y() -> float:
 			best = target; best_dx = dx
 	if best == null: return NAN
 	var head := target_head_point(best)
-	# Lunge only as far as needed to put the fingers on that head (capped).
+
 	var head_dx: float = (head.x - actor.global_position.x) * moves.facing
 	lunge = clampf(head_dx - HAND_REACH, 0.0, LUNGE_MAX)
 	return head.y
@@ -48,7 +48,7 @@ func apply_reach_aim(companion, t: float) -> void:
 	last_aim_angle = companion.solve_hoist_angle(aim_y, AIM_MIN, AIM_MAX) * w if w > 0.0 else 0.0
 	if w > 0.0: companion.hoist(last_aim_angle)
 func held_arm_angle(companion, t: float) -> float:
-	# Blend from the reach aim at the catch into the per-frame hoist, then release.
+
 	var k := smoothstep(caught_at, caught_at + 0.2, t)
 	var r := retract_start()
 	var solved: float = companion.solve_hoist_angle(target_palm_y(), HOIST_MIN, HOIST_MAX)
@@ -111,9 +111,9 @@ func holding(target) -> bool:
 func hold_anchor(target) -> Vector3:
 	var companion = moves.view().companion
 	var p: Vector3 = palm(companion)
-	# Head-in-palm when the arm can reach; very tall victims (Bobo) are gripped
-	# lower (neck/chest) so they still leave the floor instead of scraping it.
-	# Never pull a held victim below Mephisto's floor line.
+
+
+
 	var grip := minf(head_offset, maxf(0.3, p.y - floor_y - GRIP_MIN_LIFT))
 	return Vector3(p.x - head_dx_local, maxf(p.y - grip, floor_y), 0)
 func present(t: float) -> void:
@@ -128,8 +128,8 @@ func present(t: float) -> void:
 	v.current_clip = "Girl2/ForcePush/DreamGrasp"
 	v.companion.sync_pose()
 func target_head_point(target) -> Vector3:
-	# The victim's visible Head bone (world). Every rig is aimed at and held by its
-	# real head; rigid models (GGB) fall back to their highest receiving capsule.
+
+
 	var visual_root = target.get_node_or_null("VisualRoot")
 	var best_point := Vector3.ZERO
 	var found := false
@@ -200,7 +200,7 @@ func grab(target, s: float, points: Array) -> void:
 		var hp := target_head_point(target)
 		head_offset = hp.y - target.global_position.y
 		head_dx_local = hp.x - target.global_position.x
-		# Floor line = the victim's own standing height if grounded (rigs differ).
+
 		floor_y = maxf(actor.global_position.y, target.global_position.y) if target.is_on_floor() else actor.global_position.y
 		target.hit_source = actor
 		target.apply_status_damage(CRUSH_DAMAGE)
@@ -208,7 +208,7 @@ func grab(target, s: float, points: Array) -> void:
 		target.apply_sleep(actor, HOLD - (moves.elapsed - s), self)
 		row["kind"] = "caught asleep"; row["sleep_total"] = target.sleep_total
 	else:
-		# Sleep-immune (just woke) targets are shoved, never re-slept or looped.
+
 		target.receive_hit_from(CRUSH_DAMAGE, Vector3(moves.facing, .3, 0), 3.2, actor)
 		caught_at = -1.0
 		row["kind"] = "immune shove"

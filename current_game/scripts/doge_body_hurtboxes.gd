@@ -1,5 +1,5 @@
 extends Node3D
-# Damage only. Never alter the movement body, native animation or live morphs.
+
 var actor
 var skeleton: Skeleton3D
 var body: StaticBody3D
@@ -29,7 +29,7 @@ func sync() -> void:
   var radius=r.radius*maxf(bone.basis.x.length(),maxf(bone.basis.y.length(),bone.basis.z.length()))
   var s=shapes[i];var h=axis.length()+2*radius
   var xf=Transform3D(Basis.IDENTITY if axis.length_squared()<.00000001 else Basis(Quaternion(Vector3.UP,axis.normalized())),(a+b)*.5)
-  # Perf: skip identical re-writes (sync() runs before every attack query).
+
   var key=[body.global_transform,radius,h,xf]
   if _shape_cache.get(i)!=key:
    s.shape.radius=radius;s.shape.height=h

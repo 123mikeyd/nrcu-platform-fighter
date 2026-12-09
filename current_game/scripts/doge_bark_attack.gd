@@ -1,5 +1,6 @@
 extends Node
-# All-fours bark animation with a segmented playback clock and ground-down lifecycle hooks.
+
+
 const Route=preload("res://scripts/body_hurtboxes.gd")
 const SOURCE_HOLD=1.0/30.0
 const STRIKE=.18
@@ -73,8 +74,8 @@ func source_time(t:float)->float:
  return lerpf(51.0/30,79.0/30,clampf((t-.36)/.18,0,1))
 func pose_at(t:float):
  view.animation_player.play("bark/Bark",0);view.animation_player.seek(source_time(t),true);view.animation_player.pause()
- # No standing/re-squat when already held. A simultaneous chord bridges only
- # entry, preserving source ordering and arriving before the thrust.
+
+
  if entry_needed and t<.08 and entry.size()==skeleton.get_bone_count():
   for b in skeleton.get_bone_count():skeleton.set_bone_pose(b,entry[b].interpolate_with(skeleton.get_bone_pose(b),smoothstep(0,.08,t)))
  if t>FINISH:
@@ -99,7 +100,7 @@ func emit_wave():
 func query_contact(t:float):
  if not emitted or t<STRIKE or t>=ACTIVE_END:return
  var age=t-STRIKE;var radius=lerpf(.12,.72,age/WAVE_SECONDS);var center=wave_origin+Vector3(direction*2.0*age/WAVE_SECONDS,0,0)
- var q=PhysicsShapeQueryParameters3D.new();q.shape=SphereShape3D.new();q.shape.radius=radius;q.transform.origin=center;q.collision_mask=1 | 4;q.margin=0
+ var q=PhysicsShapeQueryParameters3D.new();q.shape=SphereShape3D.new();q.shape.radius=radius;q.transform.origin=center;q.collision_mask=4;q.margin=0
  Route.prepare(actor,q)
  var space=actor.get_world_3d().direct_space_state;var hits=space.intersect_shape(q,64)
  for hit in hits:
@@ -123,5 +124,5 @@ func after_tick(delta:float):
  elapsed=end;present(elapsed);actor.attack_cooldown=maxf(.00001,DURATION-elapsed)
  if elapsed>=DURATION-.000001:
   cancel();actor.crouch_pose.amount=1;actor.crouch_pose.phase="hold"
-  # Finish already has the actual hold. Native crouch presenter owns release.
+
   reset_morphs(true);actor.crouch_pose.sync_receivers()

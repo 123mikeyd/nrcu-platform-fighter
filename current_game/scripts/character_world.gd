@@ -54,7 +54,7 @@ func surface(id: String, pos: Vector3, size: Vector3, color: Color, moving_body 
         body.set_meta("thickness",size.y)
     return body
 func ramp(side: float):
-    # Exact wedge top connects floor (x=5,y=0) to wing (x=7,y=1).
+
     var body=StaticBody3D.new(); body.name="RampLeft" if side<0 else "RampRight"
     arena.add_child(body)
     var points=PackedVector3Array()
@@ -66,7 +66,7 @@ func ramp(side: float):
     var visual=MeshInstance3D.new(); visual.mesh=shape.get_debug_mesh()
     var mat=StandardMaterial3D.new(); mat.albedo_color=Color("ac8065"); mat.cull_mode=BaseMaterial3D.CULL_DISABLED
     visual.material_override=mat; body.add_child(visual)
-    # Fill the convex wedge rather than its diagnostic wire mesh.
+
     var st=SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
     for base in [0,6]:
         for j in range(1,5):

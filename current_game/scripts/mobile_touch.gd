@@ -1,5 +1,5 @@
 extends CanvasLayer
-# P1-only touch state, independent of keyboard/gamepad state. Never synthesize keys.
+
 var touch_mode := false
 var gameplay_enabled := false
 var contacts: Dictionary = {}
@@ -22,8 +22,8 @@ func _ready():
     add_child(surface)
     get_viewport().size_changed.connect(cancel_contacts)
     if OS.has_feature("web"):
-        # Web touchcancel can reach Godot as an ordinary release. Capture the
-        # DOM cancellation first so it stores/aborts rather than firing a charge.
+
+
         web_cancel_callback = JavaScriptBridge.create_callback(_web_cancel)
         JavaScriptBridge.get_interface("window").addEventListener("touchcancel", web_cancel_callback, true)
 
@@ -35,10 +35,10 @@ func _process(_delta: float):
         scene_id = next_id
 
     var active := false
-    # Arena contract: the battle scene exposes match_active() (live fight, no menu/result on top).
+
     if is_instance_valid(scene) and scene.has_method("start_match") and scene.has_method("match_active"):
         active = scene.match_active() and is_instance_valid(scene.player_one) and scene.player_one.controls_enabled and scene.player_one.control_type == "human" and scene.player_one.player_index == 1
-    # Own only our rotate pause; never resume a player's existing Pause menu.
+
     var rotate_block := touch_mode and portrait() and active
     if rotate_block and not get_tree().paused:
         cancel_contacts()
@@ -127,8 +127,8 @@ func controls() -> Dictionary:
     return state
 
 func _input(event: InputEvent):
-    # Godot's native touch->mouse route keeps Buttons and PopupMenus tappable.
-    # Stop its emulated events at the rotate guard rather than clicking through it.
+
+
     if event is InputEventMouse and touch_mode and (portrait() or (gameplay_enabled and event.device == -1)):
         get_viewport().set_input_as_handled()
         return

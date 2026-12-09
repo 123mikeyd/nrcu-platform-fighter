@@ -9,16 +9,24 @@ func key(code,down):
 func check(ok,msg):
  print(('PASS: ' if ok else 'FAIL: ')+msg)
  if not ok:failures+=1
+func ready_match(a):
+ var deadline=Time.get_ticks_msec()+65000
+ while a.preparing and Time.get_ticks_msec()<deadline:await process_frame
+ check(not a.preparing and a.fighters.size()==2,'preparation finished with two fighters')
+ if a.preparing or a.fighters.size()!=2:quit(1);return false
+ await frames(100)
+ return true
 func run():
+ var u=load('res://scripts/unlocks.gd');u.path_override='user://fixture_unlocks.json';u._save({'unlocked':['witcheer']})
  var a=load('res://scenes/main.tscn').instantiate();root.add_child(a);await process_frame
  var ids=load('res://scripts/match_config.gd').CHARACTERS
  for i in 2:a.setup.rows[i].character.select(ids.find('witcheer' if i==0 else 'doge_man'));a.setup.rows[i].kind.select(0)
- a.setup.rows[2].kind.select(2);a.setup.rows[3].kind.select(2);a.setup._refresh();a.setup._start();a.setup.choose_stage(0);a.setup.launch_match();await frames(100)
+ a.setup.rows[2].kind.select(2);a.setup.rows[3].kind.select(2);a.setup._refresh();a.setup._start();a.setup.choose_stage(0);a.setup.launch_match();if not await ready_match(a):return
  var f=a.fighters[0];var p=a.fighters[1];var v=f._visual_root.get_node('WitcheerVisual')
  for face in [-1,1]:
-  # Recreate the match before exchanging sides: reset_fighter calls move_and_slide
-  # immediately and can push through the other fighter's old position otherwise.
-  a.show_setup();await frames(2);a.setup._start();a.setup.choose_stage(0);a.setup.launch_match();await frames(100)
+
+
+  a.show_setup();await frames(2);a.setup._start();a.setup.choose_stage(0);a.setup.launch_match();if not await ready_match(a):return
   f=a.fighters[0];p=a.fighters[1];v=f._visual_root.get_node('WitcheerVisual')
   for clip in ['CaneUpV002']:
    for gap in [1.25,2.2]:
@@ -28,12 +36,15 @@ func run():
     check(f.witcheer_clip==clip,'route '+clip)
     var first=-1.0;var peak=0.0;var cane_seen=false;var jumped=false;var hit_air=false;var first_height=0.0
     for tick in 100:
-     if not jumped and f.witcheer_elapsed>=.1:
+
+
+     if not jumped and f.witcheer_elapsed>=10.0/24.0-.1:
       key(KEY_ENTER,true);jumped=true
      elif jumped:key(KEY_ENTER,false)
      if jumped and gap==1.25:
       key(KEY_LEFT if face==1 else KEY_RIGHT,f.witcheer_elapsed>=.4 and f.witcheer_elapsed<.65)
      await frames(1)
+
      check(v.current_clip in [clip,'DapperCaneIdleV004'] and v.cane.visible,'continuous contact/return '+clip+' cooldown='+str(f.attack_cooldown)+' visual='+v.current_clip)
      if p.damage_percent>0 and first<0:
       first=f.witcheer_elapsed;hit_air=not p.is_grounded();first_height=p.position.y
@@ -43,16 +54,16 @@ func run():
     if gap==1.25:check(peak==8 and hit_air,'airborne staff contact once '+str(rows[-1]))
     if gap==2.2:check(peak==0,'outside reach '+str(rows[-1]))
     check(peak<=8,'once-per-opponent '+str(rows[-1]))
-    # Contact sampling above stays unchanged. The authored up-cane clip lasts
-    # longer than that 100-tick contact window; observe its finite completion.
+
+
     for recovery_tick in 240:
      if f.witcheer_clip.is_empty():break
      await frames(1)
      check(v.current_clip in [clip,'DapperCaneIdleV004'] and v.cane.visible,'continuous attack-to-idle boundary '+clip+' cooldown='+str(f.attack_cooldown)+' visual='+v.current_clip)
     check(f.witcheer_clip.is_empty(),'bounded completion '+clip)
-    # The move clock starts later in the input tick than cooldown decrement.
-    # Completion can therefore precede cooldown expiry by one physics tick;
-    # Presentation is asserted above THROUGH the residual tick, not after it.
+
+
+
     check(f.attack_cooldown <= 1.0 / Engine.physics_ticks_per_second,'return cooldown bounded to one tick '+clip)
     if f.attack_cooldown > 0.0:await frames(1)
     check(f.attack_cooldown == 0.0,'return cooldown expired '+clip)

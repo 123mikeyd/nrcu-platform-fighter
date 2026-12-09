@@ -1,7 +1,10 @@
 extends Control
-# Melee-style after-fight screen: the winner plays a short pose-in that ends on a
-# freeze frame; everyone who lost claps in the back row. Own 3D world inside a
-# SubViewport, so the arena and fighter logic are untouched. No flashing
+
+
+
+
+
+
 
 const DemoStyle = preload("res://scripts/demo_style.gd")
 const LIBS := {
@@ -11,6 +14,7 @@ const LIBS := {
 	"witcheer": "res://assets/victory/witcheer_victory_v1.tres",
 }
 const VISUALS := {
+	"don_piedro": "res://scripts/don_results_idle.gd",
 	"teknium": "res://scripts/teknium_visual.gd",
 	"doge_man": "res://scripts/doge_visual.gd",
 	"turbofit": "res://scripts/turbofit_legacy_clap_visual.gd",
@@ -19,26 +23,28 @@ const VISUALS := {
 	"bobo": "res://scripts/bobo_visual.gd",
 	"ice_mage": "res://scripts/ice_mage_visual.gd",
 }
-# Mephisto still needs a live Fighter owner. Bobo uses native Idle; no new celebration.
-# Witcheer has no retargeted pose-in; their own authored Celebration is used.
+
+
 const NATIVE_POSE := {"witcheer": "Celebration"}
-# Freeze partway through a clip (seconds) instead of on its last frame.
+
+
 const FREEZE_AT := {"witcheer": 0.80}
-# Dance pool: a winner whose library has "VictoryDance_*" clips picks one at random
-# Gangnam B, Robot, Tut.
+
+
+
 const DANCE_PREFIX := "VictoryDance_"
 var dance_rng := RandomNumberGenerator.new()
 var force_dance := ""           # tests/captures: pick this dance instead of random
-# Visuals face +X at facing 1.0; turn them toward the camera with a slight 3/4.
+
 const FACE_CAMERA := -PI / 2.0
-# TurboFit's imported rig faces the opposite way from the Meshy rigs (checked: toe
-# direction pointed away from the camera without this).
+
+
 const YAW_FIX := {"turbofit": PI, "bobo": PI / 2.0}
-# Victory-screen floor placement (visual.position.y), replacing each visual's in-game
-# clip offset. Teknium's visual keeps its Idle offset (-0.224) after _ready, which sank
-# every Mixamo victory clip ~23 cm through the podium; TurboFit's retargets sit ~11 cm low.
-# Measured from evaluated skinned soles at clip start (tests/test_victory_grounding.gd).
-# Doge's pose-in ending in a hop (+0.23) is authored and kept. GGB keeps its hover.
+
+
+
+
+
 const GROUND_Y := {
 	"teknium": 0.008,
 	"doge_man": 0.018,
@@ -171,7 +177,7 @@ func _build_world() -> void:
 	stage.name = "Actors"
 	world_root.add_child(stage)
 
-# winners / losers: Arrays of {"id": String, "color": Color}
+
 func show_results(winners: Array, losers: Array, headline: String) -> void:
 	clear()
 	_serial += 1
@@ -182,7 +188,7 @@ func show_results(winners: Array, losers: Array, headline: String) -> void:
 	for i in w_count:
 		var x := (i - (w_count - 1) / 2.0) * 1.6
 		_spawn(winners[i], Vector3(x, 0.16, 1.0), "winner", i)
-	# back row: alternate left/right of the winner, never straight behind them
+
 	const COLUMNS := [-2.05, 2.05, -3.45, 3.45]
 	for i in losers.size():
 		_spawn(losers[i], Vector3(COLUMNS[i % 4], 0.0, -1.9), "loser", i)
@@ -198,7 +204,9 @@ func _spawn(entry: Dictionary, at: Vector3, role: String, index: int) -> void:
 	if at.x > 0.01: turn = -turn
 	holder.rotation.y = FACE_CAMERA + turn + float(YAW_FIX.get(id, 0.0))
 	stage.add_child(holder)
-	var visual: Node3D = load(VISUALS[id]).new()
+	var don_dance: bool = id == "don_piedro" and role == "winner"
+	var visual_path: String = "res://scripts/don_victory_visual.gd" if don_dance else VISUALS[id]
+	var visual: Node3D = load(visual_path).new()
 	if "palette" in visual and entry.has("color"): visual.set("palette", entry.color)
 	if "costume_id" in visual: visual.set("costume_id", str(entry.get("costume", "01")))
 	holder.add_child(visual)
@@ -209,12 +217,23 @@ func _spawn(entry: Dictionary, at: Vector3, role: String, index: int) -> void:
 	var player: AnimationPlayer = visual.get("animation_player")
 	var rec := {"id": id, "visual": visual, "player": player, "role": role}
 	actors.append(rec)
+	if don_dance:
+		visual.set_process(true)
+		rec["clip"] = "native/troca_1"
+		rec["looping"] = true
+		rec["frozen"] = true
+		return
+	if id == "don_piedro" and role == "loser":
+		visual.set_process(true)
+		rec["clip"] = "native/warrior_idle"
+		rec["looping"] = true
+		return
 	if player == null: return
 	if LIBS.has(id) and not player.has_animation_library("victory"):
 		player.add_animation_library("victory", load(LIBS[id]))
 	if role == "winner":
-		# TurboFit celebrates with the same authored looping clap as the back row.
-		# Like Teknium's dances, this is settled without pausing the player.
+
+
 		if id == "turbofit" and player.has_animation("victory/VictoryClap"):
 			player.play("victory/VictoryClap", 0.2)
 			rec["clip"] = "victory/VictoryClap"
@@ -243,12 +262,12 @@ func _spawn(entry: Dictionary, at: Vector3, role: String, index: int) -> void:
 	else:
 		if player.has_animation("victory/VictoryClap"):
 			player.play("victory/VictoryClap", 0.2)
-			# desync the claps a little so the crowd doesn't move in lockstep
+
 			player.seek(fmod(0.23 * (index + 1), player.current_animation_length), true)
 			rec["clip"] = "victory/VictoryClap"
 	_ground(rec)
 
-# Put the evaluated soles on the surface (podium top / floor) for the chosen clip.
+
 func _ground(rec: Dictionary) -> void:
 	var g = GROUND_Y.get(rec.id)
 	if g is Dictionary: g = g.get(rec.get("clip", ""))
@@ -270,7 +289,7 @@ func _process(_delta: float) -> void:
 
 func _freeze(rec: Dictionary, serial: int) -> void:
 	if serial != _serial or not is_instance_valid(rec.player): return
-	# hold the pose-in's freeze frame (its last frame, or FREEZE_AT)
+
 	var clip: String = rec.get("clip", "")
 	if clip != "" and rec.player.has_animation(clip):
 		var at: float = rec.get("freeze_at", rec.player.get_animation(clip).length)

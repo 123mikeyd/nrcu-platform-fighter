@@ -1,5 +1,5 @@
 extends Node3D
-# Provisional tuning. One status per victim, refresh only; never multiplicative.
+
 const DURATION := 2.0
 const INTERVAL := 0.5
 const TICK_DAMAGE := 1.0
@@ -8,7 +8,7 @@ var remaining := 0.0
 var next_tick := INTERVAL
 var ticks_left := 0
 var total_ticks := 0
-# Presentation has its own clock: it never advances or spends a damage tick.
+
 var indicator: Sprite3D
 var embers: Array[Sprite3D] = []
 var visual_age := 0.0
@@ -24,7 +24,7 @@ func _ready() -> void:
     indicator.name = "FlameIndicator"
     indicator.texture = ImageTexture.create_from_image(image)
     indicator.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-    # Only the small status icon overlays terrain; sparks remain world-occluded.
+
     indicator.no_depth_test = true
     indicator.shaded = false
     add_child(indicator)
@@ -44,14 +44,14 @@ func _ready() -> void:
     hide()
 
 func _fit_body() -> void:
-    # Capsule is a stable body envelope for animated rigs (bind AABBs are not).
+
     var fighter = get_parent()
     for child in fighter.get_children():
         if child is CollisionShape3D and child.shape is CapsuleShape3D:
             body_height = child.shape.height * child.scale.y
             body_radius = child.shape.radius * child.scale.x
             body_floor = child.position.y - body_height * 0.5
-    # GGB's actual static presentation is smaller than its gameplay capsule.
+
     var ggb = fighter.get_node_or_null("VisualRoot/GGBVisual")
     if ggb:
         var first := true
@@ -66,7 +66,7 @@ func _fit_body() -> void:
             body_floor = bounds.position.y
             body_radius = minf(bounds.size.x * 0.5, body_height * 0.55)
     indicator.pixel_size = clampf(body_height * 0.27, 0.36, 0.49) / 80.0
-    # Beside the torso, not over the face or competing with the overhead P marker.
+
     indicator.position = Vector3(body_radius + 0.30, body_floor + body_height * 0.68, 0)
     for spark in embers:
         spark.pixel_size = clampf(body_height * 0.052, 0.045, 0.09) / 24.0
@@ -112,13 +112,13 @@ func tick(delta: float) -> void:
         ticks_left -= 1
         total_ticks += 1
         next_tick += INTERVAL
-        # Do not call receive_hit: DOT does not interrupt, knock back or thaw.
+
         if fighter.has_method("apply_status_damage"):
             fighter.apply_status_damage(TICK_DAMAGE)
             if fighter.stocks <= 0: return
         else:
             fighter.damage_percent += TICK_DAMAGE
             fighter.state_changed.emit()
-    # A preserved phase can spend four ticks before the refreshed duration ends.
-    # Keep the full duration without granting an extra tick or refreshing a fade.
+
+
     if remaining <= 0: clear()

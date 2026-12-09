@@ -1,3 +1,20 @@
+# Godot cache / build output
 .godot/
 .verification/
 builds/
+# Python / tooling
+__pycache__/
+*.pyc
+# Secrets
+.env
+.env.*
+export_credentials.cfg
+# Logs and editor backups
+*.log
+*.tmp
+*.blend1
+# Test runner / tool output
+test_results.json
+turbofit_ready_to_start.png
+turbofit_ready_to_start.png.import
+air_side_kick_contact_diagnostic.json

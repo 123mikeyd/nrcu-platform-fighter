@@ -1,6 +1,6 @@
 extends RefCounted
-# Batch ONLY v8 static dressing. Keep source nodes hidden for attachment/contact audit.
-# Geometry, material, shadow mode and transforms are retained; no quality reduction.
+
+
 static func build(stage):
     for title in ["ConnectedServiceStairsV8","AttachedUnderdeckSupportsV8","ServiceEntryVestibuleV8"]:
         var group:Node3D=stage.get_node(title)

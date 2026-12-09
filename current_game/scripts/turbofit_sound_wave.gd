@@ -1,5 +1,5 @@
 extends "res://scripts/projectile.gd"
-# TurboFit-only pressure pulse. No filled ball and no SoundOrb changes.
+
 const TTL := 0.9
 const FADE_START := 0.65
 const MAX_RANGE := 4.86
@@ -21,8 +21,8 @@ func _ready() -> void:
     for i in 3:
         var visual := MeshInstance3D.new()
         var ring := ImmediateMesh.new()
-        # Bow each transverse ring slightly forward: it reads as ))) even
-        # edge-on, while remaining an open 3D pressure front, never a ball.
+
+
         ring.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
         for segment in 48:
             for tube in 8:
@@ -48,7 +48,7 @@ func reflect(new_source: Node3D, _new_color: Color) -> void:
     source = new_source
     direction *= -1.0
     _update_wave()
-    # Never refresh age, speed, radius, cumulative path or remaining TTL.
+
 
 func damage_active() -> bool:
     return age < FADE_START and not is_queued_for_deletion()
@@ -56,7 +56,7 @@ func damage_active() -> bool:
 func _update_wave() -> void:
     for i in _rings.size():
         var ring := _rings[i]
-        # Three sparse transverse pressure fronts; no sphere or glow overlay.
+
         var radius := wave_radius * (1.0 - i * 0.13)
         ring.scale = Vector3(direction, radius, radius)
         ring.position.x = direction * (0.16 - i * 0.16)
@@ -87,10 +87,10 @@ func _sweep_wave(motion: Vector3) -> bool:
         query.transform.origin += motion * minf(1.0, fractions[1] + 0.002)
         query.motion = Vector3.ZERO
         hits = space.intersect_shape(query, 32)
-        # cast_motion and intersect_shape use different contact tolerances.
-        # Narrow tilted pilot limbs can yield a cast without a contact manifold.
-        # Refine only INSIDE this already-budgeted movement segment: no radius,
-        # TTL, travel, team, terrain or damage extension. Require a real overlap.
+
+
+
+
         if hits.is_empty() and source.get_tree().get_nodes_in_group("fighters").any(func(f): return f.has_node("BodyHurtboxes")):
             for distance in [0.001, 0.002, 0.004, 0.008, 0.016]:
                 var fraction := minf(1.0, fractions[1] + distance / maxf(motion.length(), 0.000001))
@@ -104,7 +104,7 @@ func _sweep_wave(motion: Vector3) -> bool:
         hit.contact = preload("res://scripts/body_hurtboxes.gd").shape_contact(space,query,hit,hits)
         hit.collider = preload("res://scripts/body_hurtboxes.gd").resolve(hit.collider)
     global_position = query.transform.origin - volume_offset
-    # Terrain takes priority when touching stage and hurtbody simultaneously.
+
     for hit in hits:
         if not hit.collider.is_in_group("fighters"): return true
     for hit in hits:

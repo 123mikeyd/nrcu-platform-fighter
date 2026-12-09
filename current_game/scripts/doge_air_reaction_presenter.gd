@@ -1,5 +1,5 @@
 extends "res://scripts/fitted_reaction.gd"
-# Isolated Doge-only subclass. Base ground reactions remain byte-identical.
+
 func present_sample(t):
  if not actor.is_grounded() and actor.hitstun>0:
   if not actor.tumble.active:trial_present(t,false)
@@ -22,7 +22,7 @@ func clear():
   actor._visual_root.get_node("DogeVisual").model.rotation.y=actor.facing*PI/2
  super.clear()
 
-# ISOLATED UNAPPROVED ART TRIAL. No actor travel, resources or timing writes.
+
 var trial_data: Dictionary = {}
 var trial_initial: Array = []
 var trial_expected: Array = []
@@ -62,7 +62,7 @@ func trial_pose_error():
   error=maxf(error,actual.basis.get_rotation_quaternion().angle_to(trial_expected[i].basis.get_rotation_quaternion()))
  return error
 
-# Newly authored 80ms presentation-only exit; never owns input or movement.
+
 var trial_exit_active := false
 var trial_exit_clock := 0.0
 var trial_exit_poses: Array = []
@@ -75,7 +75,7 @@ func trial_exit_tick(delta):
   trial_exit_active=false
   return
  trial_exit_clock+=delta
- # Sample the current native moving air target, never a standing Idle.
+
  if view.current_clip!="MidairMoves2":
   view.current_clip="MidairMoves2";view.animation_player.play("MidairMoves2",0)
  view.animation_player.speed_scale=1

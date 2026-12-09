@@ -1,5 +1,5 @@
 extends RefCounted
-# Runtime seconds -> retained native source frames. Contact uses the inverse.
+
 const CLOCK={
  "ForwardBackhand":[Vector2(.10,1),Vector2(.30,20),Vector2(.43,27),Vector2(.58,33),Vector2(1.05,64)],
  "GroundPalmSlam":[Vector2(.10,1),Vector2(.38,24),Vector2(.53,33),Vector2(.68,38),Vector2(1.15,76)]}

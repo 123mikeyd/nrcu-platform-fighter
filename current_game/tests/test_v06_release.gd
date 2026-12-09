@@ -1,9 +1,9 @@
 extends SceneTree
-# v0.6 public release contract for the nested current_game project.
-# Story / challenger / Heavy Bag outcomes below are FORCED production fixtures
-# (stocks set to 0 + the real elimination handler, Bobo health API, Heavy Bag
-# finish()). They prove routing, saves and screens, not natural campaign clears.
-# Unlock saves use scratch paths, never the player's real user:// files.
+
+
+
+
+
 const U = preload("res://scripts/unlocks.gd")
 const SAVE := "user://v06_release_unlocks.json"
 const BAG := "user://v06_release_bag.json"
@@ -56,31 +56,34 @@ func freeplay(p1: String, p2: String, p2_kind := "human") -> bool:
 	return arena.start_match(slots, false)
 
 func run_suite():
+	# Internal preserved-mode regression; release availability has its own mandatory contract.
+	ProjectSettings.set_setting("release/v069_scope", false)
 	U.path_override = SAVE
 	U.bag_path_override = BAG
 	wipe()
 	var dev = root.get_node("/root/DevMode")
-	# ---- Home front door (public presentation, rewired to the live game)
+
 	var home = load("res://scenes/home.tscn").instantiate(); root.add_child(home); current_scene = home
 	await frames(2)
 	check(home.state == "home", "authored frontend opens on home after startup")
 	check(ProjectSettings.get_setting("application/run/main_scene") == "res://scenes/startup.tscn", "startup logo owns the launch route")
 	home.show_page("home")
-	for id in ["story", "play", "bag", "help", "quit"]: check(home.buttons.has(id), "home button " + id)
+	for id in ["story", "play", "help", "quit"]: check(home.buttons.has(id), "home button " + id)
+	check(not home.buttons.has("bag"), "retired Heavy Bag absent from home")
 	check(not home.buttons.has("lab"), "v0.5 Battle Lab retired from home")
 	root.remove_child(home); home.queue_free(); await frames(1)
 
-	# ---- Home -> Story / Heavy Bag entry routes
+
 	await new_arena("story")
 	check(arena.story_panel.visible and arena.story_state == "ready" and not arena.setup.visible, "home Story Mode opens the Story briefing")
 	await new_arena("heavy_bag")
-	check(arena.story_panel.visible and arena.story_state == "bag_ready", "home Heavy Bag opens the Heavy Bag panel")
+	check(arena.setup.visible and arena.story_state != "bag_ready", "retired Heavy Bag entry returns to setup")
 	await new_arena()
 	check(arena.setup.visible, "home Local Match opens match setup")
 	check(arena.get_script().resource_path == "res://scripts/main.gd", "battle scene owns the live main.gd router")
 	check(not FileAccess.file_exists("res://scripts/v05_main.gd") and not FileAccess.file_exists("res://scripts/story_gauntlet.gd"), "v0.5 board router retired")
 
-	# ---- Stages: Fortress (+ Tek infiltration cameo), Weaver, Toy, freeplay worlds
+
 	var fortress = null
 	for c in arena.get_children():
 		if c.get_script() and c.get_script().resource_path == "res://scripts/fortress_shootout_stage.gd": fortress = c
@@ -104,7 +107,7 @@ func run_suite():
 	check(freeplay("teknium", "doge_man"), "Fortress after worlds"); await frames(3)
 	check(arena.active_level == "debug" and not is_instance_valid(arena.world) and arena.get_node("MainPlatform").collision_layer == 1, "Fortress restores base collision after worlds")
 
-	# ---- Every hero actor: current freeplay factories (headless legacy roster = all playable)
+
 	U.path_override = ""
 	for id in load("res://scripts/roster.gd").ids():
 		arena.show_setup()
@@ -117,7 +120,7 @@ func run_suite():
 	U.path_override = SAVE
 	check(load("res://scripts/ggb_wing_gust.gd") != null and load("res://scripts/mephisto_dream_grasp.gd") != null and load("res://scripts/turbofit_snapline.gd") != null and load("res://scripts/air_cushion_fx.gd") != null, "new move scripts load")
 
-	# ---- Pause (Esc menu) + Options Dev Mode toggle exists
+
 	arena.show_setup(); freeplay("teknium", "doge_man"); await frames(100)
 	check(arena.match_active(), "freeplay match active after READY")
 	arena.pause_match()
@@ -128,7 +131,7 @@ func run_suite():
 	var mobile = root.get_node_or_null("/root/MobileTouch")
 	check(mobile != null and arena.has_method("match_active") and arena.has_method("pause_match"), "MobileTouch arena contract (match_active / pause_match)")
 
-	# ---- Ordinary input: move, jump (passive opponent) and basic damage vs live Bobo
+
 	arena.show_setup(); freeplay("turbofit", "doge_man"); await frames(120)
 	var start: Vector3 = arena.player_one.position
 	key(KEY_D, true); await frames(12); key(KEY_D, false); await frames(2)
@@ -137,18 +140,18 @@ func run_suite():
 	key(KEY_SPACE, true); await frames(8); key(KEY_SPACE, false); await frames(2)
 	check(arena.player_one.position.y > y + 0.3, "ordinary jump input")
 
-	# ---- Story: every hero through the encounter run to the ending + credits
+
 	dev.enabled = true   # all heroes selectable for the route check
 	var heroes: Array = arena._story_playable_ids()
-	check(heroes.size() == 6 and not "bobo" in heroes and not "ice_mage" in heroes, "six Story heroes")
+	check(heroes.size() == 8 and "bobo" in heroes and "don_piedro" in heroes and not "ice_mage" in heroes and not "flownium" in heroes, "eight approved Story heroes; no NPC or deferred Flownium")
 	var clears_before := U.story_clears()
 	for hero in heroes:
 		arena.open_story(); select_story_hero(hero)
 		arena.story_action.pressed.emit(); await process_frame
-		check(arena.story_hero == hero and arena.story_route == ["bobo", "ice_mage", "witcheer", "ggb", "turbofit", "doge_man", "teknium"].filter(func(id): return id != hero), "route skips hero " + hero)
+		check(arena.story_hero == hero and arena.story_route == ["bobo", "don_piedro", "witcheer", "ggb", "turbofit", "doge_man", "teknium"].filter(func(id): return id != hero), "route skips hero " + hero)
 		check(arena.story_route[-1] == ("doge_man" if hero == "teknium" else "teknium"), "final opponent " + hero)
 		while true:
-			# Turbo's entrance owns pause until its normal skip callback runs.
+
 			if arena.story_opponent() == "turbofit":
 				check(arena.story_video.active and arena.story_video.clip_id == "turbofit_celebration", "Turbo entrance before encounter " + hero)
 				arena.story_video.skip()
@@ -177,34 +180,30 @@ func run_suite():
 	check(U.story_clears() == clears_before + heroes.size(), "Story clears recorded")
 	dev.enabled = false
 
-	# ---- Unlock / challenger path (real locks, scratch save)
+
 	wipe(); await new_arena()
-	for id in ["teknium", "turbofit", "doge_man"]: check(U.is_playable(id), "starter playable " + id)
-	for id in ["ggb", "bobo", "witcheer", "mephisto"]: check(U.is_locked(id), "locked on fresh save " + id)
-	U.record_versus_match(); U.record_versus_match()
-	check(U.next_challenger() == "ggb", "GGB challenger after two versus matches")
-	arena.challenger_hero = "teknium"; arena.start_challenger("ggb"); await process_frame
-	check(arena.story_state == "challenger" and arena.player_two.character_id == "ggb", "GGB challenger fight starts")
+	for id in ["teknium", "turbofit", "doge_man", "ggb", "bobo", "don_piedro"]: check(U.is_playable(id), "starter playable " + id)
+	for id in ["witcheer", "mephisto"]: check(U.is_locked(id), "locked on fresh save " + id)
+	for i in U.mephisto_match_threshold(): U.record_versus_match()
+	check(U.next_challenger() == "mephisto", "Mephisto challenger after configured versus threshold")
+	arena.challenger_hero = "teknium"; arena.start_challenger("mephisto"); await process_frame
+	check(arena.story_state == "challenger" and arena.player_two.character_id == "mephisto", "Mephisto challenger fight starts")
 	arena._cancel_ready(); force_result(arena.player_one)
-	check(U.is_locked("ggb") and arena.challenger_screen.visible, "losing the challenger keeps GGB locked")
-	arena.show_setup(); arena.start_challenger("ggb"); await process_frame
+	check(U.is_locked("mephisto") and arena.challenger_screen.visible, "losing the challenger keeps Mephisto locked")
+	arena.show_setup(); arena.start_challenger("mephisto"); await process_frame
 	arena._cancel_ready(); force_result(arena.player_two)
-	check(U.is_playable("ggb") and arena.challenger_screen.visible and arena.challenger_screen.challenger_id == "ggb", "beating the challenger unlocks GGB")
+	check(U.is_playable("mephisto") and arena.challenger_screen.visible and arena.challenger_screen.challenger_id == "mephisto", "beating the challenger unlocks Mephisto")
 	U.record_story_clear("teknium")
 	check(U.next_challenger() == "witcheer", "Witcheer challenger after a Story clear")
 
-	# ---- Heavy Bag start / finish
-	await new_arena("heavy_bag")
-	select_story_hero("teknium")
-	arena.story_action.pressed.emit(); await process_frame
-	check(arena.story_state == "bag_playing" and is_instance_valid(arena.heavy_bag_mode) and arena.player_two.has_method("is_heavy_bag"), "Heavy Bag round starts with the bag")
-	check(arena.active_level != "hall" and arena.active_level != "meadow", "Heavy Bag never uses a freeplay world")
-	arena.heavy_bag_mode.save_path = BAG_BEST
-	arena.heavy_bag_mode.score = 1234
-	arena.heavy_bag_mode.finish(); await process_frame
-	check(arena.story_state == "bag_done" and "1234" in arena.story_detail.text and arena.story_action.text == "TRY AGAIN", "Heavy Bag finishes with the score screen")
 
-	# ---- Story on a freeplay world falls back to Fortress
+	await new_arena("heavy_bag")
+	arena.start_heavy_bag(); await process_frame
+	check(arena.story_state != "bag_playing" and arena.heavy_bag_mode == null and arena.fighters.is_empty(), "retired Heavy Bag creates no actors")
+	check(not FileAccess.file_exists(BAG_BEST), "retired Heavy Bag writes no score")
+	check(not arena.start_match(arena.Config.default_slots(), false, false, true), "direct retired Heavy Bag flag rejected")
+
+
 	arena.show_setup(); arena.setup.level.select(arena.SetupScript.LEVEL_IDS.find("meadow"))
 	dev.enabled = true
 	arena.open_story(); select_story_hero("turbofit"); arena.story_action.pressed.emit(); await process_frame
@@ -212,7 +211,7 @@ func run_suite():
 	dev.enabled = false
 	arena.story_vs.skip()
 
-	# ---- Rights / cleanup guards
+
 	arena.show_setup()
 	root.remove_child(arena); arena.queue_free(); await frames(3)
 	U.path_override = ""; U.bag_path_override = ""

@@ -1,5 +1,5 @@
 extends SceneTree
-# Quit while startup owns threaded work; the runner rejects shutdown leaks.
+
 func _initialize():
  root.unfocusable = true
  call_deferred("run")

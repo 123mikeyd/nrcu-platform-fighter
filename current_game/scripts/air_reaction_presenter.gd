@@ -1,5 +1,5 @@
 extends Node
-# Isolated native recipient fit. Controller remains sole movement/input owner.
+
 var actor
 var view
 var skeleton:Skeleton3D
@@ -32,8 +32,8 @@ func present(t,strong):
   initial.clear()
   for i in indices:initial.append(skeleton.get_bone_pose(i))
  active=true;exiting=false
- # Strong starts at frame7 like Doge. Small uses native frame4 recoil,
- # a provisional role fit, not a newly approved static endpoint.
+
+
  source_time=.2+t if strong else .1
  var side=signf(actor.velocity.x)
  view.model.rotation.y=-(side if side!=0 else -actor.facing)*PI/2
@@ -59,7 +59,7 @@ func _physics_process(delta):
  if not actor.controls_enabled or actor.stocks<=0 or actor.freeze_remaining>0 or is_instance_valid(actor.caught_by):
   finish();exiting=false;return
  if actor.tumble.active:return
- # Ledge grab owns the pose while hanging/climbing; a late air-exit blend must not overwrite it.
+
  if actor.ledge_grab and actor.ledge_grab.active():
   exiting=false;return
  if actor.hitstun>0 and not actor.is_grounded():
@@ -69,7 +69,7 @@ func _physics_process(delta):
  if action_owns() or actor.is_grounded() or actor.hitstun>0:
   exiting=false;return
  exit_clock+=delta
- # Target the native controller's actual air pose; do not substitute Idle.
+
  var target="Jump" if actor.character_id=="teknium" else ("FallLoop" if actor.velocity.y<=0 else "Jump")
  view.current_clip=target;view.animation_player.play(target,0,1)
  view.animation_player.seek(view.animation_player.get_animation(target).length if actor.character_id=="teknium" else exit_clock,true)

@@ -1,7 +1,7 @@
 extends Node
-## DevMode autoload: saved developer settings, match pause ownership and
-## training-mode time control (freeze, single-frame step, slow motion).
-## Read-only toward fighters: it never changes moves, damage, timing or input.
+
+
+
 
 signal changed
 
@@ -25,8 +25,8 @@ var frame := 0            # physics frames advanced while unpaused
 var menu_paused := false
 var frozen := false
 var _step_left := 0
-## Hitboxes reported by instrumented moves (v2 hook). Each entry:
-## {owner, shape:"sphere"/"capsule", a, b, radius, phase, expires_frame}
+
+
 var hitboxes: Array[Dictionary] = []
 
 func _ready() -> void:
@@ -68,7 +68,7 @@ func set_layer(key: String, value: bool) -> void:
 func is_on(key: String) -> bool:
 	return enabled and layers.get(key, false)
 
-# ---- pause ownership -------------------------------------------------------
+
 func set_menu_paused(value: bool) -> void:
 	menu_paused = value
 	_apply_pause()
@@ -84,7 +84,7 @@ func reset_match_state() -> void:
 	hitboxes.clear()
 	_apply_pause()
 
-# ---- training-mode time control -------------------------------------------
+
 func toggle_freeze() -> void:
 	if not enabled: return
 	frozen = not frozen
@@ -120,9 +120,9 @@ func _physics_process(_delta: float) -> void:
 	if not hitboxes.is_empty():
 		hitboxes = hitboxes.filter(func(h): return h.expires_frame >= frame and is_instance_valid(h.owner))
 
-# ---- v2 hook for moves ------------------------------------------------------
-## Call from an attack's contact query. Costs nothing unless Dev Mode shows hitboxes.
-## phase: "startup", "active" or "recovery". Lives for `frames` physics ticks.
+
+
+
 func report_hitbox(owner: Node, a: Vector3, radius: float, phase := "active", b = null, frames := 1) -> void:
 	if not is_on("hitboxes"): return
 	hitboxes.append({"owner": owner, "shape": "sphere" if b == null else "capsule", "a": a, "b": a if b == null else b, "radius": radius, "phase": phase, "expires_frame": frame + frames})

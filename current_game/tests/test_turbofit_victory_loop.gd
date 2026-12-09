@@ -8,7 +8,7 @@ func check(ok: bool, message: String):
 		failures += 1
 		printerr("FAIL: " + message)
 func run():
-	# Isolate result replay from earned challenger interrupts and real progress.
+
 	var unlocks = load("res://scripts/unlocks.gd")
 	unlocks.path_override = "user://turbo_victory_test_unlocks.json"
 	unlocks.bag_path_override = "user://turbo_victory_test_bag.json"
@@ -34,7 +34,6 @@ func run():
 		var last_pose: Quaternion = skeleton.get_bone_pose_rotation(hand)
 		var duration: float = maxf(clap.length * 3.2, player.get_animation("victory/VictoryPose").length + 2.0)
 		print("CLIP length=", clap.length, " old_freeze=", player.get_animation("victory/VictoryPose").length, " observation=", duration)
-		# AnimationPlayer advances in process time, not a fixed 60 rendered FPS.
 		var observed_seconds := 0.0
 		while observed_seconds < duration:
 			await process_frame
@@ -68,7 +67,7 @@ func run():
 		await process_frame
 	screen.queue_free()
 	await process_frame
-	# Result fixtures use the production stock-elimination route, not direct UI spawn.
+
 	var arena = load("res://scenes/main.tscn").instantiate()
 	root.add_child(arena)
 	await process_frame
@@ -97,5 +96,6 @@ func run():
 	check(arena.setup.visible and not arena.victory_screen.visible, "setup exit clears result")
 	arena.queue_free()
 	await process_frame
-	print("TURBO_VICTORY_COMPLETE checks=", checks, " failures=", failures)
-	print("TURBO_VICTORY_COMPLETE");quit(failures)
+	print("TURBO_VICTORY checks=", checks, " failures=", failures)
+	if failures == 0: print("TURBO_VICTORY_COMPLETE")
+	quit(failures)

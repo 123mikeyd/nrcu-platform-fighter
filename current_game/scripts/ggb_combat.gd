@@ -1,5 +1,5 @@
 extends Node
-# Isolated GGB kit. Native mesh/material/wing source is unchanged.
+
 const HURT=preload("res://scripts/body_hurtboxes.gd")
 var actor
 var view
@@ -15,7 +15,7 @@ var ignored=[]
 var landed=false
 var gust
 func committed():return phase in ["up","up_land","steel","steel_land","gust"]
-# Side special: Wing Gust (zero damage push; see ggb_wing_gust.gd).
+
 func start_gust(aim):
  if phase in ["steel","steel_land"]:return
  cancel()
@@ -56,7 +56,7 @@ func before_move(delta):
    actor.velocity=Vector3(facing*.45/.83,3.25*PI/(2*.83)*cos(u*PI/2),0)
   elif elapsed<1.63:actor.velocity=Vector3(facing*.65/.58,0,0)
   else:actor.velocity=Vector3(facing*.75/.41,-minf(24,5+24*(elapsed-1.63)),0)
- # Steel bypasses fighter movement pushing only; terrain stays authoritative.
+
  if phase=="steel":
   var sphere=SphereShape3D.new();sphere.radius=.39
   var q=PhysicsShapeQueryParameters3D.new();q.shape=sphere;q.transform=Transform3D(Basis.IDENTITY,previous_center);q.motion=actor.velocity*delta;q.collision_mask=2;q.margin=0;q.exclude=[actor.get_rid()]
@@ -136,7 +136,7 @@ func tick(delta):
  elapsed+=delta
  if elapsed>=(1.24 if phase=="chomp" else .72):cancel();return
  cues.hide_all()
- # Exact audition HOME-relative floor anchor; jaws do not follow the body bump.
+
  var center=actor.global_position+Vector3(0,.77,.30)
  if phase=="chomp":
   if elapsed>=.12 and elapsed<.92:

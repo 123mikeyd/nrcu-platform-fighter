@@ -1,8 +1,8 @@
 extends Node3D
-## Dev Mode overlay (training-mode style). Pure observer: reads fighter state,
-## receiving shapes and raw keys; never edits moves, damage, timing or input.
-## Hurtbox drawing calls the same pilot.sync() attacks already call before
-## their contact queries, so the drawn shapes match what attacks test against.
+
+
+
+
 
 const COL_HURT := Color(1.0, 0.25, 0.8, 0.95)
 const COL_HURT_OFF := Color(1.0, 0.25, 0.8, 0.3)
@@ -82,7 +82,7 @@ func _refresh_visibility() -> void:
 func fighters() -> Array:
 	return main.fighters.filter(func(f): return is_instance_valid(f) and f.visible) if main else []
 
-# ---- input ------------------------------------------------------------------
+
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not DevMode.enabled or not (event is InputEventKey) or not event.pressed or event.echo: return
 	if not main or main.setup.visible or DevMode.menu_paused: return
@@ -122,7 +122,7 @@ static func input_text(r: Dictionary) -> String:
 	if r.special: s += " SPECIAL"
 	return s
 
-# ---- per-tick observation (pauses with the game) ------------------------------
+
 func _physics_process(_delta: float) -> void:
 	if not DevMode.enabled or get_tree().paused: return
 	for f in fighters():
@@ -183,7 +183,7 @@ func _hurt_center(f) -> Vector3:
 		return c / pilot.shapes.size()
 	return f.global_position + Vector3.UP
 
-# ---- drawing (runs while frozen) ---------------------------------------------
+
 func _process(_delta: float) -> void:
 	if not DevMode.enabled or not main: return
 	mesh.clear_surfaces()
@@ -245,7 +245,7 @@ func _capsule_ab(a: Vector3, b: Vector3, r: float, c: Color) -> bool:
 	if side.length_squared() < 1e-6: side = up.cross(Vector3.RIGHT)
 	side = side.normalized()
 	var depth := up.cross(side).normalized()
-	# Side-view silhouette (the camera looks down -Z) plus depth rings.
+
 	_circle(a, r, side, up, c, PI, TAU)
 	_circle(b, r, side, up, c, 0.0, PI)
 	_seg(a + side * r, b + side * r, c)

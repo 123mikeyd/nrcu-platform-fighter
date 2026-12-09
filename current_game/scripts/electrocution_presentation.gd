@@ -1,6 +1,6 @@
 extends RefCounted
-# Shared victim-only presentation. No timer, damage, ownership or world motion.
-# Only reviewed/installed clips opt in. Other rigs keep the existing caught pose.
+
+
 var active_visual: Node3D
 var active_player: AnimationPlayer
 
@@ -18,8 +18,8 @@ func present(fighter) -> bool:
         if not player is AnimationPlayer or not player.has_animation("Electrocution"): continue
         active_visual = visual
         active_player = player
-        # Never replay a long non-seam-tested clip or compress it to the hold.
-        # At the optional maximum hold, retain the last authored pose briefly.
+
+
         if visual.current_clip != "Electrocution": player.play("Electrocution", 0)
         visual.current_clip = "Electrocution"
         player.speed_scale = 1

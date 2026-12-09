@@ -1,16 +1,16 @@
 extends Node3D
 const CostumeMaterials = preload("res://scripts/costume_materials.gd")
-# Approved Gumy mesh and manually reviewed hinge placement; no skeletal retarget.
+
 const MODEL=preload("res://assets/ggb/ggb.glb")
-# Source scene named GGB / Tek evaluated heights:
-# 0.91314601898 / 1.89958596230, antenna included; replaces the old attachment.
-# Placement only: no controller, collider, hit geometry, material or wing changes.
-const PRESENTATION_SCALE := 0.48186128424 * 1.02
-# Provisional in-game review values, not final art approval. Parent-space units
-# keep hover presentation-only; steel retains the approved floor placement.
-const NORMAL_HOVER := 0.426
+
+
+
+const PRESENTATION_SCALE := 0.48186128424 * 1.02 # Mike 2026-09-27: ~2% bigger (review)
+
+
+const NORMAL_HOVER := 0.426 # Mike 2026-09-30: +0.026 so idle bob spans ~1.30-1.42 (was 0.40; review)
 const IDLE_FLAP_AMPLITUDE := 0.30 # buzzier grounded wings (was 0.14; review)
-# Grounded bee bob in WORLD units (converted through PRESENTATION_SCALE). Review values.
+
 const IDLE_BOB_WORLD := 0.06
 const WALK_BOB_WORLD := 0.045
 const IDLE_BOB_HZ := 1.6
@@ -75,7 +75,7 @@ func _ready():
     meshes[0].set_surface_override_material(0, body_material)
     originals.append(body_material)
     for wing_index in range(1, meshes.size()):
-        # Original keeps its installed native blue emissive wing material.
+
         if costume_id == "01":
             var original_wing = meshes[wing_index].get_active_material(0).duplicate()
             meshes[wing_index].set_surface_override_material(0, original_wing)
@@ -105,7 +105,7 @@ func set_lead(active:bool):
         meshes[i].set_surface_override_material(0,lead_material if active else originals[i])
 func sync_pose(grounded:bool,velocity:Vector3,drop:bool,facing:float,delta:float,interrupted:bool):
     if not frozen_reaction_originals.is_empty(): return
-    # Wing Gust leans the model about world axes; rebuild from rest every sync.
+
     model.transform = Transform3D.IDENTITY
     set_lead(drop and not interrupted)
     phase+=delta*(26.0 if grounded else 38.0)
@@ -127,7 +127,8 @@ func sync_pose(grounded:bool,velocity:Vector3,drop:bool,facing:float,delta:float
         model.position.y=0.025*sin(phase*0.5)
     model.rotation.z=clampf(-velocity.x*0.009,-0.08,0.08) if not grounded and not is_lead else 0.0
 
-# amount 0..1(+overshoot) scales the lean; wing = hinge flap value; recoil = metres backward.
+
+
 const GUST_LEAN_DEG := Vector3(8.0, -60.0, -16.0) # Blender XYZ euler on the lean empty
 func apply_gust_pose(amount: float, wing: float, recoil: float, facing: float) -> void:
     for i in wings.size():
@@ -135,7 +136,7 @@ func apply_gust_pose(amount: float, wing: float, recoil: float, facing: float) -
         wings[i].rotation.z = side * wing
         wings[i].rotation.y = 0.0
     if amount == 0.0 and recoil == 0.0: return
-    # Blender Z-up -> Godot Y-up: Rz_b -> Ry_g, Ry_b -> Rz_g(-), Rx_b -> Rx_g. Mirror flips Y/Z turns.
+
     var bx := deg_to_rad(GUST_LEAN_DEG.x) * amount
     var by := deg_to_rad(GUST_LEAN_DEG.y) * amount
     var bz := deg_to_rad(GUST_LEAN_DEG.z) * amount

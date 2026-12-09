@@ -1,6 +1,6 @@
 @tool
 extends EditorScenePostImport
-# Keep source 30 Hz poses: the default animation optimizer moves limbs by ~6 mm.
+
 func _post_import(scene: Node) -> Object:
     var document := GLTFDocument.new()
     var state := GLTFState.new()

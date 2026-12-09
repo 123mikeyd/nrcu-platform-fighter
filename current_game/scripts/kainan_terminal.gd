@@ -1,7 +1,7 @@
 extends Node3D
-## Static Kainan reference image, not a reconstructed/vector logo.
-## Whole crop includes its original bezel, perspective and edge artifacts.
-## No collision, dialogue, affiliation, ability, animation or light spill.
+
+
+
 
 const REFERENCE = preload("res://assets/kainan/detail_crop_screen_01m00s.png")
 const SCREEN_WIDTH := 1.8
@@ -9,9 +9,9 @@ const SCREEN_HEIGHT := SCREEN_WIDTH * 685.0 / 600.0
 
 func _ready() -> void:
     name = "KainanTerminal"
-    # Back wall front=-5.15; mount back=-5.10, face=-4.70.
-    # Mount intersects existing wall rail; screen=-4.695 clears its -4.725 face.
-    # This root can move to a future stage without touching fighter code.
+
+
+
     var mount := MeshInstance3D.new()
     mount.name = "WallMount"
     var casing := BoxMesh.new()

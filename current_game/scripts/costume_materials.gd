@@ -1,9 +1,9 @@
 class_name CostumeMaterials
 extends RefCounted
 
-# Imported Texture2D resources are immutable and shared by all fighters.  The
-# callers duplicate only materials, so one player's overrides cannot bleed into
-# another player's visual.
+
+
+
 static var _texture_cache: Dictionary = {}
 
 static func texture(path: String) -> Texture2D:

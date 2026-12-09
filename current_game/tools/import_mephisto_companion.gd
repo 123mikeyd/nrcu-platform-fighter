@@ -1,7 +1,7 @@
 @tool
 extends EditorScenePostImport
-# The native 0.8-frame/24 FPS grid is exactly 30 Hz. Keep authored poses,
-# not the editor's millimeter-tolerance animation reduction.
+
+
 func _post_import(scene: Node) -> Object:
     var document=GLTFDocument.new()
     var state=GLTFState.new()

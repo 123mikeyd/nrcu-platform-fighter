@@ -1,5 +1,5 @@
 extends Node3D
-# Fixed .72-world-radius shadow dust, centered on the actual palm's stage hit.
+
 var age=0.0
 var cards=[]
 func _ready():

@@ -1,6 +1,6 @@
 extends Node3D
-## Hermes the Weaver: 3D backdrop god, arm motion synced to the movers, glowing threads, below-belt dissolve.
-## Owned by weaver_stage.gd (ported from Hermes_Weaver_Greybox). Purely visual: no collision, no gameplay authority.
+
+
 var trial                      # trial.gd (for movers / clock / MOVERS)
 var model: Node3D
 var sk: Skeleton3D
@@ -14,7 +14,7 @@ const MODEL_BELT := 0.95       # model-space belt height (m)
 var belt_y := -0.2
 var loaded := false
 
-# arm -> job.  Character .R arms are on screen-LEFT (-X); .L on screen-RIGHT (+X).
+
 const ARMS := {
 	"mid_R": {"upper":"upper_arm.R", "fore":"forearm.R", "palm":["f_middle.01.R","hand.R"], "side":-1, "job":"mover", "mover":0},
 	"mid_L": {"upper":"upper_arm.L", "fore":"forearm.L", "palm":["f_middle.01.L","hand.L"], "side":1, "job":"mover", "mover":1},
@@ -52,7 +52,7 @@ func setup(owner_trial, belt: float, z: float) -> bool:
 			z_axis_parent[bn] = (pb.inverse() * Vector3(0,0,1)).normalized()
 		for pn in a.palm:
 			if sk.find_bone(pn) >= 0: bone_cache[k+"_palm"] = sk.find_bone(pn); break
-	# Original gameplay threads intentionally disabled in this isolated audition.
+
 	loaded = true
 	return true
 
@@ -75,13 +75,15 @@ uniform vec3 vein : source_color = vec3(0.32,0.33,0.36);
 uniform float scale = 0.9;
 uniform bool dissolve = false;
 uniform float belt_y = -0.2;
+// Preserve the authored world-space finish when the backdrop is translated.
+uniform vec3 presentation_offset = vec3(0.0);
 varying vec3 wpos;
 float h(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7)))*43758.5453); }
 float n3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
 	return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),
 	           mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z); }
 float fbm(vec3 p){ float a=0.5, s=0.0; for(int k=0;k<5;k++){ s+=a*n3(p); p*=2.03; a*=0.5; } return s; }
-void vertex(){ wpos = (MODEL_MATRIX*vec4(VERTEX,1.0)).xyz; }
+void vertex(){ wpos = (MODEL_MATRIX*vec4(VERTEX,1.0)).xyz - presentation_offset; }
 void fragment(){
 	vec3 p = wpos*scale;
 	float f = fbm(p);
@@ -106,7 +108,7 @@ void fragment(){
 	m.set_shader_parameter("belt_y", belt)
 	return m
 
-# ---------- threads ----------
+
 func _thread_material(core: bool) -> ShaderMaterial:
 	var sh := Shader.new()
 	sh.code = """shader_type spatial;
@@ -157,7 +159,7 @@ func palm_world(arm_key: String) -> Vector3:
 	if i < 0: return Vector3.ZERO
 	return sk.global_transform * sk.get_bone_global_pose(i).origin
 
-# ---------- arm motion ----------
+
 func _rot(bn: String, angle: float):
 	if not bone_cache.has(bn): return
 	var axis: Vector3 = z_axis_parent[bn]
@@ -172,7 +174,7 @@ func animate(clock: float):
 		var up := 0.0; var out := 0.0
 		match a.job:
 			"mover":
-				# Hand traces a small loop in lockstep with its platform's ellipse (same phase + direction).
+
 				var d = trial.MOVERS[a.mover]
 				var spin: float = float(d.get("spin", 1))
 				var th: float = PI*0.5 - spin*TAU*trial.mover_u(a.mover, clock)
@@ -180,12 +182,12 @@ func animate(clock: float):
 				_rot(a.upper, side*deg_to_rad(11.0)*up)
 				_rot(a.fore, -side*deg_to_rad(13.0)*out)
 			"main":
-				# Holding the main platform steady: a slow, heavy breathing hold.
+
 				var b := sin(clock*TAU/9.0)
 				_rot(a.upper, side*deg_to_rad(2.5)*b)
 				_rot(a.fore, side*deg_to_rad(3.0)*sin(clock*TAU/9.0 + 1.2))
 			"abyss":
-				# Hauling threads up out of the smoke: slow alternating pulls.
+
 				var ph := clock*TAU/7.0 + (0.0 if side > 0 else PI)
 				_rot(a.upper, -side*deg_to_rad(6.0)*sin(ph))
 				_rot(a.fore, side*deg_to_rad(9.0)*sin(ph + 0.9))

@@ -1,5 +1,5 @@
 extends "res://scripts/weaver_gap_base.gd"
-# P2: one centered temporary floor. No lateral actor delivery.
+
 const KO_Y = -8.0 # native fighter.gd lower blast-zone root threshold
 const START_Y = -9.25
 const ENTRY_END_Y = -4.0
@@ -18,8 +18,8 @@ func _ready():
     for n in nets:
         remove_child(n); n.queue_free()
     nets.clear()
-    # Static stone collision follows visible geometry without imposing horizontal
-    # conveyor velocity on fighters standing at the closing seam.
+
+
     for i in 2:
         var old=decks[i]; remove_child(old); old.queue_free()
         var b=StaticBody3D.new(); b.name="StoneHalf"+str(i)
@@ -60,8 +60,8 @@ func set_solid(value: bool):
         bridge.add_to_group("pass_through_platforms")
 
 func check_entry_contact(next_y: float):
-    # Swept contact is clipped OUTSIDE the real lower blast boundary. The fighter
-    # origin must independently satisfy the unchanged native KO rule too.
+
+
     var bottom=minf(net_y,next_y)-0.12
     var top=minf(maxf(net_y,next_y),KO_Y-0.001)
     if top<=bottom: return
@@ -81,7 +81,7 @@ func seal_blockers() -> Array:
     for p in fighters:
         if p.stocks<=0: continue
         var b=capsule_bounds(p)
-        # Standing feet contact is permitted; a crossing torso must clear first.
+
         if b.position.y>=-0.025: continue
         if b.intersects(AABB(Vector3(-2.35,-0.12,-1.7),Vector3(4.7,0.12,3.4))): found.append(p.player_index)
     return found
@@ -94,7 +94,7 @@ func closure_blockers(_next_gap: float) -> Array:
         var hang=p.ledge_grab and p.ledge_grab.active()
         if hang:
             found.append(p.player_index); continue
-        # A fighter planted on the flush temporary floor must NOT stall repair.
+
         if b.position.y>=-0.025 and p.is_grounded(): continue
         b=b.merge(AABB(b.position+p.velocity/60.0,b.size)).grow(0.03)
         if b.intersects(AABB(Vector3(-gap-0.04,-1.10,-1.9),Vector3(gap*2+0.08,1.10,3.8))): found.append(p.player_index)
@@ -152,7 +152,7 @@ func _physics_process(delta):
             visual_time=12.5+(1-gap/2.35)*4
             if gap<=0: set_phase("handoff")
         "handoff":
-            # Keep the flush bridge for several physics frames while stone takes over.
+
             visual_time=16.5+minf(elapsed,1)*2
             if elapsed>=0.25: set_phase("withdraw")
         "withdraw":
@@ -181,7 +181,7 @@ func sync_surfaces():
     var enabled=phase in ["lift","seal","closing","handoff"]
     bridge.collision_layer=(1 if bridge_solid else 2) if enabled else 0
     bridge.visible=phase in ["entry","lift","seal","closing","handoff"] and gap>0.001
-    # Interlaced strand reveal during the first slow rise, then a taut gold floor.
+
     var weave=clampf((net_y-ENTRY_END_Y+0.3)/0.9,0.0,1.0)
     for s in strands:
         var m: MeshInstance3D=s.mesh
@@ -192,7 +192,7 @@ func sync_surfaces():
             m.scale.z=clampf(weave*2-s.u*0.4,0,1)
         else:
             m.scale.x=width/4.7*clampf((weave-0.15)*2-s.u*0.3,0,1)
-        # Small alternating over/under height gives a woven read without floor bumps.
+
         m.position.y=0.047+(0.002 if int(s.u*28)%2==0 else -0.002)
     for i in warning_threads.size():
         var m=warning_threads[i]; m.visible=phase=="warning"

@@ -1,26 +1,26 @@
 extends Node
-# TurboFit SNAPLINE Up-B (review MVP, NOT APPROVED).
-# Draw the guitar like a bow -> string snaps, whips up and latches to a fixed air point
-# -> hop kick (air: soft air-cushion ripple) -> reel up holding the Mercury pose -> normal air.
-# Presentation = approved Blender audition clips (snapline_clips_v001.tres), sampled on this clock.
-# No damage, no enemy/ledge latch yet (later features). Recovery rules match the current Up-B:
-# one use per airtime, jumps spent, no helpless state.
+
+
+
+
+
+
 
 const CLIPS = preload("res://assets/turbofit/snapline_clips_v001.tres")
 const GUITAR = preload("res://assets/turbofit/real_guitar.glb")
 const FPS := 30.0
-# Frames after the Up-B press, taken 1:1 from the Blender audition (v012/build_anim2.py).
+
 const BEATS := {
 	"AIR": {"clip": "SnaplineAir", "hook0": 4, "hook1": 8, "snap0": 14, "snap1": 17, "latch": 21, "kick": 22, "reel1": 42, "end": 44},
 	"GROUND": {"clip": "SnaplineGround", "hook0": 3, "hook1": 6, "snap0": 20, "snap1": 23, "latch": 27, "kick": 29, "reel1": 49, "end": 51},
 }
-# Tunables (game units; Turbo renders at 1.25x Blender metres).
+
 const SNAP_LEN := 3.6          # headstock -> latch point. Tuned so the rise ~= current Rising Chord (~3.6u apex)
 const LATCH_SHORT := 0.5625    # reel stops this far short of the latch (0.45 m * 1.25)
 const SNAP_DIR := Vector2(0.25, 1.0)  # x is multiplied by facing
 const STALL_DECEL := 60.0      # air: how fast the fall is cancelled during the draw
-# Exact hand->guitar grips exported from the audition rig (RightHand bone space).
-# Hand-bone -> guitar grips, solved from Blender/Godot bone geometry at pose A (press+8) and B (press+17); fit error 0.
+
+
 const REL_A := Transform3D(Vector3(1.818055e-05, 2.46465, 55.14492), Vector3(-55.19998, -4.73611e-06, 1.716826e-05), Vector3(-1.262574e-05, -55.14497, 2.464647), Vector3(11.03992, 7.154368, 2.426072))
 const REL_B := Transform3D(Vector3(-6.680782e-06, -11.12044, 54.0682), Vector3(-55.19993, 6.983735e-05, 9.913353e-06), Vector3(-7.722965e-05, -54.06815, -11.12044), Vector3(11.04005, 7.122048, 2.833566))
 const NUT := Vector3(0, 0.58, 0.03)
@@ -145,7 +145,7 @@ func _latch() -> void:
 
 func _finish() -> void:
 	completes += 1
-	# Apex: vertical speed spent; gravity + normal air control resume. Recovery stays spent.
+
 	actor.velocity = Vector3(actor.velocity.x * 0.2, 0.0, 0.0)
 	phase = "idle"; elapsed = 0.0
 	_hide_fx(false)
@@ -190,14 +190,14 @@ func present() -> void:
 	view.model.rotation.y = facing * PI / 2.0
 	view.falling = false; view.landing_remaining = 0.0
 	var ap: AnimationPlayer = view.animation_player
-	# No crossfade: speed_scale is 0 (clip is driven by this clock), so a blend would never advance.
-	# Clip frame 0 is already a sample of the native FallLoop/Idle entry pose.
+
+
 	if view.current_clip != b.clip or ap.assigned_animation != b.clip: ap.play(b.clip, 0.0)
 	view.current_clip = b.clip
 	ap.speed_scale = 0.0
 	ap.seek(minf(f, b.end) / FPS, true)
 	skeleton.force_update_all_bone_transforms()
-	# guitar pops in over 3 frames
+
 	var gs := clampf(f / 3.0, 0.0, 1.0); gs = gs * gs * (3.0 - 2.0 * gs)
 	var gx := _grip()
 	guitar.global_transform = Transform3D(gx.basis.scaled_local(Vector3.ONE * maxf(gs, 0.001)), gx.origin)
@@ -223,7 +223,7 @@ func present() -> void:
 	_draw_polyline(pts)
 
 func _latch_preview(nut: Vector3) -> void:
-	# Latch point is fixed the first whip frame (matches the Blender audition).
+
 	var dir := Vector3(SNAP_DIR.x * facing, SNAP_DIR.y, 0).normalized()
 	latch = nut + dir * SNAP_LEN; latch.z = 0
 	reel_vec = (latch - nut) - dir * LATCH_SHORT; reel_vec.z = 0
@@ -239,7 +239,7 @@ func _draw_polyline(pts: Array[Vector3]) -> void:
 		s.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, d / l)).scaled(Vector3(1, l, 1)), (a + c) * 0.5)
 
 func _update_cushion() -> void:
-	# Soft single fade (no flashing): expands 0.3 s under the push foot. Visual only, not a platform.
+
 	if cushion_clock < 0.0: cushion.visible = false; return
 	var t := cushion_clock / 0.3
 	if t >= 1.0: cushion.visible = false; cushion_clock = -1.0; return

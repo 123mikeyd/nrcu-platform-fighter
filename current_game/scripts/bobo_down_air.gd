@@ -1,11 +1,15 @@
 extends Node
-# assets/bobo/player_down_air.res (tools/import_bobo_down_air.gd). Manually sampled like the other player clips.
-# Phases (Blender frame f at clip time f/30; move elapsed e = (f - 1)/30):
-#   f1 air idle, f2-14 wind-up/hang/overhead swing, f15-17 ACTIVE (claws swing down to straight-down lock = spike),
-#   f17-~26 front flip (no hitbox), ~26-34 jet stabilize (Blender-only thruster meshes are NOT installed), 35-41 settle
-# Hit geometry = the measured >65% hand-weighted claw hulls already used by the side claws (thrust_slash.json),
-# placed on the live DownAir pose; no extra reach. Sampled every 1/240 s of clip time through the active window.
-# All numbers below are provisional review values [CAL], modelled on GGB's Stinger (11%, push 3.6, land 0.22 s).
+
+
+
+
+
+
+
+
+
+
+
 const HURT = preload("res://scripts/body_hurtboxes.gd")
 const CLANK = preload("res://scripts/ssb_clank.gd")
 const CLIP := "DownAir"
@@ -77,7 +81,7 @@ func tick(delta: float) -> void:
 	if not active: return
 	if not allowed(): cancel(); return
 	if actor.is_grounded() and actor.velocity.y <= 0.0:
-		# SSB-style aerial landing: the move (flip included) is cut and costs its own landing lag.
+
 		cancel()
 		actor.landing_lag = maxf(actor.landing_lag, LANDING_LAG)
 		last_landing_lag = LANDING_LAG
@@ -117,9 +121,9 @@ func query() -> void:
 			world.append(w)
 			mean_z += w.z
 		mean_z /= maxf(1.0, world.size())
-		# Depth collapse: the abducted arms put each claw ~0.9 m in front of / behind the fight plane (z), so the
-		# side-view spike would straddle a target directly below. Re-centre each hull on the plane, keeping its
-		# own thickness and its exact x/y silhouette (no reach added in the camera's view).
+
+
+
 		var points := PackedVector3Array()
 		for w in world: points.append(Vector3(w.x, w.y, w.z - mean_z + actor.global_position.z) - actor.global_position)
 		var shape := ConvexPolygonShape3D.new()
@@ -132,13 +136,12 @@ func query() -> void:
 		q.margin = 0
 		var cv: Array = CLANK.shape_volume(shape, actor.global_position)
 		CLANK.strike(actor, "bobo:down_air:" + str(event.bone), cv[0], cv[1], cv[2], DAMAGE)  # aerials never clank; kept for consistency
-		HURT.prepare(actor, q)
-		var hits = space.intersect_shape(q, 32)
+		var hits = preload("res://scripts/scoped_planar_contacts.gd").sample(actor, q, 32)
 		for result in hits:
 			var target = HURT.resolve(result.collider)
 			if not actor.can_hit(target) or target in targets: continue
 			targets.append(target)
-			var contact = HURT.shape_contact(space, q, result, hits)
+			var contact = result # Witness captured before restoring native receiver geometry.
 			var launch := Vector3(attack_facing * LAUNCH.x, LAUNCH.y, 0)
 			contacts.append({"time": elapsed, "frame": 1.0 + elapsed * 30.0, "bone": str(event.bone), "target": str(target.name), "launch": launch, "point": contact.get("position", Vector3.INF)})
 			HURT.deliver(target, DAMAGE, launch, PUSH, contact, actor)

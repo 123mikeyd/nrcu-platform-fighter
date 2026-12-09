@@ -1,6 +1,6 @@
 extends "res://scripts/humanoid_air_basic.gd"
-# Tek-only provisional right-foot descending stamp. Shared aerials, gravity,
-# body-contact query, once-per-target ledger, cancel and release latch stay native.
+
+
 func _ready():
  super._ready()
  player.remove_animation_library("humanoid_air_down")

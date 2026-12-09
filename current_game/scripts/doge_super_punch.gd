@@ -1,5 +1,5 @@
 extends Node
-# Isolated normal-grounded Ultimate-inspired candidate. No charge meter or reversal.
+
 const START := 52.0/60.0
 const END := 57.0/60.0 # exclusive: frame58
 const TOTAL := 103.0/60.0 # frame104 input is legal
@@ -85,7 +85,7 @@ func present():
  update_windup()
 func after_tick(delta:float):
  if not active:return
- # Grounded-only first candidate: losing support cancels before outgoing contact.
+
  if not actor.is_grounded():cancel();return
  present()
  if elapsed>=START-.000001 and elapsed<END-.000001:query_contact()
@@ -122,7 +122,7 @@ func query_contact():
     feedback_target=target
     preload("res://scripts/body_hurtboxes.gd").deliver_capsule(target,DAMAGE,Vector3(direction,.25,0),PUSH,shape,pair[1],pair[0],actor)
     feedback_target=null
-    # Deliver is authoritative: shield/counter/protection/clank cannot spawn impact.
+
     if not was_shielding and target.damage_percent>before_damage:
      impact_at(pair[1]+(pair[0]-pair[1]).normalized()*radius)
     break

@@ -1,7 +1,7 @@
 class_name Fighter
 extends CharacterBody3D
 
-# Stable selected costume ID, assigned before this node enters the tree.
+
 var costume_id := "01"
 
 const CombatMathScript = preload("res://scripts/combat_math.gd")
@@ -28,6 +28,11 @@ func _begin_revival() -> void:
         add_child(revival)
     revival.begin(self)
 var burn
+var don_fireball
+var don_hurricane
+var don_selected_kit
+var doge_flame
+var don_reflect
 var reaction_recovery
 var humanoid_air_basic
 var humanoid_air_side
@@ -44,7 +49,7 @@ func receive_hit_from(amount: float, direction: Vector3, push: float, source: No
     collateral_hit = collateral
     receive_hit(amount, direction, push)
 
-# Contact routing affects presentation only; the native damage sink remains authoritative.
+
 func receive_contact_hit(amount: float, direction: Vector3, push: float, point: Vector3, region := "") -> void:
     if SsbClankScript.blocks(self, hit_source): hit_source = null; return # SSB clank: this swing was cancelled
     var accepted = controls_enabled and stocks > 0 and not shielding and not is_knockdown_protected() and not is_revival_protected() and not is_ledge_intangible() and amount > 0
@@ -102,6 +107,9 @@ func _start_witcheer(clip: String) -> void:
     witcheer_facing = facing
     witcheer_air_started = not is_grounded()
     attack_cooldown = float(witcheer_moves[clip].duration)
+
+
+    if clip == "CaneUpV002": attack_cooldown -= 12.0 / 24.0
     if clip == "Toss": attack_cooldown -= float(witcheer_moves.Toss.contact_time) * (1.0 - 1.0/3.0)
     last_move = clip
     _update_move_visuals()
@@ -141,6 +149,12 @@ func _drive_witcheer() -> void:
         velocity.x = move_toward(velocity.x, 0, 1.5)
 
 func witcheer_source_time() -> float:
+
+
+    if witcheer_clip == "CaneUpV002":
+        if witcheer_elapsed < 10.0 / 24.0: return witcheer_elapsed * (18.0 / 10.0)
+        if witcheer_elapsed < 14.0 / 24.0: return 18.0 / 24.0 + (witcheer_elapsed - 10.0 / 24.0) * 2.0
+        return witcheer_elapsed + 12.0 / 24.0
     if witcheer_clip != "Toss": return witcheer_elapsed
     var contact: float = witcheer_moves.Toss.contact_time
     var release := contact / 3.0
@@ -188,7 +202,7 @@ func _tick_witcheer(delta: float) -> void:
         return
     if not witcheer_struck and witcheer_source_time() + 0.000001 >= float(move.contact_time):
         witcheer_struck = true
-        # Seek the exact authored event pose before the damaging/spawn event.
+
         var visual = _visual_root.get_node("WitcheerVisual")
         visual.show_move(witcheer_clip, float(move.contact_time), facing)
         if witcheer_clip == "Toss":
@@ -254,7 +268,7 @@ func _exit_tree() -> void:
     if teknium_specials: teknium_specials.clear()
     cancel_magic()
 
-# SSB clank rebound: stop the current move the same way receive_hit does, without damage/launch.
+
 func cancel_for_clank() -> void:
     if not has_meta("ssb_rebound"): return
     cancel_magic()
@@ -310,7 +324,7 @@ func cancel_for_grab() -> void:
     shielding = false
     hitstun = 0
     last_move = ""
-    # A grab interrupts steel before the caught-pose path bypasses normal sync.
+
     if character_id == "ggb": _update_move_visuals(0, true)
 
 signal state_changed
@@ -386,10 +400,11 @@ func apply_freeze(caster: Node3D) -> bool:
     _update_move_visuals()
     return true
 
-# Shared sleep status (Mephisto sleep kit). Modeled on freeze, but the visible
-# animation keeps idling. Any damaging hit wakes the sleeper; waking starts a
-# post-wake immunity so orb/grasp cannot loop forever. Duration scales with %.
-# ~200% sleeps ~2.75 s and ~1000% sleeps ~6.4 s (capped at 7 s).
+
+
+
+
+
 const SLEEP_MIN := 0.4
 const SLEEP_KNEE := 25.0
 const SLEEP_SCALE := 0.137
@@ -497,8 +512,8 @@ func _update_sleep_visual() -> void:
     _sleep_fx.present(self)
     _ensure_doze_modifiers()
 
-# Cosmetic dozing droop: one SkeletonModifier3D per visible fighter skeleton
-# (never the Mephisto companion demon). It fades itself out after waking.
+
+
 func _ensure_doze_modifiers() -> void:
     var visual_root := get_node_or_null("VisualRoot")
     if visual_root == null: return
@@ -674,7 +689,7 @@ var charge_time := 0.0
 var recovery_spent := false
 var recovery_active := 0.0
 var recovery_targets: Array = []
-# Animation is in-place; only this controller translates the body.
+
 const TORPEDO_LAUNCH_TIME := 0.4 # 20 source frames at ~2.1x.
 const TORPEDO_TACKLE_TIME := 0.42
 const TORPEDO_BRAKE_TIME := 0.18
@@ -706,6 +721,7 @@ const MAX_CHARGE_TIME := 1.5
 var controls_enabled := true:
     set(value):
         controls_enabled = value
+        if not value and accepted_taunt: accepted_taunt.clear("disabled")
         _clear_short_input()
         if character_id in ["doge_man", "ggb", "mephisto"]: _latch_witcheer_inputs()
         if character_id == "ggb" and not value:
@@ -737,6 +753,7 @@ var controls_enabled := true:
                 var view = _visual_root.get_node_or_null("DogeVisual")
                 if view: view.cancel_up_special()
             if burn: burn.clear()
+            if don_fireball: don_fireball.cancel()
             if doge_ground_rush: doge_ground_rush.cancel()
             cancel_magic()
             _head_slip_direction = 0
@@ -754,13 +771,13 @@ var _drop_platform: StaticBody3D
 var _drop_time := 0.0
 const HEAD_SLIP_SPEED := 1.8
 var _head_slip_direction := 0.0
-# Rounded capsule tops report contact on alternate frames while sliding;
-# keep the slip latched briefly so the escape is one smooth motion.
+
+
 const HEAD_SLIP_GRACE_FRAMES := 6
 var _head_slip_grace := 0
 var _floor_contacts_valid := true
 
-# Native capsule tops can be floors; gameplay support must be terrain.
+
 func is_grounded() -> bool:
     if revival and revival.phase == "waiting": return true
     if not _floor_contacts_valid or not is_on_floor():
@@ -800,18 +817,18 @@ func _apply_head_slip() -> void:
     _head_slip_grace = HEAD_SLIP_GRACE_FRAMES
     if _head_slip_direction == 0:
         var offset := global_position.x - support.global_position.x
-        # Deterministic world +X breaks exact-center symmetry.
+
         _head_slip_direction = signf(offset) if absf(offset) > 0.01 else 1.0
-    # If the selected side meets a wall, use the other side on the next
-    # physics move. Never teleport or disable a collider to escape.
+
+
     for i in get_slide_collision_count():
         var collision := get_slide_collision(i)
         for j in collision.get_collision_count():
             if collision.get_normal(j).x * _head_slip_direction < -0.7:
                 _head_slip_direction *= -1
                 break
-    # Small minimum escape speed, not an additive combat/knockback impulse.
-    # Only move_and_slide displaces us: capsules and walls remain solid.
+
+
     if absf(velocity.x) < HEAD_SLIP_SPEED:
         velocity.x = _head_slip_direction * HEAD_SLIP_SPEED
 
@@ -824,7 +841,8 @@ var _attack_flash: MeshInstance3D
 var _move_status: Label3D
 var _sound_orb_visual: Node3D
 
-# Grey movement pill (radius, height); damage uses the pink BodyHurtboxes.
+
+
 const BODY_PILL_DEFAULT := Vector2(0.55, 1.8)
 const BODY_PILL := {"ggb": Vector2(0.55, 1.55), "bobo": Vector2(0.85, 2.6)}
 const MOVE_SPEED := 7.5
@@ -833,7 +851,7 @@ const AIR_ACCELERATION := 22.0
 const JUMP_SPEED := 10.5
 const GRAVITY := 25.0
 const MAX_FALL_SPEED := 18.0
-# SSB64 Batch 2 movement rules (jump squat, short hop, fast fall, landing lag, jump arc); switches live there.
+
 var ssb_movement: Node
 
 func get_hurtbox_shapes() -> Array:
@@ -843,7 +861,18 @@ func get_hurtbox_shapes() -> Array:
         return pilot.shapes
     return get_children()
 
+var accepted_taunt
+var summon_warmup
+
+func play_presentation_taunt() -> bool:
+    return accepted_taunt.begin() if accepted_taunt else false
+
+func cancel_presentation_taunt(reason := "external") -> void:
+    if accepted_taunt: accepted_taunt.clear(reason)
+
 func _ready() -> void:
+    accepted_taunt = preload("res://scripts/accepted_taunt.gd").new()
+    accepted_taunt.setup(self)
     Input.joy_connection_changed.connect(_short_device_changed)
     tumble = preload("res://scripts/launch_tumble.gd").new()
     tumble.name = "LaunchTumble"
@@ -872,6 +901,16 @@ func _ready() -> void:
     if not is_in_group("fighters"):
         add_to_group("fighters")
     _build_visuals()
+    if character_id == "don_piedro":
+        don_fireball = preload("res://scripts/don_fireball.gd").new()
+        don_fireball.name = "DonFireball"
+        add_child(don_fireball)
+        don_hurricane = preload("res://scripts/don_hurricane.gd").new()
+        add_child(don_hurricane)
+        don_selected_kit = preload("res://scripts/don_pre_spin_rko.gd").new()
+        add_child(don_selected_kit)
+        don_reflect = preload("res://scripts/don_reflect.gd").new()
+        add_child(don_reflect)
     if ledge_grab: add_child(ledge_grab)
     if character_id in ["teknium", "turbofit"]:
         var presenter=preload("res://scripts/air_reaction_presenter.gd").new()
@@ -887,6 +926,7 @@ func _ready() -> void:
         doge_ground_basic = preload("res://scripts/doge_ground_basic.gd").new()
         doge_ground_basic.name = "DogeGroundBasic"
         add_child(doge_ground_basic)
+
         doge_cape_attack = preload("res://scripts/doge_bark_attack.gd").new()
         doge_cape_attack.name = "DogeBarkAttack"
         add_child(doge_cape_attack)
@@ -920,8 +960,12 @@ func _ready() -> void:
         air_doge = preload("res://scripts/air_doge.gd").new()
         air_doge.name = "AirDoge"
         add_child(air_doge)
+        doge_flame = preload("res://scripts/doge_flame.gd").new()
+        doge_flame.name = "DogeFlame"
+        don_selected_kit = doge_flame # Reuse the existing authored-move lifecycle hooks.
+        add_child(doge_flame)
     if character_id == "turbofit":
-        # Review MVP: Snapline Up-B replaces Rising Chord for TurboFit only.
+
         turbofit_snapline = preload("res://scripts/turbofit_snapline.gd").new()
         turbofit_snapline.name = "TurboFitSnapline"
         add_child(turbofit_snapline)
@@ -936,7 +980,12 @@ func _ready() -> void:
         var paired_hurtboxes = preload("res://scripts/mephisto_paired_hurtboxes.gd").new()
         paired_hurtboxes.name = "BodyHurtboxes"
         add_child(paired_hurtboxes)
+    if character_id == "don_piedro":
+        var don_receivers = preload("res://scripts/don_vat_hurtboxes.gd").new()
+        don_receivers.name = "BodyHurtboxes"
+        add_child(don_receivers)
     if character_id in ["witcheer", "bobo", "ggb", "ice_mage"]:
+
         var fitted_hurtboxes = preload("res://scripts/fitted_body_hurtboxes.gd").new()
         fitted_hurtboxes.name = "BodyHurtboxes"
         add_child(fitted_hurtboxes)
@@ -963,7 +1012,7 @@ func coordinate_state():
     state_coordinator.reconcile(self)
     return state_coordinator
 
-# One-sample event supplement; never a recovery queue. Holds remain snapshots.
+
 var _pending_short: Dictionary = {}
 var _sample_short: Dictionary = {}
 var _short_down: Dictionary = {}
@@ -980,6 +1029,7 @@ func _short_action(event: InputEvent) -> String:
     return bindings.get(event.keycode, "")
 
 func _input(event: InputEvent) -> void:
+    if accepted_taunt: accepted_taunt.event(event)
     var action := _short_action(event)
     if action.is_empty(): return
     if not event.pressed:
@@ -988,25 +1038,27 @@ func _input(event: InputEvent) -> void:
         _short_down.erase(action)
         _short_suppressed.erase(action)
     elif not event.is_echo() and not _short_down.has(action):
-        # GUI-consumed downs cannot become new combat actions via polling.
+
         _short_suppressed[action] = true
 
 func _short_eligible(action: String) -> bool:
     if doge_super_punch and doge_super_punch.committed(): return false
     if not is_inside_tree() or get_tree().paused or not controls_enabled or stocks <= 0: return false
-    # SSB hitlag buffers presses (held for the first unfrozen frame); other hitstops still swallow them.
+
     if freeze_remaining > 0 or sleep_remaining > 0 or hitstun > 0 or (counter_hitstop > 0 and not has_meta("ssb_hitlag")) or magic_locked(): return false
     if (revival and revival.phase != "idle") or (tumble and tumble.active): return false
     if reaction_recovery and not reaction_recovery.knockdown_phase.is_empty(): return false
     if (doge_counter and doge_counter.phase != "idle") or (teknium_specials and teknium_specials.phase != "idle"): return false
     if action == "special" and character_id == "ggb" and drop_committed: return true
-    # The short SSB64 landing lag buffers its presses (ssb_movement) instead of swallowing them.
+
     if (landing_lag > 0 and not (ssb_movement and ssb_movement.owns_landing_lag())) or _torpedo_committed(): return false
     if action == "special" and not doge_attack_clip.is_empty(): return true
-    # Jump/store direction permission is not generic attack recovery permission.
-    # try_jump and the charge/side-chain owners retain their existing gates.
+
+
     if action in ["jump", "up", "left", "right", "down"]: return true
-    # Existing authored combo windows remain in their owners, not this adapter.
+
+    if action == "attack" and don_selected_kit and don_selected_kit.active and don_selected_kit.move == "neutral": return true
+
     var combo: bool = action == "attack" and ((doge_ground_basic and not doge_ground_basic.clip.is_empty()) or not doge_attack_clip.is_empty() or (reaction_recovery and reaction_recovery.lab_move in ["side_basic", "jab"]))
     return attack_cooldown <= 0 or combo or charging
 
@@ -1015,8 +1067,8 @@ func _unhandled_input(event: InputEvent) -> void:
     if action.is_empty() or event.is_echo() or not event.pressed: return
     if _short_down.has(action): return
     _short_down[action] = true
-    # Revival's existing hold-driven departure is not an ordinary combat sample.
-    # Do not capture a tap there, but do not steal its held jump/attack either.
+
+
     if revival and revival.phase != "idle" and controls_enabled:
         _short_suppressed.erase(action)
         return
@@ -1047,8 +1099,12 @@ func _notification(what: int) -> void:
         _clear_short_input()
 
 func _physics_process(delta: float) -> void:
-    # Guard before hitstop, grab, ledge and tumble early returns. Ordinary hitlag
-    # retains its clock; actual ownership loss must never resume a stale strike.
+    if accepted_taunt and accepted_taunt.active and accepted_taunt.blocked(): accepted_taunt.clear("interrupted")
+    if don_reflect: don_reflect.guard()
+    if don_hurricane: don_hurricane.guard()
+    if don_selected_kit: don_selected_kit.guard()
+
+
     if witcheer_clip in ["CaneNeutralV003", "CaneUpV002", "CaneDownPokeV002"] and (hitstun > 0 or freeze_remaining > 0 or magic_locked() or not controls_enabled or stocks <= 0 or (tumble and tumble.active)):
         _cancel_witcheer()
     if doge_super_punch: doge_super_punch.before_tick()
@@ -1067,12 +1123,12 @@ func _physics_process(delta: float) -> void:
     if ggb_air: ggb_air.before_tick()
     var revival_input: Dictionary = {}
     if revival and controls_enabled:
-        # Only the platform hold consumes controls early; ordinary combat keeps
-        # its original timer/hitstop/input ordering after the first stock loss.
+
+
         if revival.phase != "idle": revival_input = read_controls(delta)
         if revival.tick(delta, revival_input): return
     if counter_hitstop > 0:
-        # SSB hitlag: short presses made during the freeze are kept for the first unfrozen frame.
+
         if has_meta("ssb_hitlag"):
             for action in _sample_short.keys():
                 if not _pending_short.has(action): _pending_short[action] = _sample_short[action]
@@ -1087,9 +1143,9 @@ func _physics_process(delta: float) -> void:
     if doge_air_drop: doge_air_drop.before_tick()
     if reaction_recovery:
         reaction_recovery.before_tick(delta)
-        # This move already consumes raw followups before filtering all ordinary controls.
+
         if reaction_recovery.lab_move == "side_basic": _sample_short.clear()
-        # Tek's neutral string (jab/straight/scoop) buffers its own attack followups.
+
         elif reaction_recovery.lab_move == "jab": _sample_short.erase("attack")
     if burn: burn.tick(delta)
     grab_immunity = maxf(0, grab_immunity - delta)
@@ -1120,7 +1176,9 @@ func _physics_process(delta: float) -> void:
         _update_move_visuals()
         return
 
+    if accepted_taunt and accepted_taunt.tick(delta): return
     var input: Dictionary = revival_input if not revival_input.is_empty() else read_controls(delta)
+    if don_selected_kit and don_selected_kit.has_method("filter_input"): input = don_selected_kit.filter_input(input)
     var left_down: bool = input.left
     var right_down: bool = input.right
     var up_down: bool = input.up
@@ -1128,9 +1186,11 @@ func _physics_process(delta: float) -> void:
     var jump_down: bool = input.jump or (up_down and not _short_suppressed.has("up"))
     var attack_down: bool = input.attack
     var special_down: bool = input.special
+    if don_selected_kit and don_selected_kit.active and don_selected_kit.move == "neutral":
+        if _sample_short.has("attack") or (attack_down and not _attack_was_down): don_selected_kit.press_combo()
     if character_id == "turbofit" and _visual_root:
         _visual_root.get_node("TurboFitVisual").guitar_moves.tick_input(self, input)
-    # Retired universal defense; character specials own their defensive windows.
+
     shielding = false
     if _shield_visual:
         _shield_visual.visible = shielding and hitstun <= 0.0
@@ -1144,8 +1204,8 @@ func _physics_process(delta: float) -> void:
         float_remaining = maxf(0, float_remaining - delta)
         velocity.y = maxf(velocity.y, -1.5)
 
-    # One decision owns this dispatch; existing handlers retain their clocks,
-    # input order, collision, animation and numeric movement policy.
+
+
     var decision = coordinate_state()
     var control_lane: String = decision.control_lane()
     if control_lane == "frozen":
@@ -1153,7 +1213,7 @@ func _physics_process(delta: float) -> void:
     elif control_lane == "sleeping":
         var sleep_anchor = _sleep_anchor()
         if sleep_anchor != null:
-            # Held asleep in the demon's grasp: follow the palm, never teleport.
+
             velocity = ((sleep_anchor - global_position) / maxf(delta, 0.001)).limit_length(9.0)
         else:
             velocity.x = move_toward(velocity.x, 0, GROUND_ACCELERATION * delta)
@@ -1184,12 +1244,12 @@ func _physics_process(delta: float) -> void:
             if return_aim.y > .1: start_special(return_aim)
     else:
         var move_axis: float = decision.intent_axis(float(int(right_down) - int(left_down)))
-        # Tek's .32s planted low kick owns horizontal travel/facing only.
-        # Jump/hit/freeze/special lifecycle still uses the existing control lanes.
+
+
         var tek_planted_kick := character_id == "teknium" and last_move == "LOW SWEEP" and attack_cooldown > 0.0 and is_grounded()
         if tek_planted_kick: move_axis = 0.0
         var aim := Vector2(move_axis, float(int(down_down) - int(up_down)))
-        # Capture opposite+basic before movement auto-turns; no held-input retrigger.
+
         var attack_aim: Vector2 = _sample_short.get("attack", aim)
         var witcheer_turn_edge := character_id == "witcheer" and (_sample_short.has("attack") or (attack_down and not _attack_was_down)) and attack_aim.x * facing < -0.1 and absf(attack_aim.y) <= 0.1
         var acceleration := GROUND_ACCELERATION if is_grounded() else AIR_ACCELERATION
@@ -1214,17 +1274,17 @@ func _physics_process(delta: float) -> void:
                 if not special_down or _sample_short.has("special_release"):
                     release_special()
         elif not shielding and not (doge_ground_rush and doge_ground_rush.phase != "idle"):
-            # Down owns pass-through support before the same attack edge routes.
+
             if down_down and not _down_was_down:
                 try_drop_through()
-            # Attack chords still take priority over tap-up jumping.
+
             if _sample_short.has("attack") or (attack_down and not _attack_was_down):
                 basic_attack(_sample_short.get("attack", aim), not is_grounded())
             elif _sample_short.has("special") or (special_down and not _special_was_down):
                 start_special(_sample_short.get("special", aim))
             elif (_sample_short.has("jump") or _sample_short.has("up") or (jump_down and not _jump_was_down)) and not attack_down and not special_down:
-                # Holding Up for Tyson's next press must not cancel it via tap-jump.
-                # The dedicated jump key retains its explicit cancel behavior.
+
+
                 if input.jump or _sample_short.has("jump") or doge_attack_clip != "TysonTwoPiece":
                     try_jump()
 
@@ -1244,13 +1304,16 @@ func _physics_process(delta: float) -> void:
     if doge_ground_basic: doge_ground_basic.before_move()
     if doge_cape_attack: doge_cape_attack.before_move()
     if doge_super_punch: doge_super_punch.before_move()
+    if don_hurricane: don_hurricane.before_move(delta, input)
+    if don_selected_kit: don_selected_kit.before_move()
+    if don_reflect: don_reflect.before_move()
     if air_doge: air_doge.before_move(delta, input)
     if turbofit_snapline: turbofit_snapline.before_move(delta)
     if teknium_specials: teknium_specials.before_move(delta, input)
     _update_platform_collisions(delta)
     if ggb_combat: ggb_combat.before_move(delta)
     if not (ggb_combat and drop_committed): _apply_head_slip()
-    # GGB Wing Gust: external wind kept separate from the fighter's own velocity.
+
     var wind_applied := wind_push_x
     velocity.x += wind_applied
     move_and_slide()
@@ -1284,8 +1347,8 @@ func _physics_process(delta: float) -> void:
     if ggb_basics: ggb_basics.tick(delta)
     if ggb_air: ggb_air.tick(delta)
     if ggb_combat: ggb_combat.tick(delta)
-    # Imported aerial kicks query the current combat-clock pose AFTER movement
-    # and landing cancellation, never yesterday's skeleton/pre-move position.
+
+
     _query_air_side_kick()
     _query_air_down_kick()
     _query_doge_superman()
@@ -1297,6 +1360,9 @@ func _physics_process(delta: float) -> void:
     if mephisto_moves: mephisto_moves.tick(delta)
     if reaction_recovery: reaction_recovery.after_tick(delta)
     if humanoid_air_basic: humanoid_air_basic.after_tick(delta)
+    if don_hurricane: don_hurricane.after_tick(delta)
+    if don_selected_kit: don_selected_kit.after_tick(delta)
+    if don_reflect: don_reflect.tick()
     if humanoid_air_side: humanoid_air_side.after_tick(delta)
     if doge_air_drop: doge_air_drop.after_tick(delta)
     if doge_ground_basic: doge_ground_basic.after_tick(delta)
@@ -1319,8 +1385,29 @@ func can_hit(target: Node) -> bool:
     if is_instance_valid(target) and target.has_method("is_knockdown_protected") and target.is_knockdown_protected(): return false
     return is_instance_valid(target) and target != self and target.is_in_group("fighters") and target.controls_enabled and (team_id < 0 or target.team_id < 0 or team_id != target.team_id)
 
+var _don_cast_previous: Dictionary = {}
 func read_controls(delta: float) -> Dictionary:
     var result = _read_raw_controls(delta)
+    if don_fireball:
+
+
+        var fresh := false
+        var jump_cancel := false
+        for k in ["left", "right", "up", "down", "jump"]:
+            if result.get(k,false) and not _don_cast_previous.get(k,false):
+                fresh = true
+                if k in ["up","jump"]: jump_cancel = true
+        _don_cast_previous = result.duplicate()
+        if fresh:
+            var cancelled := false
+            if don_fireball.active and not don_fireball.released:
+                don_fireball.cancel();cancelled = true
+            if don_selected_kit.active and don_selected_kit.move == "beam" and don_selected_kit.elapsed < don_selected_kit.BEAM_START:
+                don_selected_kit.cancel();cancelled = true
+
+
+            if cancelled and jump_cancel: try_jump()
+    if don_fireball: result = don_fireball.filter_controls(result)
     if humanoid_air_basic: result = humanoid_air_basic.filter_controls(result)
     if humanoid_air_side: result = humanoid_air_side.filter_controls(result)
     if doge_air_drop: result = doge_air_drop.filter_controls(result)
@@ -1340,7 +1427,7 @@ func _read_raw_controls(delta: float) -> Dictionary:
         result.jump = Input.is_joy_button_pressed(input_device, JOY_BUTTON_A)
         result.attack = Input.is_joy_button_pressed(input_device, JOY_BUTTON_X)
         result.special = Input.is_joy_button_pressed(input_device, JOY_BUTTON_B)
-        # Shoulder buttons no longer provide universal shielding.
+
     elif player_index in [1, 2]:
         var keys := [KEY_A, KEY_D, KEY_W, KEY_S, KEY_SPACE, KEY_F, KEY_G] if player_index == 1 else [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_ENTER, KEY_K, KEY_L]
         var names := ["left", "right", "up", "down", "jump", "attack", "special"]
@@ -1348,7 +1435,7 @@ func _read_raw_controls(delta: float) -> Dictionary:
             result[names[i]] = Input.is_key_pressed(keys[i])
     for action in _short_suppressed:
         if action in ["attack", "special", "jump"]: result[action] = false
-    # Merge P1 touch before the existing aim/edge/charge/recovery filters.
+
     var touch = get_node_or_null("/root/MobileTouch")
     if player_index == 1 and touch and touch.gameplay_enabled:
         var mobile: Dictionary = touch.controls()
@@ -1360,8 +1447,8 @@ func cancel_touch_charge() -> void:
     if teknium_specials and charging:
         teknium_specials.store()
         return
-    # Losing a touch is not an intentional charge release. Cancel only the
-    # pending charge; do not refund jumps, clear burn/hitstun, or reset the kit.
+
+
     if not charging: return
     if doge_ground_rush and doge_ground_rush.phase == "charge": doge_ground_rush.cancel()
     if mephisto_moves and mephisto_moves.move in ["SmokeCharge", "EmberHold"]: mephisto_moves.cancel()
@@ -1412,6 +1499,7 @@ func try_drop_through() -> bool:
     return false
 
 func receive_hit(hit_damage: float, direction: Vector3, base_knockback: float) -> void:
+    cancel_presentation_taunt("hurt")
     var source = hit_source
     var collateral = collateral_hit
     hit_source = null
@@ -1425,6 +1513,7 @@ func receive_hit(hit_damage: float, direction: Vector3, base_knockback: float) -
     if is_knockdown_protected(): return
     if mephisto_moves and mephisto_moves.girl_magic and mephisto_moves.girl_magic.protected_window(): return
     last_damage_source = source
+    if don_reflect: don_reflect.cancel()
     if ggb_combat: hit_damage *= ggb_combat.resistance()
     var episode = reaction_recovery != null and not reaction_recovery.knockdown_phase.is_empty()
     var old_reaction_facing = reaction_recovery.reaction_facing if reaction_recovery else facing
@@ -1492,15 +1581,20 @@ func reset_fighter(new_spawn: Vector3, reset_stocks := false) -> void:
     spawn_position = new_spawn
     visible = true
     controls_enabled = true
+    if character_id == "don_piedro" and is_instance_valid(_visual_root):
+        var don_view = _visual_root.get_node_or_null("DonPiedroVisual")
+        if don_view: don_view.reset_presentation(self)
     state_changed.emit()
 
 func reset_air_resources() -> void:
-    # Snapline owns its spent recovery until the move ends (ground starts touch the floor).
+    if doge_flame and doge_flame.active: return
+    if don_hurricane and don_hurricane.active: return
+
     if turbofit_snapline and turbofit_snapline.active(): return
     if ggb_combat and ggb_combat.reserve_air(): return
     if teknium_specials and teknium_specials.phase in ["rise_charge", "rise_burst"]: return
-    # Grounded Cinder startup already reserved this recovery. Ordinary terrain
-    # contact must not refund its jumps before the lift leaves the floor.
+
+
     if mephisto_moves and (mephisto_moves.move in ["PairTeleport","PairVanish"] or (mephisto_moves.move=="CinderToss" and not mephisto_moves.impulse_done)):return
     _land_character_move()
     tackle_spent = false
@@ -1511,6 +1605,8 @@ func reset_air_resources() -> void:
     recovery_targets.clear()
 
 func _clear_move_state() -> void:
+    if summon_warmup: summon_warmup.clear("reset")
+    cancel_presentation_taunt("reset")
     _clear_short_input()
     if ssb_movement: ssb_movement.reset()
     state_coordinator.reset()
@@ -1530,6 +1626,10 @@ func _clear_move_state() -> void:
     last_damage_source = null
     collateral_hit = false
     if burn: burn.clear()
+    if don_fireball: don_fireball.cancel()
+    if don_hurricane: don_hurricane.cancel()
+    if don_selected_kit: don_selected_kit.cancel()
+    if don_reflect: don_reflect.cancel()
     _head_slip_direction = 0
     _head_slip_grace = 0
     _floor_contacts_valid = false
@@ -1586,6 +1686,8 @@ func _clear_move_state() -> void:
 
 func ground_speed_multiplier() -> float:
     var multiplier := 0.58 if mephisto_moves and mephisto_moves.demon_form else 1.0
+
+    if character_id == "don_piedro" and is_grounded(): multiplier *= 0.8
     if not is_inside_tree(): return multiplier
     for puddle in get_tree().get_nodes_in_group("goo_puddles"):
         if puddle.affects(self):
@@ -1593,6 +1695,11 @@ func ground_speed_multiplier() -> float:
     return multiplier
 
 func try_jump() -> bool:
+    cancel_presentation_taunt("jump")
+    if don_reflect and don_reflect.active: return false
+    if don_hurricane and don_hurricane.active: return false
+    if don_selected_kit and don_selected_kit.active: return false
+    if don_fireball and don_fireball.active: return false
     if doge_super_punch and doge_super_punch.committed(): return false
     if ggb_combat and ggb_combat.committed(): return false
     if revival and revival.phase != "idle": return false
@@ -1616,7 +1723,7 @@ func try_jump() -> bool:
     _cancel_turbofit_attack()
     _cancel_doge_attack()
     jumps_used += 1
-    # Air cushion only on the real 2nd jump (not a walk-off first jump); GGB gets none.
+
     if jumps_used == 2 and AIR_CUSHION_STYLE.has(character_id): _fire_air_cushion()
     if character_id == "doge_man" and _visual_root:
         _visual_root.get_node("DogeVisual").begin_jump()
@@ -1631,7 +1738,7 @@ func try_jump() -> bool:
 const AIR_CUSHION_STYLE := {"teknium": "ring", "doge_man": "puff", "turbofit": "whoosh"}
 var air_cushion_fx: Node3D
 func _fire_air_cushion() -> void:
-    # Visual-only puff under the feet; pooled, self-hiding, no physics.
+
     if not air_cushion_fx:
         air_cushion_fx = preload("res://scripts/air_cushion_fx.gd").new()
         air_cushion_fx.name = "AirCushionFX"
@@ -1639,6 +1746,8 @@ func _fire_air_cushion() -> void:
     air_cushion_fx.fire(global_position, AIR_CUSHION_STYLE[character_id])
 
 func start_special(aim: Vector2) -> void:
+    cancel_presentation_taunt("special")
+    if don_reflect and don_reflect.active: return
     if doge_super_punch and doge_super_punch.committed(): return
     if air_doge and air_doge.active(): return
     if turbofit_snapline and turbofit_snapline.active(): return
@@ -1650,8 +1759,8 @@ func start_special(aim: Vector2) -> void:
     if magic_locked(): return
     if freeze_remaining > 0 or sleep_remaining > 0:
         return
-    # The return toggle alone bypasses steel's action/landing lock. Keyboard
-    # dispatch already requires a fresh special edge; holding never retriggers.
+
+
     if character_id == "ggb" and ggb_combat and ggb_combat.committed():
         if drop_committed and aim.y > .1 and controls_enabled and hitstun <= 0:
             ggb_combat.start_special(aim)
@@ -1670,6 +1779,11 @@ func start_special(aim: Vector2) -> void:
     if _torpedo_committed() or landing_lag > 0 or drop_committed or attack_cooldown > 0.0 or hitstun > 0.0 or not controls_enabled or charging:
         return
     _cancel_doge_attack()
+    if doge_flame:
+        if doge_flame.active: return
+        if aim.y < -0.1:
+            doge_flame.begin_uppercut(aim)
+            return
     if character_id == "mephisto":
         if not mephisto_moves.move.is_empty(): return
         mephisto_moves.start_kit(mephisto_moves.route(aim,not is_grounded(),true),signf(aim.x) if absf(aim.x)>.1 else facing)
@@ -1719,6 +1833,17 @@ func start_special(aim: Vector2) -> void:
         attack_cooldown = 0.55
         last_move = "STICKY GOO"
         return
+    if character_id == "don_piedro":
+        if aim.y < -0.1:
+            don_hurricane.start()
+            return
+        if absf(aim.x) <= 0.1 and absf(aim.y) <= 0.1:
+            don_selected_kit.start_beam()
+            return
+        if absf(aim.x) > 0.1 and absf(aim.y) <= 0.1:
+            don_fireball.start(aim)
+        if aim.y > 0.1: don_selected_kit.start_spirit()
+        return # Neutral beam retained; grounded Down Spirit Bomb.
     if character_id == "ice_mage" and aim.y >= -0.1:
         _cast_ice_bolt(aim)
         return
@@ -1872,7 +1997,14 @@ func _tick_recovery(delta: float) -> void:
             target.receive_hit_from(12.0, Vector3(facing * 0.2, 1, 0), 5.5, self)
 
 func _update_move_visuals(delta := 0.0, interrupted := false) -> void:
-    # Early-return presenters (grab/freeze) must also revoke a completed pose.
+    if summon_warmup and summon_warmup.active:
+        if ready_settling and not controls_enabled and stocks > 0 and hitstun <= 0:
+            if summon_warmup.present(): return
+        else: summon_warmup.clear("summon finished")
+    if accepted_taunt:
+        if interrupted: accepted_taunt.clear("visual interruption")
+        elif accepted_taunt.present(): return
+
     if interrupted or freeze_remaining > 0 or is_instance_valid(caught_by):
         witcheer_finished_pose = ""
     if character_id == "turbofit" and _visual_root:
@@ -1918,9 +2050,9 @@ func _update_move_visuals(delta := 0.0, interrupted := false) -> void:
             _visual_root.scale = Vector3.ONE
             _visual_root.rotation = Vector3.ZERO
             if not controls_enabled or interrupted: _cancel_witcheer()
-            # Never reinterpret arbitrary cooldown as idle. Only natural grounded
-            # basic completion retains its exact final pose until the real clock
-            # expires; all interruption/air/input owners keep their priority.
+
+
+
             if attack_cooldown <= 0 or hitstun > 0 or magic_locked() or stocks <= 0 or charging or shielding or recovery_active > 0 or (not is_grounded() and witcheer_finished_pose not in ["Celebration", "Toss"]):
                 witcheer_finished_pose = ""
             if not witcheer_clip.is_empty():
@@ -1931,9 +2063,9 @@ func _update_move_visuals(delta := 0.0, interrupted := false) -> void:
                 witcheer_visual.sync_pose(is_grounded() or sleep_remaining > 0, velocity, interrupted or hitstun > 0 or not controls_enabled or stocks <= 0 or charging or attack_cooldown > 0 or recovery_active > 0, shielding, facing)
         var doge_visual = _visual_root.get_node_or_null("DogeVisual")
         if doge_visual:
-            # Weak fitted hits do not enter launch_tumble's expiry cleanup.
-            # Release their skeletal override when airborne control returns;
-            # retain the full approved reaction on the ground.
+
+
+
             if fitted_reaction and fitted_reaction.active and hitstun <= 0 and not is_grounded():
                 fitted_reaction.clear()
             _visual_root.scale = Vector3.ONE
@@ -1950,11 +2082,11 @@ func _update_move_visuals(delta := 0.0, interrupted := false) -> void:
             elif doge_ground_rush and doge_ground_rush.phase != "idle":
                 doge_ground_rush.present(doge_visual,delta)
             elif charging and (not doge_ground_rush or doge_ground_rush.phase == "idle"):
-                # Draw back once over 1.2s to source frame58 (rear-most right foot).
-                # Neutral G holds this pose; S+G's separate bull charge still loops.
+
+
                 doge_goalkeeper_source = 0.6 * smoothstep(0.0, 1.2, doge_goalkeeper_hold)
                 if doge_goalkeeper_hold > 1.2:
-                    # A tiny settled sway, never another full anticipation cycle.
+
                     doge_goalkeeper_source -= 0.0015 * (1.0 - cos((doge_goalkeeper_hold - 1.2) * TAU / 1.6))
                 doge_visual.sync_pose("idle", facing, TORPEDO_LAUNCH_TIME, TORPEDO_TACKLE_TIME, TORPEDO_BRAKE_TIME, TORPEDO_LANDING_TIME, true, velocity, false, 0, "GoalkeeperKick", doge_goalkeeper_source / 2.0, float(doge_attack_timings.GoalkeeperKick.duration))
             elif doge_visual.present_up_special(velocity, facing, delta):
@@ -1991,12 +2123,14 @@ func _update_move_visuals(delta := 0.0, interrupted := false) -> void:
             if teknium_magic: teknium_magic.present()
             if teknium_specials: teknium_specials.present()
 
+        if character_id == "don_piedro": _visual_root.scale = Vector3.ONE
         var ice_mage_visual = _visual_root.get_node_or_null("IceMageVisual")
         if ice_mage_visual:
             _visual_root.scale = Vector3.ONE
             _visual_root.rotation = Vector3.ZERO
             var ice_move := last_move if charging or attack_cooldown > 0.0 else ""
             ice_mage_visual.sync_pose(is_grounded() or sleep_remaining > 0 or not controls_enabled, velocity, hitstun > 0.0 or freeze_remaining > 0, shielding, ice_move, facing, delta, ice_attack_clip, ice_attack_elapsed)
+
 
     if _move_status:
         var dev = get_node_or_null("/root/DevMode")
@@ -2019,12 +2153,17 @@ func _update_move_visuals(delta := 0.0, interrupted := false) -> void:
         if teknium_specials.stored_charge > 0 and not charging:
             _move_status.text += "\nSTORED %d%%" % roundi(teknium_specials.stored_charge / MAX_CHARGE_TIME * 100)
         if is_instance_valid(teknium_specials.grenade): _move_status.text += "\nREMOTE READY"
-    # Match the approved preview: the primitive flash must not hide the hands.
+
     if character_id == "turbofit" and (charging or last_move == "POWER CHORD") and _attack_flash:
         _attack_flash.visible = false
 
 
 func basic_attack(aim: Vector2, airborne: bool) -> void:
+    cancel_presentation_taunt("attack")
+    if don_reflect and don_reflect.active: return
+    if character_id == "don_piedro":
+        don_selected_kit.start(aim, airborne)
+        return # Neutral and unassigned aerials deliberately remain open.
     if doge_super_punch and doge_super_punch.committed(): return
     if air_doge and air_doge.active(): return
     if turbofit_snapline and turbofit_snapline.active(): return
@@ -2047,8 +2186,8 @@ func basic_attack(aim: Vector2, airborne: bool) -> void:
     if freeze_remaining > 0 or sleep_remaining > 0:
         return
     if not doge_attack_clip.is_empty():
-        # One fresh edge reserves one next strike, never an arbitrary cancel.
-        # Tyson's second press accepts any held direction; keep later links separate.
+
+
         if controls_enabled and hitstun <= 0 and not airborne and doge_attack_clip == "TysonTwoPiece" and doge_attack_elapsed >= 0.15 and doge_attack_elapsed <= 0.35 and not doge_tyson_followup:
             doge_tyson_followup = true
         elif controls_enabled and hitstun <= 0 and not airborne and aim.y >= -0.1:
@@ -2070,13 +2209,13 @@ func basic_attack(aim: Vector2, airborne: bool) -> void:
     if character_id == "witcheer" and absf(aim.y) <= 0.1 and aim.x * facing < -0.1:
         _start_witcheer("TurnaroundKick")
         return
-    # Regular Mephisto owns all eight basic slots before shared aerial routing.
-    # Old libraries remain read-only donors; other fighters are unchanged.
+
+
     if mephisto_moves:
         if mephisto_moves.move.is_empty(): mephisto_moves.start_kit(mephisto_moves.route(aim,airborne,false),signf(aim.x) if absf(aim.x)>.1 else facing)
         return
-    # Doge-only neutral air shares the existing native-limb Superman route.
-    # Horizontal-only air basic uses the approved edited Drop Kick below.
+
+
     if character_id == "doge_man" and humanoid_air_side and airborne and absf(aim.x) <= .1 and absf(aim.y) <= .1:
         humanoid_air_side.start(Vector2(facing, 0))
         return
@@ -2086,7 +2225,7 @@ func basic_attack(aim: Vector2, airborne: bool) -> void:
     if doge_air_drop and airborne and absf(aim.x) > .1 and absf(aim.y) <= .1:
         doge_air_drop.start(aim)
         return
-    # Horizontal AIR BASIC only; vertical diagonals retain existing priority.
+
     if humanoid_air_side and airborne and absf(aim.x) > .1 and absf(aim.y) <= .1:
         humanoid_air_side.start(aim)
         return
@@ -2100,12 +2239,12 @@ func basic_attack(aim: Vector2, airborne: bool) -> void:
     if reaction_recovery and not airborne and absf(aim.x) <= .1 and absf(aim.y) <= .1:
         reaction_recovery.lab_start("jab")
         return
-    # A fresh accepted input can share the cooldown-expiry physics tick.
+
     if character_id == "mephisto":
         if not mephisto_moves.move.is_empty(): return
         mephisto_moves.start_kit(mephisto_moves.route(aim,airborne,false),signf(aim.x) if absf(aim.x)>.1 else facing)
         return
-    # Clear only the old visual episode, never the combat/resource state.
+
     if character_id == "doge_man" and _visual_root:
         var view = _visual_root.get_node_or_null("DogeVisual")
         if view: view.air_uppercut = false
@@ -2230,7 +2369,7 @@ func _tick_turbofit_attack(delta: float) -> void:
     facing = turbofit_attack_facing
     if turbofit_attack_clip not in ["AirSideKick", "AirDownKick"] and not _turbofit_struck and turbofit_attack_elapsed + 0.000001 >= float(timing.impact_time):
         _turbofit_struck = true
-        # Side kick is horizontal, never the grounded low/down attack.
+
         var direction := Vector3(facing, 0.0, 0.0) if turbofit_attack_clip == "AirSideKick" else Vector3(facing, -0.25, 0.0).normalized()
         _directional_hit(float(timing.damage), float(timing.knockback), 2.5, direction, maxf(0, float(timing.duration) - turbofit_attack_elapsed))
         attack_flash_time = 0.0
@@ -2260,8 +2399,8 @@ func _query_air_side_kick() -> void:
         for child in target.get_hurtbox_shapes():
             if not child is CollisionShape3D or child.disabled or not child.shape is CapsuleShape3D:
                 continue
-            # Actual hurtbody/movement capsule, including node offset, rotation
-            # and uniform world scale. No feet-origin cone or widened range.
+
+
             var capsule: CapsuleShape3D = child.shape
             var transform: Transform3D = child.global_transform
             var half_axis := maxf(0, capsule.height * 0.5 - capsule.radius)
@@ -2292,7 +2431,7 @@ func _query_air_down_kick() -> void:
     for target in get_tree().get_nodes_in_group("fighters"):
         if not can_hit(target) or target in _air_down_targets:
             continue
-        # Down-basic requires a lower opponent AND actual foot/body contact.
+
         if target.global_position.y >= global_position.y:
             continue
         for child in target.get_hurtbox_shapes():
@@ -2315,8 +2454,8 @@ func _guard_held_sound_orb() -> void:
     if hitstun > 0 or freeze_remaining > 0 or magic_locked() or not controls_enabled or stocks <= 0 or is_instance_valid(caught_by) or (tumble and tumble.active) or not is_grounded():
         _clear_sound_orb()
         return
-    # Read held human controls before hitstop/tumble/disabled early returns.
-    # This never starts an activation or clears the per-activation ledgers.
+
+
     if control_type == "human":
         var held := _read_raw_controls(0.0)
         if not held.down or not held.special or held.left or held.right or held.up or held.jump or held.attack:
@@ -2399,7 +2538,7 @@ func _tick_doge_attack(delta: float) -> void:
         _doge_struck = true
         if doge_attack_clip == "Uppercut":
             SsbClankScript.strike(self, "doge:Uppercut", global_position + Vector3(facing * 0.3, 1.2, 0), global_position + Vector3(facing * 1.2, 1.6, 0), SsbClankScript.CONE_STRIKE_RADIUS, 8.0)
-            # Fighter origins are feet: test a front/upper chest volume instead.
+
             for target in get_tree().get_nodes_in_group("fighters"):
                 if not can_hit(target):
                     continue
@@ -2408,7 +2547,7 @@ func _tick_doge_attack(delta: float) -> void:
                     target.receive_hit_from(8.0, Vector3.UP, 3.8, self)
         else:
             _directional_hit(8.0, 3.8, 2.5, Vector3(facing, 0, 0), maxf(0, float(timing.duration) - doge_attack_elapsed))
-        # Imported fist motion is the cue; the prototype sphere obscures it.
+
         attack_flash_time = 0
         if _attack_flash:
             _attack_flash.visible = false
@@ -2429,8 +2568,8 @@ func _tick_doge_attack(delta: float) -> void:
             doge_combo_next = 1
 
 func _query_doge_two_piece() -> void:
-    # Two discrete, once-only contact samples on the visible native skeleton.
-    # Called after movement; hidden animation carriers never determine damage.
+
+
     if doge_attack_clip != "TysonTwoPiece" or hitstun > 0 or freeze_remaining > 0 or magic_locked() or not controls_enabled:
         return
     var timing: Dictionary = doge_attack_timings.TysonTwoPiece
@@ -2442,7 +2581,7 @@ func _query_doge_two_piece() -> void:
         _doge_two_piece_event += 1
         if _doge_two_piece_event == 2 and not doge_tyson_followup:
             continue
-        # Seek the exact authored contact even between physics ticks.
+
         view.sync_pose("idle", doge_attack_facing, TORPEDO_LAUNCH_TIME, TORPEDO_TACKLE_TIME, TORPEDO_BRAKE_TIME, TORPEDO_LANDING_TIME, true, velocity, false, 0, "TysonTwoPiece", float(event.time), float(timing.duration))
         skeleton.force_update_all_bone_transforms()
         var bone := skeleton.find_bone(str(event.bone))
@@ -2469,8 +2608,8 @@ func _query_doge_two_piece() -> void:
                     var lift := 0.25 if _doge_two_piece_event == 2 else 0.0
                     preload("res://scripts/body_hurtboxes.gd").deliver_capsule(target,float(event.damage), Vector3(doge_attack_facing, lift, 0), float(event.knockback),child,nearest,center, self)
                     if _doge_two_piece_event == 1:
-                        # Setup jab retains ordinary damage/shield/hitstun, but
-                        # must not push its victim out of the following right.
+
+
                         target.velocity = target.velocity.limit_length(0.2)
                     break
     _update_move_visuals()
@@ -2533,8 +2672,8 @@ func _query_doge_goalkeeper() -> void:
                 break
 
 func _query_doge_superman() -> void:
-    # Same neutral aerial damage/reach, now once at the visible source punch.
-    # Run AFTER movement and terrain landing cancellation, not on the input edge.
+
+
     if doge_attack_clip != "SupermanMoves2" or _doge_struck or hitstun > 0 or freeze_remaining > 0 or magic_locked() or not controls_enabled or is_grounded():
         return
     var timing: Dictionary = doge_attack_timings[doge_attack_clip]
@@ -2555,8 +2694,8 @@ func _cancel_doge_attack(preserve_up_pose := false) -> void:
     doge_goalkeeper_source = 0.0
     _doge_karate_targets.clear()
     if doge_ground_rush: doge_ground_rush.cancel()
-    # End ordinary takeoff on every existing combat/lifecycle cancellation.
-    # Do not seek here: freeze/grab must retain the visible paused pose.
+
+
     if character_id == "doge_man" and _visual_root:
         var view = _visual_root.get_node_or_null("DogeVisual")
         if view:
@@ -2622,8 +2761,8 @@ func _land_character_move() -> void:
     if not drop_committed:
         return
     if character_id == "ggb":
-        # reset_air_resources runs before and after movement on every floor
-        # tick. Retain steel, but consume the old impact exactly once.
+
+
         if not _ggb_impact_pending: return
         _ggb_impact_pending = false
     else:
@@ -2645,15 +2784,15 @@ func _land_character_move() -> void:
             target.receive_hit_from(18.0, Vector3(signf(target.global_position.x - global_position.x), 0.8, 0), 6.0, self)
 
 func _directional_hit(hit_damage: float, base_knockback: float, attack_range: float, direction: Vector3, cooldown: float) -> void:
-    # Turbo's up-basic launches vertically, but strikes forward and up.
-    # Feet-to-feet offsets on level ground have zero dot with Vector3.UP;
-    # using the launch vector as the contact cone made grounded foes unhittable.
+
+
+
     var contact_direction := direction
     if character_id == "turbofit" and last_move == "GUITAR SWING" and direction == Vector3.UP:
         contact_direction = Vector3(facing, 1.0, 0.0).normalized()
     attack_cooldown = cooldown
     attack_flash_time = 0.18
-    # SSB clank: actor-range moves have no limb volume; chest-to-reach capsule.
+
     var chest := global_position + Vector3.UP
     SsbClankScript.strike(self, "dir:" + last_move, chest + contact_direction * 0.3, chest + contact_direction * attack_range * 0.75, SsbClankScript.CONE_STRIKE_RADIUS, hit_damage)
     if _attack_flash:
@@ -2758,7 +2897,7 @@ func _build_visuals() -> void:
         ggb_visual.costume_id = costume_id
         _visual_root.add_child(ggb_visual)
     if character_id == "turbofit":
-        # Use the imported character without the retired primitive guitar prop.
+
         for placeholder in _visual_root.get_children():
             if placeholder is MeshInstance3D:
                 _visual_root.remove_child(placeholder)
@@ -2770,7 +2909,7 @@ func _build_visuals() -> void:
         _visual_root.add_child(turbofit_visual)
 
     if character_id == "doge_man":
-        # Replace all placeholder geometry, retaining independent collision/UI.
+
         for placeholder in _visual_root.get_children():
             _visual_root.remove_child(placeholder)
             placeholder.queue_free()
@@ -2780,7 +2919,7 @@ func _build_visuals() -> void:
         _visual_root.add_child(doge_visual)
 
     if character_id == "teknium":
-        # One authoritative textured mesh; remove every primitive, including staff.
+
         for placeholder in _visual_root.get_children():
             _visual_root.remove_child(placeholder)
             placeholder.queue_free()
@@ -2789,6 +2928,14 @@ func _build_visuals() -> void:
         teknium_visual.costume_id = costume_id
         _visual_root.add_child(teknium_visual)
 
+    if character_id == "don_piedro":
+
+        for placeholder in _visual_root.get_children():
+            _visual_root.remove_child(placeholder)
+            placeholder.queue_free()
+        var don_visual = preload("res://scripts/don_piedro_visual.gd").new()
+        don_visual.name = "DonPiedroVisual"
+        _visual_root.add_child(don_visual)
     if character_id == "ice_mage":
         for placeholder in _visual_root.get_children():
             _visual_root.remove_child(placeholder)
@@ -2817,6 +2964,9 @@ func _build_visuals() -> void:
     var collision := CollisionShape3D.new()
     var shape := CapsuleShape3D.new()
     var pill: Vector2 = BODY_PILL.get(character_id, BODY_PILL_DEFAULT)
+
+    if character_id == "don_piedro": pill *= 0.85
+    elif character_id == "bobo" and get_script().resource_path.ends_with("bobo_player.gd"): pill *= 0.90
     shape.radius = pill.x
     shape.height = pill.y
     collision.shape = shape
@@ -2898,8 +3048,8 @@ func _build_visuals() -> void:
 
     _attack_flash = MeshInstance3D.new()
     _attack_flash.name = "AttackTimingMarker"
-    # Keep the existing timing/position handle for attack routes, but remove
-    # the overbright prototype sphere. This node never owned collision.
+
+
     _attack_flash.position.y = 1.0
     _attack_flash.visible = false
     add_child(_attack_flash)

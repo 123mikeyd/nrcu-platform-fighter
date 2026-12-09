@@ -54,7 +54,7 @@ func run():
    "cooldown":a.attack_cooldown=.3
   a.basic_attack(Vector2.DOWN,gate!="ground")
   check(not air.active,"ordinary basic dispatch rejects air route: "+gate)
- # Baked ground foot lock and exact endpoint; fractional sampling catches interpolation drift.
+
  release();a.reset_fighter(Vector3.ZERO,true);await ticks(20)
  var view=a.get_node("VisualRoot/TekniumVisual");var sk:Skeleton3D=a.crouch_pose.skeleton
  var ankle=sk.find_bone("LeftFoot");var toe=sk.find_bone("LeftToeBase")
@@ -71,4 +71,6 @@ func run():
  for b in sk.get_bone_count():
   check(sk.get_bone_pose(b).is_equal_approx(a.crouch_pose.endpoint[b]),"ground endpoint "+sk.get_bone_name(b))
  a.queue_free();await process_frame;await process_frame
- print("TEK_POLISH_LIFECYCLE_COMPLETE checks=",checks," failures=",failures);print("TEK_POLISH_LIFECYCLE_COMPLETE");quit(1 if failures else 0)
+ print("TEK_POLISH_LIFECYCLE checks=",checks," failures=",failures)
+ if failures == 0: print("TEK_POLISH_LIFECYCLE_COMPLETE")
+ quit(1 if failures else 0)

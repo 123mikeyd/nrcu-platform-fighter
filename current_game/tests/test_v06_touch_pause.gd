@@ -1,5 +1,5 @@
 extends SceneTree
-# v0.6 web touch + rotate-pause contract on the live router (match_active/pause_match).
+
 var failures := 0
 func _initialize(): call_deferred("run")
 func check(ok: bool, message: String):
@@ -11,7 +11,7 @@ func run():
     var game = current_scene
     var slots = load("res://scripts/match_config.gd").default_slots()
     slots[0].character = "turbofit"
-    slots[1].character = "bobo"
+    slots[1].character = "teknium"
     slots[2].kind = "empty"
     slots[3].kind = "empty"
     check(game.start_match(slots,false), "fixture launches actual match")
@@ -52,7 +52,7 @@ func run():
     touch(1,zones.attack,true)
     await create_timer(0.45).timeout
     touch(1,zones.attack,false)
-    check(game.player_two.damage_percent > hp, "touch attack damages freeplay Bobo")
+    check(game.player_two.damage_percent > hp, "touch attack damages released opponent")
     print("DAMAGE% ",hp," -> ",game.player_two.damage_percent)
     await create_timer(1).timeout
     p.reset_fighter(Vector3(-4,0.2,0),true)

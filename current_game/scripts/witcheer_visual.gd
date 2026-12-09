@@ -2,10 +2,14 @@ extends Node3D
 const CostumeMaterials = preload("res://scripts/costume_materials.gd")
 var costume_id := "01"
 const COSTUME_ATLASES := {"01":"Burgundy_BurntOak", "02":"Midnight_Violet", "03":"Emerald_Forest", "04":"Mango_Eggshell"}
-# Approved grounded cane idle; existing swimming movement/air retained.
+
+const WALK_V002 = preload("res://assets/witcheer/locomotion_v002/WalkRelaxedV002.tres")
+const HURT_V002 = preload("res://assets/witcheer/locomotion_v002/HurtCaneReturnV002.tres")
+var hurt_start_remaining := 0.0
+var hurt_last_remaining := 0.0
 const CANE_IDLE = preload("res://assets/witcheer/idle/dapper_cane_idle_v004.tres")
 const CANE_SCENE = preload("res://assets/witcheer/idle/dapper_cane_v004.scn")
-# Approved Blender armature world lift, converted to the existing 1.2 visual scale.
+
 const CANE_FLOOR_OFFSET := 0.028282813727855682 * VISUAL_SCALE
 var cane: Node3D
 var cane_idle_transform: Transform3D
@@ -13,8 +17,8 @@ const CANE_ATTACKS := ["CaneNeutralV003", "CaneUpV002", "CaneDownPokeV002", "Cro
 const MODEL = preload("res://assets/witcheer/witcheer_run.glb")
 const VISUAL_SCALE := 1.2
 const FLOOR_OFFSET := 0.13
-# Full native Swim_Idle is the default; legacy presentation remains available.
-# Keep the existing per-instance fallback switch for comparison and regression tests.
+
+
 @export var idle_review_enabled := true
 const IDLE_REVIEW = preload("res://assets/witcheer/idle/relaxed_idle.tres")
 var model: Node3D
@@ -30,8 +34,8 @@ var swim_rate := SWIM_GENTLE_RATE
 var swim_target_rate := SWIM_GENTLE_RATE
 
 func _process(delta: float) -> void:
-    # Presentation owners can return before sync_pose (freeze, grab, reactions).
-    # Only hide the prop/reset its idle lift; never resume or change their clip.
+
+
     if cane and cane.visible:
         var fighter = get_parent().get_parent()
         var owner_interrupted: bool = fighter != null and fighter.get("character_id") == "witcheer" and (fighter.freeze_remaining > 0 or fighter.hitstun > 0 or is_instance_valid(fighter.caught_by) or fighter.magic_locked() or not fighter.controls_enabled or fighter.stocks <= 0)
@@ -42,8 +46,8 @@ func _process(delta: float) -> void:
     if not animation_player or current_clip != "DefaultSwim": return
     if animation_player.assigned_animation != "DefaultSwim" or not animation_player.is_playing(): return
     swim_rate=move_toward(swim_rate,swim_target_rate,2.0*delta)
-    # Same assigned clip changes custom speed without restarting phase. Never
-    # change global speed_scale: external attack/reaction presenters own theirs.
+
+
     animation_player.play("DefaultSwim",-1,swim_rate)
 
 func _ready() -> void:
@@ -79,7 +83,7 @@ func _ready() -> void:
             library.add_animation(clip,animation)
         animation_player.remove_animation_library(name)
         animation_player.add_animation_library(name,library)
-    # Passive presentation only: isolate looping from the combat-clock special.
+
     var idle: Animation=animation_player.get_animation("Celebration").duplicate(true)
     idle.loop_mode=Animation.LOOP_LINEAR
     animation_player.get_animation_library("").add_animation("CelebrationIdle",idle)
@@ -87,14 +91,14 @@ func _ready() -> void:
     var native: AnimationLibrary=load("res://assets/witcheer/native_library.tres")
     for clip in ["NativeIdle", "TurnaroundKick"]:
         animation_player.get_animation_library("").add_animation(clip,native.get_animation(clip).duplicate(true))
-    # Full forward-playing native Action 0.8–72.8 at 24 FPS, not AirPaddle's
-    # short reversed excerpt. Keep the library source and finite special intact.
+
+
     var default_swim: Animation=native.get_animation("SwimIdle_DEFERRED").duplicate(true)
     default_swim.loop_mode=Animation.LOOP_LINEAR
     animation_player.get_animation_library("").add_animation("DefaultSwim",default_swim)
-    # Passive-only derivative: the native 0.50–1.00s stroke is not a clean loop
-    # (0.582 rad worst endpoint difference). Ease forward/back rather than pop
-    # or alter AirSwim's finite combat clock. One 2s cycle; mean source speed .5x.
+
+
+
     var swim: Animation=animation_player.get_animation("AirSwim")
     var paddle: Animation=swim.duplicate(true)
     paddle.length=2.0
@@ -113,7 +117,7 @@ func _ready() -> void:
                 Animation.TYPE_SCALE_3D:
                     paddle.scale_track_insert_key(track,time,swim.scale_track_interpolate(track,source_time))
     animation_player.get_animation_library("").add_animation("AirPaddle",paddle)
-    # Append the approved retarget without replacing native HighKick/Run/Celebration.
+
     var approved: AnimationLibrary=load("res://assets/witcheer/witcheer_neutral_hook.tres")
     animation_player.get_animation_library("").add_animation("NeutralHook",approved.get_animation("NeutralHook").duplicate(true))
     var selected_id: String = costume_id if COSTUME_ATLASES.has(costume_id) else "01"
@@ -128,6 +132,8 @@ func _ready() -> void:
             material.emission_enabled=false
             mesh.set_surface_override_material(surface,material)
     animation_player.get_animation_library("").add_animation("DapperCaneIdleV004", CANE_IDLE.get_animation("DapperCaneIdleV004").duplicate(true))
+    animation_player.get_animation_library("").add_animation("WalkRelaxedV002", WALK_V002.get_animation("WalkRelaxedV002").duplicate(true))
+    animation_player.get_animation_library("").add_animation("HurtCaneReturnV002", HURT_V002.get_animation("HurtCaneReturnV002").duplicate(true))
     var skeleton: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0]
     var attachment := BoneAttachment3D.new()
     attachment.name = "DapperCaneAttachment"
@@ -149,8 +155,8 @@ func show_move(clip: String, elapsed: float, facing: float) -> void:
     position.y = FLOOR_OFFSET
     if clip in CANE_ATTACKS: position.y = CANE_FLOOR_OFFSET
     if not animation_player or not animation_player.has_animation(clip): return
-    # Native frame59 faces backward; orient its endpoint toward the new target.
-    # The skeleton supplies the actual turn, never a negative scale or extra spin.
+
+
     model.rotation.y = (-facing if clip == "TurnaroundKick" else facing) * PI / 2.0
     current_clip = clip
     fallback_label = "Approved cane crouch / basic" if clip in CANE_ATTACKS else ("Approved basic" if clip in ["NeutralHook","HighKick"] else "Provisional source cut")
@@ -177,6 +183,31 @@ func sync_pose(grounded: bool, motion: Vector3, interrupted: bool, shielding: bo
     if accent: accent.visible=false
     if not animation_player: return
     model.rotation.y=facing*PI/2.0
+    var fighter = get_parent().get_parent() if get_parent() else null
+    var remaining: float = float(fighter.get("hitstun")) if fighter and fighter.get("character_id") == "witcheer" else 0.0
+
+
+    if grounded and remaining > 0.0 and fighter.controls_enabled and fighter.stocks > 0 and fighter.freeze_remaining <= 0 and not is_instance_valid(fighter.caught_by) and not (fighter.tumble and fighter.tumble.active) and not (fighter.fitted_reaction and fighter.fitted_reaction.active):
+        if animation_player.assigned_animation != "HurtCaneReturnV002" or remaining > hurt_last_remaining + 0.0001:
+            hurt_start_remaining = remaining
+        hurt_last_remaining = remaining
+        current_clip = "HurtCaneReturnV002"
+        position.y = CANE_FLOOR_OFFSET
+        fallback_label = "Reviewed grounded recoil; cane stowed; finite hitstun clock"
+        animation_player.play(current_clip)
+        animation_player.seek(clampf(1.0 - remaining / maxf(hurt_start_remaining, 0.0001), 0.0, 1.0), true)
+        animation_player.pause()
+        return
+    hurt_start_remaining = 0.0
+    hurt_last_remaining = 0.0
+    if idle_review_enabled and grounded and absf(motion.x) > 0.2 and not interrupted and not shielding:
+        current_clip = "WalkRelaxedV002"
+        fallback_label = "Reviewed relaxed walk v002; source tempo; cane stowed"
+        position.y = CANE_FLOOR_OFFSET
+        if animation_player.assigned_animation != current_clip or not animation_player.is_playing():
+            animation_player.speed_scale = 1.0
+            animation_player.play(current_clip, 0.0, 1.0)
+        return
     if idle_review_enabled and grounded and absf(motion.x) <= 0.2 and not interrupted and not shielding:
         current_clip = "DapperCaneIdleV004"
         fallback_label = "Approved dapper cane idle v004"
@@ -199,10 +230,10 @@ func sync_pose(grounded: bool, motion: Vector3, interrupted: bool, shielding: bo
     if idling and idle_review_enabled:
         current_clip="NativeIdle"
         fallback_label="Native Idle 8 — source 0.8–192.8"
-    # Ordinary air paddles; shields retain the existing native idle fallback.
-    # This presenter owns no controller translation, lift or combat resources.
-    # Interrupted/cooldown states retain their legacy override; higher-priority
-    # combat, freeze, grab, shared-air and reaction presenters stay authoritative.
+
+
+
+
     var passive = not running and not idling and not interrupted
     if passive:
         current_clip="NativeIdle" if shielding else "AirPaddle"

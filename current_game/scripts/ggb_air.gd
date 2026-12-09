@@ -1,9 +1,11 @@
 extends Node
-#   neutral air  GUMMY SPIN  - full-body barrel spin, wings flared, hits all around the body.
-#   up air       BUMP        - squash then hard upward stretch; the top of the body bonks up.
-#   down air     STINGER     - stinger needle stabs straight down; SSB-style meteor (spike).
-# All timings/damage/radii are review values [CAL], not ROM data. Native mesh/material untouched:
-# poses are rebuilt from sync_pose every tick and applied as a pivot transform like Wing Gust.
+
+
+
+
+
+
+
 const HURT = preload("res://scripts/body_hurtboxes.gd")
 const CLANK = preload("res://scripts/ssb_clank.gd")
 const MOVES := {
@@ -32,7 +34,7 @@ func _ready() -> void:
 	cues.name = "GGBAirCues"
 	actor.add_child(cues)
 
-## Returns false when this aim is not an air-kit slot (side air stays Short Sting).
+
 static func handles(aim: Vector2) -> bool:
 	return absf(aim.y) > 0.1 or absf(aim.x) <= 0.1
 
@@ -67,7 +69,7 @@ func tick(delta: float) -> void:
 	if not active: return
 	if invalid(): cancel(); return
 	if actor.is_grounded() and actor.velocity.y <= 0.0:
-		# SSB-style aerial landing: the move is cut and costs its own landing lag.
+
 		var lag: float = MOVES[kind].land
 		cancel()
 		actor.attack_cooldown = 0.0
@@ -143,7 +145,7 @@ func present() -> void:
 				cues.needle.global_position = c + Vector3(0, -(0.45 + 0.40 * e) + 0.18, 0.12)
 
 func query(origin: Vector3, point: Vector3, radius: float, from := Vector3.INF) -> void:
-	# Sphere at `point`, or a capsule from `from` to `point` when `from` is given.
+
 	var a: Vector3 = point if from == Vector3.INF else from
 	CLANK.strike(actor, "ggb_air:" + kind, a, point, radius, float(MOVES[kind].dmg))  # aerials never clank (both must be grounded); kept for consistency
 	var space = actor.get_world_3d().direct_space_state

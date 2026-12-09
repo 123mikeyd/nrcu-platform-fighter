@@ -1,8 +1,8 @@
 extends SceneTree
-# v0.6 lethal-contact lifecycle on the live Story router (replaces the v0.5 board
-# version). Real keyboard input and real contact/physics dispatch; health/stock/
-# position fixtures only shorten the fight. Guards the "never tear down actors inside
-# the elimination signal" rule (v0.5 Windows crash).
+
+
+
+
 var arena
 var failures: Array = []
 var checks := 0
@@ -33,10 +33,12 @@ func watch_contact(hero, target, kind: String):
 		arena._on_fighter_eliminated(target)   # re-entrant call must not double-resolve
 	)
 func run_test():
+	# Internal preserved Story regression; retain lethal-contact assertions.
+	ProjectSettings.set_setting("release/v069_scope", false)
 	arena = load("res://scenes/main.tscn").instantiate(); root.add_child(arena); current_scene = arena
 	await frames(2)
 	print("STEP 1")
-	# 1) Ordinary melee kills live Bobo (health fixture 1 HP).
+
 	await start_story()
 	print("STEP 1b started")
 	var hero = arena.player_one; var target = arena.player_two
@@ -55,11 +57,11 @@ func run_test():
 	check(is_instance_valid(hero) and is_instance_valid(target) and arena.story_state == "stage_complete", "actors survive the callback; no auto-advance")
 	check(get_nodes_in_group("projectiles").is_empty(), "result clears projectiles")
 	print("STEP 2")
-	# 2) Next encounter needs explicit Start; physics blast-zone loss keeps the encounter.
+
 	arena.story_action.pressed.emit(); await frames(1)
-	check(arena.story_state == "ready" and arena.story_title.text == "STORY 02 / ICE MAGE", "next briefing requires Start")
+	check(arena.story_state == "ready" and arena.story_title.text == "STORY 02 / DON PIEDRO", "next briefing requires Start")
 	arena.story_action.pressed.emit(); await frames(2); arena.story_vs.skip(); await frames(125)
-	check(arena.player_two.character_id == "ice_mage" and arena.player_one.character_id == "turbofit", "Ice Mage starts with retained hero")
+	check(arena.player_two.character_id == "don_piedro" and arena.player_one.character_id == "turbofit", "Don starts with retained hero")
 	arena.player_one.stocks = 1; arena.player_one.global_position = Vector3(0, -40, 0)
 	await frames(60) # Current KO beat waits 45 physics ticks before stock loss.
 	check(arena.story_state == "lost" and arena.story_encounter == 1, "physics last-stock loss keeps the encounter")
@@ -70,7 +72,7 @@ func run_test():
 	arena.player_two.reset_fighter(Vector3(0, -40, 0), false); arena.player_two.stocks = 1; await frames(60) # Current KO beat waits 45 physics ticks before stock loss.
 	check(arena.story_state == "stage_complete" and arena.story_encounter == 1, "physics enemy last stock resolves once")
 	print("STEP 3")
-	# 3) TurboFit side special: real swept sound-wave projectile kills Bobo.
+
 	await start_story()
 	hero = arena.player_one; target = arena.player_two
 	hero.reset_fighter(Vector3(-3, 0.2, 0), true); hero.controls_enabled = true; hero.facing = 1
@@ -84,7 +86,7 @@ func run_test():
 	await frames(10)
 	check(get_nodes_in_group("projectiles").is_empty(), "lethal projectile cleaned after dispatch")
 	print("STEP 4")
-	# 4) Leaving mid-result (setup) then a fresh freeplay match is clean.
+
 	arena.show_setup()
 	var slots = arena.Config.default_slots(); slots[0].character = "teknium"; slots[1].character = "doge_man"; slots[1].kind = "human"; slots[2].kind = "empty"; slots[3].kind = "empty"
 	check(arena.start_match(slots, false), "freeplay after Story starts"); await frames(5)

@@ -1,5 +1,5 @@
 extends SceneTree
-# Source-runtime acceptance; synthetic UI activation, not physical-phone/gamepad proof.
+
 const U = preload("res://scripts/unlocks.gd")
 const Config = preload("res://scripts/match_config.gd")
 var checks := 0
@@ -52,7 +52,8 @@ func run():
  check(arena.setup.rows.size() == 4, "four player panels")
  await capture("selector")
  var total := 0
- for id in ["teknium", "doge_man", "ggb", "bobo", "witcheer"]:
+ check(arena.setup.tiles.bobo.disabled, "Bobo card is Coming soon, not playable")
+ for id in ["teknium", "doge_man", "ggb", "witcheer"]:
   for costume in Config.costume_ids(id):
    arena.show_setup(); arena.setup.return_to_fighters()
    arena.setup.activate_slot(0)
@@ -68,6 +69,10 @@ func run():
    arena.setup.stage_cards[stage_index].pressed.emit()
    if total == 0: await capture("stages")
    arena.setup.stage_page.get_node("StageGo").pressed.emit()
+   var deadline := Time.get_ticks_msec() + 65000
+   while arena.preparing and Time.get_ticks_msec() < deadline: await process_frame
+   check(not arena.preparing and arena.fighters.size() == 2, "bounded match preparation " + id + costume)
+   if arena.preparing or arena.fighters.size() != 2: quit(1); return
    await frames(4)
    check(not arena.setup.visible and arena.player_one.character_id == id and arena.player_one.costume_id == costume, "actual actor carries selection " + id + costume)
    check(arena.active_level == arena.SetupScript.LEVEL_IDS[stage_index], "actual selected stage " + arena.active_level)
@@ -78,7 +83,7 @@ func run():
    check(matched, "actual native material matches " + id + costume)
    if costume == Config.default_costume(id): await capture("match_" + id)
    total += 1
- check(total == 22, "all 22 approved costume choices spawned")
+ check(total == 18, "all 18 released costume choices in this matrix spawned; Bobo deferred")
  arena.show_setup()
  await frames(3)
  print("V069420_FRONTEND checks=", checks, " failures=", failures)

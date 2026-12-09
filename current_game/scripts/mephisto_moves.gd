@@ -1,5 +1,5 @@
 extends Node
-# A single actor owns both leads: no damage/stocks are copied or reset on switching.
+
 const Kit=preload("res://scripts/mephisto_kit.gd")
 const ArmTiming=preload("res://scripts/mephisto_arm_timing.gd")
 const Playable=preload("res://scripts/mephisto_playable_basics.gd")
@@ -46,9 +46,11 @@ const BASIC={
  "RisingForearm":{"start":205.0,"end":300.0,"hit":244.0,"duration":.86,"bone":"DEF-forearm.R","damage":9.0,"kb":4.2},
  "GroundPalmSlam":{"start":1.0,"end":76.0,"hit":34.0,"active_start":33.0,"active_end":38.0,"duration":1.29,"bone":"DEF-hand.R","damage":10.0,"kb":3.8}}
 func _ready():actor=get_parent()
+func _exit_tree():
+ if is_instance_valid(actor):cancel()
 func view():return actor.get_node_or_null("VisualRoot/MephistoVisual")
 func route(aim:Vector2,air:bool,special:bool)->String:
- # Sleep kit: Down-B is the demon DREAM GRASP (CompanionPalm stays recoverable, unrouted).
+
  if special and aim.y>.1:return "DreamGrasp"
  if demon_form:
   if special:return "PairVanish" if aim.y<-.1 else ("ShadowChain" if absf(aim.x)>.1 else "SmokeCharge")
@@ -205,7 +207,7 @@ func tick_footless(previous:float):
  var hand=view().demon_point("DEF-hand.R")
  var palm=view().demon_palm_points()
  var forearm=view().demon_point("DEF-forearm.R")
- # Bounded visible distal forearm/hand, never a foot or whole-body cone.
+
  for i in 4:query_hand(hand.lerp(forearm,float(i)/6.0),.19,d.damage,Vector3(facing,.25,0),d.kb,true)
  for point in palm:query_hand(point,.09,d.damage,Vector3(facing,.25,0),d.kb,true)
  if move=="GroundPalmSlam" and time>=ArmTiming.time_at(move,d.hit) and actor.is_grounded():

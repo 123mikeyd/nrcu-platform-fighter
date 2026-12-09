@@ -1,5 +1,5 @@
 extends Node3D
-# Collision-free presentation; the original four platform bodies remain authoritative.
+
 var level_id := "toy_room"
 var environment: Environment
 var original_background: int
@@ -53,7 +53,7 @@ func build_room():
     for x in range(-39,40,2):
         box(Vector3(x,5,-8.8),Vector3(0.04,25,0.02),Color(0.54,0.69,0.65))
     box(Vector3(0,-2,-5),Vector3(40,0.3,18),Color(0.43,0.24,0.12))
-    # Broad collector shelf high on the bedroom wall, above combat silhouettes.
+
     box(Vector3(0,6.8,-5.8),Vector3(25,0.35,2.8),Color(0.55,0.29,0.12))
     box(Vector3(0,6.68,-4.36),Vector3(25,0.12,0.12),Color(0.92,0.65,0.31))
     for x in [-11.8,11.8]:
@@ -61,7 +61,7 @@ func build_room():
     var ids = preload("res://scripts/roster.gd").ids()
     for i in ids.size():
         figurine(ids[i], Vector3((float(i)/maxi(ids.size()-1,1)-0.5)*21.6,6.99,-5.6))
-    # Oversized books and bedside storage make the fighters feel toy-sized.
+
     var colors = [Color(0.8,0.27,0.18),Color(0.13,0.39,0.52),Color(0.85,0.62,0.18),Color(0.34,0.48,0.25)]
     for i in 7:
         var x := -12.5+i*0.52
@@ -72,7 +72,7 @@ func build_room():
     for y in [-0.9,0.2,1.3]:
         box(Vector3(11,y,-4.7),Vector3(2.85,0.94,0.08),Color(0.88,0.58,0.31))
         box(Vector3(11,y,-4.6),Vector3(0.45,0.1,0.12),Color(0.98,0.82,0.44))
-    # Window with warm ivory frame and a soft blue evening view.
+
     box(Vector3(-9,4,-8.5),Vector3(5.8,5.2,0.2),Color(0.93,0.84,0.64))
     box(Vector3(-9,4,-8.3),Vector3(5.2,4.6,0.1),Color(0.3,0.57,0.75))
     box(Vector3(-9,4,-8.2),Vector3(0.13,4.6,0.1),Color(0.96,0.87,0.69))
@@ -80,6 +80,14 @@ func build_room():
 
 
 func figurine(id: String, pos: Vector3):
+    if id == "don_piedro":
+        var don = load("res://scripts/don_piedro_visual.gd").new()
+        don.name = "Figure_don_piedro"
+        don.manual_review = true
+        add_child(don)
+        don.position = pos
+        don.scale = Vector3.ONE * 0.65
+        return
     var figure := Node3D.new()
     figure.name = "Figure_"+id
     add_child(figure)
@@ -91,15 +99,15 @@ func figurine(id: String, pos: Vector3):
             player.play(pose_clip)
             player.seek(0,true)
             player.pause()
-    # Normalize imported unit conventions while preserving mesh/material resources.
+
     var bounds := AABB()
     var first := true
     for mesh in model.find_children("*","MeshInstance3D",true,false):
         var b: AABB = figure.global_transform.affine_inverse() * mesh.global_transform * mesh.get_aabb()
         bounds = b if first else bounds.merge(b)
         first = false
-    # Reuse the measured gameplay scale: raw AABB includes unused origin space.
-    # Normalizing that AABB would shrink the actual GGB silhouette a second time.
+
+
     var factor := preload("res://scripts/ggb_visual.gd").PRESENTATION_SCALE
     if id == "ggb":
         model.scale *= factor
@@ -114,11 +122,11 @@ func figurine(id: String, pos: Vector3):
         model.scale *= preload("res://scripts/witcheer_visual.gd").VISUAL_SCALE
         model.position.y = preload("res://scripts/witcheer_visual.gd").FLOOR_OFFSET
     else:
-        # Skinned mesh AABBs are in bind space, not evaluated skeleton space.
-        # Match the established fighter presentation scale instead.
+
+
         model.scale *= 1.15 if id == "ice_mage" else 1.25
         if id == "teknium":
-            # Plinth top is 0.01 above figure origin; same posed Idle correction.
+
             model.position.y = preload("res://scripts/teknium_visual.gd").IDLE_FLOOR_OFFSET + 0.01
     for skeleton in model.find_children("*","Skeleton3D",true,false):
         skeleton.force_update_all_bone_transforms()
@@ -161,7 +169,7 @@ func build_sky():
     video.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     layer.add_child(video)
     video.play()
-    # Faceted suspended foundations and gold ribs; no extra collision surfaces.
+
     for item in preload("res://scripts/stage_layouts.gd").surfaces(level_id):
         var depth := 1.3 if item[1].x > 10 else 0.45
         box(item[0] - Vector3(0,item[1].y * 0.5 + depth * 0.5,0),Vector3(item[1].x * 0.8,depth,item[1].z * 0.76),Color(0.25,0.39,0.5))

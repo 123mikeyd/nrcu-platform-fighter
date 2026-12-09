@@ -1,5 +1,5 @@
 extends Node
-# Humanoid arm rigs only. Native assets are immutable; each library is a rest-baked derivative.
+
 const VIEWS={"teknium":"TekniumVisual","doge_man":"DogeVisual","turbofit":"TurboFitVisual","ice_mage":"IceMageVisual","witcheer":"WitcheerVisual","mephisto":"MephistoVisual"}
 const HURT=preload("res://scripts/body_hurtboxes.gd")
 var duration=.5
@@ -26,7 +26,7 @@ func _ready():
  player=view.animation_player
  for kind in ["neutral","down","up"]:
   var library=load("res://assets/air_basic/"+kind+"/"+actor.character_id+".tres").duplicate(true)
-  # Reuse the currently imported donor clips exactly on their native fighter.
+
   if actor.character_id=="turbofit" and kind in ["neutral","down"]:
    library=AnimationLibrary.new()
    library.add_animation("Neutral" if kind=="neutral" else "Down",player.get_animation("AirSideKick" if kind=="neutral" else "AirDownKick").duplicate(true))
@@ -111,15 +111,23 @@ func air_up_elapsed_time(source: float) -> float:
  return (lo+hi)*.5 if source>0 else 0.0
 
 func air_up_sample_next(t: float,end: float) -> float:
- # Source-domain240Hz also guarantees >=240Hz real-time at rates2..3.
- # Keep the exact callback endpoint; do not discard its fractional interval.
+
+
  var source_end=air_up_source_time(end)
  var next_source=air_up_source_time(t)+1.0/240.0
  return end if next_source>=source_end else air_up_elapsed_time(next_source)
 
 func after_tick(delta:float):
  if not active:return
- if actor.is_grounded() or not actor.controls_enabled or actor.hitstun>0 or actor.freeze_remaining>0 or actor.magic_locked():cancel();return
+ if actor.is_grounded() or not actor.controls_enabled or actor.hitstun>0 or actor.freeze_remaining>0 or actor.magic_locked():
+
+
+  var turbo_landing=actor.character_id=="turbofit" and move=="down" and actor.is_grounded() and actor.controls_enabled and actor.hitstun<=0 and actor.freeze_remaining<=0 and not actor.magic_locked()
+  cancel()
+  if turbo_landing:
+   view.falling=true
+   actor._update_move_visuals(0)
+  return
  var end=minf(elapsed+delta,duration);var t=elapsed
  while t<end-.000001:
   t=air_up_sample_next(t,end) if move=="up" else minf(t+1.0/240.0,end)
@@ -137,8 +145,8 @@ func after_tick(delta:float):
       if foot.y>hips.y:query(foot,.10,t)
    else:
     var elbow=bone_point(elbow_name);var wrist=bone_point(wrist_name)
-    # Conservative core on the native foot; never widened to recover misses.
+
     var radius=minf(.22,elbow.distance_to(wrist)*.5)
     query(elbow.lerp(wrist,.5),radius,t)
  elapsed=end;present(elapsed)
- if elapsed>=duration:cancel();actor._update_move_visuals()
+ if elapsed>=duration:cancel();actor._update_move_visuals(0,true)

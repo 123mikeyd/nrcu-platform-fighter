@@ -1,6 +1,6 @@
 extends SkeletonModifier3D
-# Runs after the AnimationPlayer: holds the crouch pose at the start of a down-basic launched from
-# the crouch and fades it out (influence 1 -> 0), so the attack begins on the crouch pose.
+
+
 var pose: Array[Transform3D] = []
 var total := 0.12
 var remaining := 0.0

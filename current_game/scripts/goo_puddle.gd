@@ -18,7 +18,7 @@ func _ready() -> void:
     var material := StandardMaterial3D.new()
     material.albedo_color = Color(0.24, 0.59, 0.10)
     material.roughness = 0.3
-    # Overlapping flattened lobes, not a luminous attack sphere.
+
     for i in 3:
         var visual := MeshInstance3D.new()
         var mesh := SphereMesh.new()

@@ -3,13 +3,13 @@ const CostumeMaterials = preload("res://scripts/costume_materials.gd")
 var costume_id := "01"
 const COSTUME_ATLASES := {"01":"Burgundy_Charcoal", "02":"Midnight_Violet", "03":"Emerald_Forest", "04":"Tangerine_Eggshell"}
 
-# Presentation only: existing Fighter remains the sole gameplay clock/physics owner.
+
 const MODEL = preload("res://assets/teknium/teknium_animations.glb")
-# Evaluated skinned Idle soles are 0.225–0.228 above the fighter origin.
-# Correct placement, not bones/root motion. Magic and Jump retain source space.
+
+
 const IDLE_FLOOR_OFFSET := -0.224
-# Constant clip baselines from 61 evaluated skin samples each. Keep the Run
-# flight phase and every authored joint/bob; never clamp feet to a live floor.
+
+
 const GROUNDED_OFFSETS := {"Idle": IDLE_FLOOR_OFFSET, "Walk": 0.066,
     "Run": 0.086, "Block": -0.061, "Punch": -0.106, "Kick": -0.038, "Hit": -0.112}
 var placement_from := 0.0
@@ -18,13 +18,16 @@ var placement_elapsed := 0.06
 var model: Node3D
 var animation_player: AnimationPlayer
 var current_clip := ""
-# Identity node for ledge_grab.gd, which reads view.flight_root (Doge's up-flight pivot).
-# Tek has no flight pivot: the model is NOT parented to it, it stays at identity.
+
+
 var flight_root: Node3D
+var fall_time := 0.0
+var fall_active := false
+const FALL_TAKEOFF_SECONDS := 0.18 # Retain initial native Jump before free airborne loop.
 var jump_elapsed := 0.0
 var jump_active := false
 
-# Called only after Fighter accepts a jump, including a second jump in air.
+
 func begin_jump() -> void:
     jump_elapsed = 0.0
     jump_active = true
@@ -71,7 +74,7 @@ func _ready() -> void:
     for mesh in model.find_children("*", "MeshInstance3D", true, false):
         for surface in mesh.mesh.get_surface_count():
             var material: StandardMaterial3D = mesh.get_active_material(surface).duplicate()
-            # Preserve the authored green skin/leafage and connected orange glasses.
+
             material.albedo_texture = atlas
             material.albedo_color = Color.WHITE
             material.metallic = 0.0
@@ -79,11 +82,12 @@ func _ready() -> void:
             material.emission_enabled = false
             mesh.set_surface_override_material(surface, material)
     sync_pose(true, Vector3.ZERO, false, false, "", 1.0, 0.0)
+    animation_player.add_animation_library("ordinary_air",load("res://assets/teknium/fall_a_loop/fall_a_loop.tres"))
     _setup_laser()
     animation_player.add_animation_library("polish", load("res://assets/teknium/polish/crouch_kick_planted.tres"))
 
-# Tek-only derivative of his native Kick: exact approved crouch endpoints,
-# planted support ankle, untouched native contact joint rotations. No physics writes.
+
+
 func present_crouch_kick(time: float, facing: float) -> void:
     position.y = 0.0
     placement_from = 0.0
@@ -96,13 +100,13 @@ func present_crouch_kick(time: float, facing: float) -> void:
     animation_player.seek(clampf(time, 0.0, 0.32), true)
     animation_player.pause()
 
-# ---- Laser Blast: clip library + bone-mounted holo gun (hidden unless the move shows it) ----
+
 const LASER_LIB := preload("res://assets/teknium/laser/laser_blast_20260928.tres")
 const LASER_GUN := preload("res://assets/teknium/laser/laser_gun.tscn")
 var laser_gun: Node3D
 var laser_holo: ShaderMaterial
-# Holo glow: additive teal fresnel edge so the dark gun reads at gameplay camera distance;
-# `fill` adds a full teal wash during materialize/dematerialize.
+
+
 const HOLO_SHADER := """
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_back;
@@ -131,7 +135,7 @@ func laser_gun_state(amount: float, holo: float, flicker_off: bool) -> void:
     if laser_gun == null: return
     laser_gun.visible = amount > 0.01 and not flicker_off
     laser_gun.scale = Vector3.ONE * maxf(amount, 0.001)
-    # Baseline teal wash: the gun is only ~22x7 px at gameplay zoom, so a rim alone is invisible.
+
     laser_holo.set_shader_parameter("fill", maxf(clampf(holo, 0.0, 1.0), 0.45))
     laser_holo.set_shader_parameter("rim", 1.2)
 func laser_muzzle() -> Vector3:
@@ -139,7 +143,7 @@ func laser_muzzle() -> Vector3:
     var skeleton: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0]
     skeleton.force_update_all_bone_transforms()
     var bone_xf: Transform3D = skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone("RightHand"))
-    # Muzzle at full gun size (scale only animates the holo pop), independent of the attachment's update timing.
+
     return bone_xf * laser_gun.get_node("Muzzle").position
 
 func choose_clip(grounded: bool, motion: Vector3, interrupted: bool, shielding: bool, active_move: String) -> String:
@@ -150,8 +154,7 @@ func choose_clip(grounded: bool, motion: Vector3, interrupted: bool, shielding: 
         "CHARGE RELEASE": return "MageSpell"
         "RISING STRIKE": return "RaiseWall"
         "LOW SWEEP", "DOWN STRIKE": return "Kick"
-        # Native uppercut owns its pose; its residual clock is not a jab.
-        "SIDE STRIKE", "AIR STRIKE", "UP AIR": return "Punch"
+        "SIDE STRIKE", "AIR STRIKE", "UPPERCUT", "UP AIR": return "Punch"
     if not grounded: return "Jump"
     if grounded and absf(motion.x) > 0.2:
         return "Run" if absf(motion.x) >= 4.0 else "Walk"
@@ -166,14 +169,28 @@ func sync_pose(grounded: bool, motion: Vector3, interrupted: bool, shielding: bo
     elif jump_active:
         jump_elapsed = minf(jump_elapsed + maxf(delta, 0.0), animation_player.get_animation("Jump").length)
     var clip := choose_clip(grounded, motion, interrupted, shielding, active_move)
+    fall_active = false
+    var actor = get_parent().get_parent()
+    var free_air: bool = clip == "Jump" and (not jump_active or jump_elapsed >= FALL_TAKEOFF_SECONDS)
+    if actor is CharacterBody3D:
+        free_air = free_air and actor.controls_enabled and actor.stocks > 0 and actor.attack_cooldown <= 0 and not actor.charging and actor.hitstun <= 0 and actor.recovery_active <= 0 and not actor.recovery_spent and not actor.drop_committed and not actor.magic_locked() and not actor.is_ledge_intangible()
+        if actor.tumble and actor.tumble.active: free_air = false
+        if actor.revival and actor.revival.phase != "idle": free_air = false
+        if actor.reaction_recovery and (not actor.reaction_recovery.knockdown_phase.is_empty() or not actor.reaction_recovery.lab_move.is_empty()): free_air = false
+    if free_air:
+        clip = "ordinary_air/FallALoop"
+        fall_active = true
+        fall_time = fposmod(fall_time + maxf(delta,0.0),32.0/30.0)
+    else:
+        fall_time = 0.0
     var offset: float = GROUNDED_OFFSETS.get(clip, 0.0) if grounded else 0.0
     if offset != placement_target:
         placement_from = position.y
         placement_target = offset
         placement_elapsed = 0.0
     placement_elapsed = minf(placement_elapsed + maxf(delta, 0.0), 0.06)
-    # Match the existing 0.06s animation crossfade. Jump uses a hard source cut;
-    # zero-delta frozen poses are exact, including setup and numerical reviews.
+
+
     if delta <= 0.0 or clip == "Jump":
         placement_from = offset
         placement_elapsed = 0.06
@@ -182,8 +199,8 @@ func sync_pose(grounded: bool, motion: Vector3, interrupted: bool, shielding: bo
         position.y = lerpf(placement_from, offset, placement_elapsed / 0.06)
     var animation := animation_player.get_animation(clip)
     if clip == "Jump":
-        # No animation root travel; physics owns height. Walking off a ledge
-        # holds the final approved pose rather than inventing a fall clip.
+
+
         if current_clip != clip: animation_player.play(clip, 0.0)
         current_clip = clip
         animation_player.speed_scale = 1.0

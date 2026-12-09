@@ -1,6 +1,6 @@
 extends Control
-## Owned movie overlay. Cancel is silent; skip/natural completion emits once.
-## No save mutations. The caller commits progression before presentation.
+
+
 signal finished
 const CLIPS := {
 	"witcheer_unlock": "res://assets/story_video/witcheer_unlock.ogv",

@@ -1,6 +1,6 @@
 extends RefCounted
-# Editable provisional native-rig choreography. Seconds, not frame-rate ticks.
-# These are animation-only pose derivatives: no rest, vertex or weight edits.
+
+
 const MOVES = {
  "PactJab": {"label":"PACT PALM", "startup":.27,"active":.15,"recovery":.33,"damage":6.0,"kb":2.8,"hand":"LeftHand","launch":Vector3(1,.15,0)},
  "RubberGuillotine": {"label":"EMBER CROSS", "startup":.43,"active":.17,"recovery":.4416667,"damage":11.0,"kb":4.4,"hand":"RightHand"},
@@ -32,7 +32,7 @@ static func route(aim:Vector2,air:bool,special:bool)->String:
  if aim.y > .1:return "AnkleRake"
  return "RubberGuillotine" if absf(aim.x)>.1 else "PactJab"
 
-# CCD rotates native joints, preserving all compensated translations/scales.
+
 static func reach(sk:Skeleton3D, hand:String, goal:Vector3):
  var wrist=sk.find_bone(hand)
  var elbow=sk.get_bone_parent(wrist)

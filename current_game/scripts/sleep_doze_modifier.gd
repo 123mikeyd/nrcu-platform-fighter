@@ -1,11 +1,11 @@
 extends SkeletonModifier3D
-# Cosmetic shared "dozing" pose for sleeping fighters (Mephisto sleep kit).
-# Runs after the fighter's own animation/pose code as a SkeletonModifier3D and
-# only adds a forward head/neck/chest droop with a slow breathing sway and nod,
-# and lets both arms hang limp (upper arm + forearm swing toward straight down
-# with a small pendulum sway).
-# Owns no timer, damage, input, collision or gameplay state: it reads the
-# fighter's sleep_remaining and blends itself in/out.
+
+
+
+
+
+
+
 var actor: Node3D
 var weight := 0.0
 var clock := 0.0
@@ -17,6 +17,7 @@ const CHEST_NAMES := ["Spine", "mixamorig_Spine2", "DEF-spine.003"]
 const CHEST_DEG := 7.0
 const NECK_DEG := 12.0
 const HEAD_DEG := 20.0
+
 const ARM_SETS := [
 	["LeftArm", "LeftForeArm", "LeftHand"], ["RightArm", "RightForeArm", "RightHand"],
 	["mixamorig_LeftArm", "mixamorig_LeftForeArm", "mixamorig_LeftHand"], ["mixamorig_RightArm", "mixamorig_RightForeArm", "mixamorig_RightHand"],
@@ -56,8 +57,8 @@ func _process_modification() -> void:
 	clock += dt
 	var w := smoothstep(0.0, 1.0, weight)
 	var facing: float = actor.facing if absf(actor.facing) > 0.1 else 1.0
-	# World-space pitch about +Z; conjugated into skeleton space so mirrored or
-	# differently-oriented rigs all droop toward the fighter's facing side.
+
+
 	var B := sk.global_transform.basis
 	var Binv := B.inverse()
 	var breathe := sin(clock * 2.1)
@@ -71,7 +72,7 @@ func _process_modification() -> void:
 		var rot_s := Binv * Basis(Vector3(0, 0, 1), angle) * B
 		var gp := sk.get_bone_global_pose(i)
 		sk.set_bone_global_pose(i, Transform3D((rot_s * gp.basis), gp.origin))
-	# Limp arms, applied after the chest droop so they hang from the slumped torso.
+
 	var X := sk.global_transform
 	var chest_w: Vector3 = X * sk.get_bone_global_pose(chest_index).origin if chest_index >= 0 else actor.global_position + Vector3.UP
 	for arm_i in arms.size():
@@ -90,7 +91,7 @@ func _process_modification() -> void:
 		hs += (X * sk.get_bone_global_pose(ids[2]).origin).y - (X * sk.get_bone_global_pose(ids[0]).origin).y
 	last_hang = hs / arms.size() if arms.size() > 0 else NAN
 func _aim_bone(sk: Skeleton3D, bone: int, child: int, world_dir: Vector3, amount: float) -> void:
-	# Rotate bone (about its own origin) so bone->child points toward world_dir.
+
 	var X := sk.global_transform
 	var a: Vector3 = X * sk.get_bone_global_pose(bone).origin
 	var b: Vector3 = X * sk.get_bone_global_pose(child).origin
