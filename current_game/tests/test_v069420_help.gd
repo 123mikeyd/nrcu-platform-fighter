@@ -18,7 +18,7 @@ func run():
   check(scroll.position.y + scroll.size.y < page.get_node("HelpBack").position.y, "move column never covers Back")
   check(scroll.get_child(0).text == load("res://scripts/demo_style.gd").MOVES, "entire move guide remains present")
   check(scroll.get_child(0).text.contains("Ground: hold Down+Special") and scroll.get_child(0).text.contains("Release either to end"), "Turbo hold and release instructions")
-  check(scroll.get_child(0).text.contains("Air Down+basic: Claw Hammer Drop"), "Bobo airborne down-basic instructions")
+  check(scroll.get_child(0).text.contains("BOBO · Coming soon; not playable in v0.6.9") and not scroll.get_child(0).text.contains("Air Down+basic: Claw Hammer Drop"), "Bobo deferred instead of advertised as playable")
   scroll.scroll_vertical = 10000
   for i in 3: await process_frame
   check(scroll.scroll_vertical > 0, "bottom moves are reachable by scrolling")
