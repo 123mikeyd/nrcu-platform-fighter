@@ -31,6 +31,7 @@ func _process(delta):
             environment.fog_depth_begin = camera.global_position.z + 7.0
             environment.fog_depth_end = camera.global_position.z + 62.0
 func sync_atmosphere():
+    if preload("res://scripts/browser_scope.gd").active(): return
     if not environment: return
     if visible:
         environment.fog_enabled = true
@@ -48,6 +49,7 @@ func sync_atmosphere():
         for lamp in shared_light_masks: lamp.light_cull_mask = shared_light_masks[lamp]
         get_viewport().msaa_3d = saved_msaa
 func pbr(id: String, tint: Color, scale_uv: float) -> StandardMaterial3D:
+    if preload("res://scripts/browser_scope.gd").active(): return plain(tint)
     var m := StandardMaterial3D.new()
     var prefix := "res://assets/fortress_pbr/%s/%s_1K-JPG_" % [id,id]
     m.albedo_texture = load(prefix+"Color.jpg")
@@ -120,6 +122,15 @@ func _ready():
     ribs=pbr("CorrugatedSteel009",Color("698088"),0.22)
     tread=pbr("DiamondPlate009",Color("52616a"),0.4)
     dark=plain(Color("101b23"));cold=plain(Color("50747f"),true);amber=plain(Color("dba36c"),true)
+
+    if preload("res://scripts/browser_scope.gd").active():
+        cyl(Vector3(3,8,-23),10.5,160,steel)
+        for y in [-9.0,9.5,23.0]: cyl(Vector3(3,y,-23),10.9,0.8,ribs)
+        var hatch := cyl(Vector3(3,5.7,-12.32),3.25,0.48,dark)
+        hatch.rotation.x=PI/2
+        box(Vector3(-16,7,-20),Vector3(10,27,9),ribs)
+        set_process(false)
+        return
 
     cyl(Vector3(3,8,-23),10.5,160,steel)
     for y in [-9.0,9.5,23.0]:

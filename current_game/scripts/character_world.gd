@@ -28,6 +28,10 @@ func _ready():
             box(arena,Vector3(x,2 if x>0 else 1,-1.6),Vector3(0.5,0.25,0.4),Color("c799ae"))
         for i in 5:
             var c=box(arena,Vector3(-15+i*7,6+i%2,-8),Vector3(3.5,0.55,0.5),Color("9db2bc")); clouds.append(c)
+    if preload("res://scripts/browser_scope.gd").active():
+        for cloud in clouds: cloud.queue_free()
+        clouds.clear()
+        return
     var art=preload("res://scripts/world_art.gd").new();art.name="WorldArt";art.mode=world_id;add_child(art)
     for body in get_children():
         if body is StaticBody3D and not (id==1 and body==moving):

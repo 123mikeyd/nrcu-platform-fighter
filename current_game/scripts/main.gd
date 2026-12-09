@@ -110,12 +110,13 @@ func _ready() -> void:
     setup.heavy_bag_requested.connect(open_heavy_bag)
     setup.back_requested.connect(back_to_menu)
     _build_story_panel(menu_layer)
-    story_vs = preload("res://scripts/story_vs_splash.gd").new()
-    menu_layer.add_child(story_vs)
-    story_vs.finished.connect(_on_story_vs_finished)
-    story_ending = preload("res://scripts/story_ending.gd").new()
-    menu_layer.add_child(story_ending)
-    story_ending.finished.connect(_on_story_ending_finished)
+    if not preload("res://scripts/browser_scope.gd").active():
+        story_vs = load("res://scripts/story_vs_splash.gd").new()
+        menu_layer.add_child(story_vs)
+        story_vs.finished.connect(_on_story_vs_finished)
+        story_ending = load("res://scripts/story_ending.gd").new()
+        menu_layer.add_child(story_ending)
+        story_ending.finished.connect(_on_story_ending_finished)
     pause_menu = preload("res://scripts/pause_menu.gd").new()
     menu_layer.add_child(pause_menu)
     pause_menu.resume_requested.connect(resume_match)
@@ -125,17 +126,19 @@ func _ready() -> void:
     var challenger_layer := CanvasLayer.new()
     challenger_layer.layer = 20
     add_child(challenger_layer)
-    challenger_screen = preload("res://scripts/challenger_screen.gd").new()
-    challenger_layer.add_child(challenger_screen)
-    challenger_screen.fight_requested.connect(start_challenger)
-    challenger_screen.later_requested.connect(show_setup)
-    challenger_screen.continue_requested.connect(show_setup)
+    if not preload("res://scripts/browser_scope.gd").active():
+        challenger_screen = load("res://scripts/challenger_screen.gd").new()
+        challenger_layer.add_child(challenger_screen)
+        challenger_screen.fight_requested.connect(start_challenger)
+        challenger_screen.later_requested.connect(show_setup)
+        challenger_screen.continue_requested.connect(show_setup)
     var video_layer := CanvasLayer.new()
     video_layer.layer = 30
     add_child(video_layer)
-    story_video = preload("res://scripts/story_video.gd").new()
-    video_layer.add_child(story_video)
-    story_video.finished.connect(_on_story_video_finished)
+    if not preload("res://scripts/browser_scope.gd").active():
+        story_video = load("res://scripts/story_video.gd").new()
+        video_layer.add_child(story_video)
+        story_video.finished.connect(_on_story_video_finished)
     dev_overlay.name = "DevOverlay"
     dev_overlay.main = self
     add_child(dev_overlay)
@@ -175,7 +178,7 @@ func _process(_delta: float) -> void:
         hud_labels[i].text = "P%d  %s%s\n%d%%   STOCKS %d" % [fighter.player_index, fighter.fighter_name, side, roundi(fighter.damage_percent), fighter.stocks]
         if heavy_bag_mode:   # mini-game: no damage %, and no label for the bag
             hud_labels[i].text = "" if fighter.has_method("is_heavy_bag") else "P%d  %s\nSTOCKS %d" % [fighter.player_index, fighter.fighter_name, fighter.stocks]
-        if fighter.get_script() == preload("res://scripts/bobo_fighter.gd"):
+        if fighter.get_script().resource_path == "res://scripts/bobo_fighter.gd":
             hud_labels[i].text = "BOBO\n%d / 400 HP" % ceili(fighter.health)
             bobo_health_bar.value = fighter.health
 
@@ -634,6 +637,7 @@ func start_story() -> void:
             _play_story_vs()
 
 func _play_story_vs() -> void:
+    if preload("res://scripts/browser_scope.gd").active(): return
     ready_remaining += story_vs.SECONDS
     ready_label.hide()
     var opponent := story_opponent()
@@ -670,6 +674,7 @@ func _queue_challenger_check(hero: String, expected_state: String) -> void:
         challenger_screen.show_approach(id))
 
 func start_challenger(id: String) -> void:
+    if preload("res://scripts/release_scope.gd").active(): return
     var slots := Config.default_slots()
     slots[0].character = challenger_hero
     slots[0].kind = "human"

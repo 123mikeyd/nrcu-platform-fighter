@@ -1,7 +1,7 @@
 extends RefCounted
 
 const PATHS = [
- "res://assets/bobo/bobo.glb",
+
  "res://assets/doge_man/doge_attacks.glb",
  "res://assets/ggb/ggb.glb",
  "res://assets/ice_mage/ice_mage_combat.glb",

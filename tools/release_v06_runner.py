@@ -67,7 +67,8 @@ CONTRACTS = [('test_story_video_contract', 'PASS: story video contract'),
              ('test_witcheer_poke_lifecycle', 'WITCHEER_POKE_LIFECYCLE_COMPLETE'),
              ('doge_flame_isolated', 'DOGE_FLAME_ISOLATED_COMPLETE'),
              ('doge_flame_contacts', 'DOGE_FLAME_CONTACT_COMPLETE'),
-             ('test_v069_availability', 'V069_AVAILABILITY_COMPLETE')]
+             ('test_v069_availability', 'V069_AVAILABILITY_COMPLETE'),
+             ('test_small_browser_stages', 'SMALL_BROWSER_STAGE_COMPLETE')]
 
 # Native rendering remains a separate required local gate, not headless evidence.
 NATIVE_CONTRACTS = [item for item in CONTRACTS if item[0] in

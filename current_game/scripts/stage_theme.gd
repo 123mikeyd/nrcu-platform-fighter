@@ -12,8 +12,7 @@ const MODELS = {
     "turbofit": preload("res://assets/turbofit/turbofit_animations.glb"),
     "ice_mage": preload("res://assets/ice_mage/ice_mage_combat.glb"),
     "witcheer": preload("res://assets/witcheer/witcheer_run.glb"),
-    "mephisto": preload("res://assets/mephisto/mephisto_girl.glb"),
-    "bobo": preload("res://assets/bobo/bobo.glb")}
+    "mephisto": preload("res://assets/mephisto/mephisto_girl.glb")}
 func _ready():
     name = "StageTheme"
     environment = get_parent().find_children("*", "WorldEnvironment", false, false)[0].environment
@@ -27,9 +26,10 @@ func _ready():
         box(item[0] + Vector3(0,0,item[1].z*0.5+0.01),Vector3(item[1].x,0.09,0.03),Color(0.94,0.72,0.38))
     if level_id == "toy_room": build_room()
     else: build_sky()
-    var details = preload("res://scripts/stage_details.gd").new()
-    details.level_id = level_id
-    add_child(details)
+    if not preload("res://scripts/browser_scope.gd").active():
+        var details = preload("res://scripts/stage_details.gd").new()
+        details.level_id = level_id
+        add_child(details)
     var hud_layer := CanvasLayer.new()
     hud_layer.layer = 0
     add_child(hud_layer)
@@ -50,6 +50,9 @@ func _exit_tree():
 
 func build_room():
     box(Vector3(0,5,-9),Vector3(80,25,0.3),Color(0.41,0.59,0.58))
+    if preload("res://scripts/browser_scope.gd").active():
+        box(Vector3(0,-2,-5),Vector3(40,0.3,18),Color(0.43,0.24,0.12))
+        return
     for x in range(-39,40,2):
         box(Vector3(x,5,-8.8),Vector3(0.04,25,0.02),Color(0.54,0.69,0.65))
     box(Vector3(0,-2,-5),Vector3(40,0.3,18),Color(0.43,0.24,0.12))
@@ -91,7 +94,7 @@ func figurine(id: String, pos: Vector3):
     var figure := Node3D.new()
     figure.name = "Figure_"+id
     add_child(figure)
-    var model: Node3D = MODELS[id].instantiate()
+    var model: Node3D = load("res://assets/bobo/bobo.glb").instantiate() if id == "bobo" else MODELS[id].instantiate()
     figure.add_child(model)
     for player in model.find_children("*","AnimationPlayer",true,false):
         var pose_clip := "Run" if id == "witcheer" else "Idle"
@@ -113,7 +116,7 @@ func figurine(id: String, pos: Vector3):
         model.scale *= factor
         model.position -= Vector3(bounds.get_center().x,bounds.position.y,bounds.get_center().z)*factor
     elif id == "bobo":
-        model.scale *= preload("res://scripts/bobo_visual.gd").VISUAL_SCALE
+        model.scale *= load("res://scripts/bobo_visual.gd").VISUAL_SCALE
         model.position.y = -0.108
     elif id == "mephisto":
         model.scale *= preload("res://scripts/mephisto_visual.gd").VISUAL_SCALE
@@ -155,6 +158,8 @@ func label(text: String, pos: Vector3, pixels: float, color: Color):
     add_child(node)
 
 func build_sky():
+    if preload("res://scripts/browser_scope.gd").active():
+        return
     environment.background_mode = Environment.BG_CANVAS
     environment.background_canvas_max_layer = -1
     var layer := CanvasLayer.new()
