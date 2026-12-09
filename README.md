@@ -6,7 +6,7 @@
 
 Big personalities. Weird powers. Unlockable challengers. Ledges, lasers, guitar riffs, gummy bees, shadow guardians, and a Heavy Bag that is absolutely judging you.
 
-<a href="https://123mikeyd.github.io/nrcu-platform-fighter/">
+<a href="https://legends.123mikeyd.com/?edition=full-web-v002-friends-20261126">
   <img src="images/play_browser_button.svg" alt="Play now in your browser" width="900">
 </a>
 
@@ -16,7 +16,7 @@ Big personalities. Weird powers. Unlockable challengers. Ledges, lasers, guitar 
 
 [📜 Patch v0.6.2 browser notes](PATCH_NOTES_v0.6.2.md) · [🃏 Full roster](ROSTER.md) · [📖 Meet the cast in the NRCU Vault](https://123mikeyd.github.io/Nous_Research_Cinematic_Universe/library/)
 
-<sub>🚧 Public alpha / friend demo. It is unfinished, it is chaotic, and that is half the fun. Browser first load is big; grab a snack.</sub>
+<sub>🚧 Public alpha / friend demo. It is unfinished, it is chaotic, and that is half the fun. Full browser friend-test: about 3.73 GB after Play. Desktop WebGL 2 recommended; phone compatibility and performance are not certified.</sub>
 
 </div>
 
@@ -63,11 +63,19 @@ Pick a starter, fight friends or CPUs, unlock challengers, run Story mode, chase
 
 ---
 
-## ✨ v0.6.2 browser alpha — Legends, barks and Story movies
+## 🕹️ Current browser friend-test — November 26, 2026
+
+The main Play button opens the separately hosted **full browser friend-test** (`full-web-v002-friends-20261126`). It remains an **unfinished alpha**, not a finished beta. About **3.73 GB** of engine and game data downloads after you choose Play. Desktop WebGL 2 is recommended; try 1v1 first. First-use shader preparation can pause, and phone compatibility and performance are not certified. Local play only; no online multiplayer.
+
+The Windows button still downloads **v0.6.1**. The [older GitHub Pages browser build](https://123mikeyd.github.io/nrcu-platform-fighter/) remains available as **Rain Street (November 9)**. The roster guide and version notes below describe the older repository snapshot; they are not a complete changelog for the separately hosted friend-test.
+
+Further fighter changes are in development and are **not included in this published build**. When reporting a bug, please include the edition, browser/device, mode, fighter and what happened.
+
+## Previously in v0.6.2 — Legends, barks and Story movies
 
 Updated Doge attacks and punch effects, Story movies and credits, TurboFit clap costume colors, and a lossless texture-payload reduction. The complete browser download is still about 911 MB before transport compression. **[Read the browser patch notes →](PATCH_NOTES_v0.6.2.md)**
 
-This release updates the browser game; the Windows button above still downloads v0.6.1. Real-phone performance and long-session stability need tester feedback. No FPS improvement is claimed from the smaller download.
+That release updated the browser game; the Windows button above still downloads v0.6.1. Real-phone performance and long-session stability need tester feedback. No FPS improvement is claimed from the smaller download.
 
 ## Previously in v0.6.1 — Pick your color. Bring the chaos.
 
@@ -97,7 +105,7 @@ Useful reports:
 
 ## 🛠️ Code / build notes
 
-This repo is the public tester build and source snapshot. Build and verification details live in:
+This repo contains an older public tester/source snapshot; it is not the source snapshot of the separately hosted November 26 friend-test. Build and verification details for the repository snapshot live in:
 
 - [TESTING.md](TESTING.md)
 - [WEB_BUILD.md](WEB_BUILD.md)
