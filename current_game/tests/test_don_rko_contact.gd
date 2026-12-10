@@ -21,10 +21,11 @@ func setup_match(recipient:String):
  while a.ready_remaining>0 or a.go_remaining>0:await frames(1)
  await frames(15)
 func run():
- for id in ["teknium","witcheer"]:
+ for id in ['teknium', 'witcheer', 'don_piedro']:
   await setup_match(id)
   var d=a.fighters[0];var v=a.fighters[1];var k=d.don_selected_kit
-  for mode in ["rear_near","far","behind_attacker","wall","above","immune","interrupt"]:
+  var modes:Array=['interrupt'] if id=='don_piedro' else ['rear_near','far','behind_attacker','wall','above','immune','interrupt']
+  for mode in modes:
    k.cancel();v.set_physics_process(true);v.reset_fighter(Vector3(8,0,0),true);d.reset_fighter(Vector3(-3,0,0),true);await frames(5);v.reset_fighter(Vector3(2,0,0),true);await frames(20)
    if mode!="far":key(KEY_D,true);await frames(100);key(KEY_D,false);await frames(5)
    d.facing=1;v.facing=1;await frames(2)
