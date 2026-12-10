@@ -76,10 +76,15 @@ func catch_contact(view,d:Dictionary):
  var q:=PhysicsShapeQueryParameters3D.new();var shape:=SphereShape3D.new();shape.radius=.035;q.shape=shape;q.collision_mask=7;q.margin=0;HURT.prepare(actor,q)
  for i in range(0,d.ids.size(),3):
   var point:Vector3=view.to_global(position_at(d,int(d.ids[i]),elapsed));q.transform=Transform3D(Basis.IDENTITY,point)
-  for hit in actor.get_world_3d().direct_space_state.intersect_shape(q,64):
+  var hits:Array=actor.get_world_3d().direct_space_state.intersect_shape(q,64)
+  for body in actor.get_tree().get_nodes_in_group("fighters"):
+   if body!=actor and preload("res://scripts/don_rko_plane_contact.gd").eligible(actor,body,direction):hits.append({"collider":body,"rko_plane":true})
+  for hit in hits:
    var victim=HURT.resolve(hit.collider)
    if not actor.can_hit(victim) or victim.character_id not in ["doge_man","teknium","don_piedro","turbofit","bobo","witcheer","mephisto","ggb"] or is_instance_valid(victim.caught_by) or victim.grab_immunity>0:continue
-   if not native_surface_near(victim,point,.035):continue
+   if hit.get("rko_plane",false):
+    if not preload("res://scripts/don_rko_plane_contact.gd").surface_near(actor,victim,point,.035,direction):continue
+   elif not native_surface_near(victim,point,.035):continue
 
    victim.cancel_magic();victim.cancel_for_grab()
    if victim.character_id=="don_piedro":victim.don_selected_kit.cancel()

@@ -3,6 +3,7 @@
 ## What's new
 - Doge's selected Flame Uppercut is isolated from the deferred spinning tackle. The previous non-spinning side special and original taunt remain.
 - Don's immediate pre-spin paired RKO returns, with the existing short takeoff and impact voice excerpts. Full-length commentary is not included.
+- A bounded RKO contact repair recognizes the actual rear-facing Teknium/Witcheer body silhouette in the gameplay plane. Shared hurtboxes, animation, timing and damage are unchanged; weapons, behind-the-attacker targets and blocked/noncontact positions do not qualify.
 - Seven fighters available from the start: Teknium, Doge Man, GGB, TurboFit, Don Piedro, Witcheer and Mephisto. Existing progress files are not rewritten to unlock them.
 - Story is disabled and labelled Coming later (WIP). Bobo retains a Coming soon card but cannot be selected, including as CPU or through Dev Mode.
 - Updated text-only controls and move guide.

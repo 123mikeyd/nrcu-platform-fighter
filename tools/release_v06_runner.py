@@ -73,6 +73,8 @@ CONTRACTS = [('test_story_video_contract', 'PASS: story video contract'),
 # Native rendering remains a separate required local gate, not headless evidence.
 NATIVE_CONTRACTS = [item for item in CONTRACTS if item[0] in
                     ('test_v069420_frontend', 'test_v069420_help', 'test_v069420_early_exit')]
+# The skinned-body contact oracle requires a renderer, not headless mesh baking.
+NATIVE_CONTRACTS.append(('test_don_rko_contact', 'DON_RKO_CONTACT_COMPLETE'))
 
 
 def run_suite(engine, project, output, timeout=180, fresh_import=False, native=False):

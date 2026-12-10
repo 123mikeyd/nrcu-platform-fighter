@@ -4,3 +4,7 @@
 *.glb filter=lfs diff=lfs merge=lfs -text
 *.import text eol=lf
 *.godot text eol=lf
+.gitattributes text eol=lf
+README.md text eol=lf
+tools/*.py text eol=lf
+current_game/tests/test_don_rko_matrix.gd text eol=lf
