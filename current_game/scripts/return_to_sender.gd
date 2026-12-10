@@ -1,6 +1,6 @@
 extends Node3D
-# Shared Return to Sender. Analytic owner support, deliberately NO collision body.
-# Timings use physics delta and naturally freeze when the SceneTree is paused.
+
+
 @export var arrival_seconds := 0.30
 @export var orientation_seconds := 0.45
 @export var platform_seconds := 2.40
@@ -53,8 +53,8 @@ func safe_anchor() -> Vector3:
             top = maxf(top,hit.position.y)
         if valid and top <= 3.9:
             return Vector3(x,maxf(2.5,top+1.6),0)
-    # Only used in isolated no-stage fixtures / unsupported custom geometry.
-    # Production stages have four tested separate eligible slots.
+
+
     return Vector3(preferred,3,0)
 func protected() -> bool:
     return phase != "idle" or protection > 0

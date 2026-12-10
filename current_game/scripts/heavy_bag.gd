@@ -1,11 +1,11 @@
 extends "res://scripts/fighter.gd"
-# Heavy Bag mini-game target: a stationary, hanging layered bag that scores hits.
-# It uses the ordinary fighter hurt path (so every move in the game can hit it) but
-# never takes damage, knockback or stocks, and never attacks.
+
+
+
 signal bag_hit(points: int, layer: int, impact: float)
 signal shell_broken(index: int)        # 0..3 = shells, 4 = core shattered
 
-# Breakable layers: every hit wears down the current outer layer by its impact.
+
 const SHELL_HP := [70.0, 90.0, 110.0, 130.0, 160.0]
 const SHELL_RADIUS := [0.42, 0.37, 0.32, 0.27, 0.22]
 const SHELL_COLORS := [Color("8f1d1d"), Color("b08a55"), Color("3a3f47"), Color("8c96a3"), Color(0.3, 1.0, 1.0)]
@@ -24,8 +24,8 @@ var scoring := false   # set by the round; hits outside live play don't count
 const LAYERS := 5                      # 0 outer shell .. 3 inner shells, 4 = core
 const LAYER_COLORS := [Color(1.0, 0.95, 0.85), Color(1.0, 0.85, 0.3), Color(1.0, 0.55, 0.15), Color(1.0, 0.2, 0.15), Color(0.3, 1.0, 1.0)]
 const LAYER_POINTS := [10, 25, 50, 100, 250]
-# Impact thresholds (damage x launch power) per layer, from tools/calibrate_heavy_bag.gd:
-# jabs ~5-18 (outer), most basics ~23-35, strong basics/specials ~45-53, Tek's laser 110 (core).
+
+
 var layer_thresholds := [0.0, 20.0, 33.0, 50.0, 90.0]
 var bag: Node3D
 var shells: Array[MeshInstance3D] = []
@@ -57,7 +57,7 @@ func _build_visuals() -> void:
 	body_mesh.height = 1.5; body_mesh.radial_segments = 16; body_mesh.rings = 1
 	body_mat = leather
 	body.mesh = body_mesh; body.material_override = body_mat; body.position.y = -1.6; bag.add_child(body)
-	# Shard pool for layer breaks (8 small chunks, reused).
+
 	var shard_mesh := BoxMesh.new(); shard_mesh.size = Vector3(0.22, 0.3, 0.08)
 	for i in 10:
 		var shard := MeshInstance3D.new(); shard.mesh = shard_mesh
@@ -72,7 +72,7 @@ func _build_visuals() -> void:
 	var chain := MeshInstance3D.new(); var line := CylinderMesh.new()
 	line.top_radius = 0.02; line.bottom_radius = 0.02; line.height = 4.0; line.radial_segments = 6; line.rings = 1
 	chain.mesh = line; chain.material_override = dark; chain.position.y = 1.15; bag.add_child(chain)
-	# Layer rings: flash on the bag front to show how deep a hit went (outer -> core).
+
 	for i in LAYERS:
 		var ring := MeshInstance3D.new(); var torus := TorusMesh.new()
 		var r := 0.43 - i * 0.075
@@ -85,7 +85,7 @@ func _build_visuals() -> void:
 		ring.position = Vector3(0, -1.6, 0.45)
 		ring.visible = false
 		bag.add_child(ring); shells.append(ring)
-	# Score meter: a glowing strip up the bag front that fills as the score grows.
+
 	meter = MeshInstance3D.new(); var strip := BoxMesh.new(); strip.size = Vector3(0.08, 1.0, 0.02)
 	meter.mesh = strip
 	var mm := StandardMaterial3D.new(); mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mm.albedo_color = Color(0.35, 1.0, 0.9)
@@ -120,7 +120,7 @@ func receive_hit(amount: float, direction: Vector3, base_knockback: float) -> vo
 	if not controls_enabled or not scoring or amount <= 0: return
 	var impact := impact_of(amount, base_knockback)
 	var layer := layer_for(impact)
-	# Swing away from the hit; stronger hits swing further.
+
 	swing_speed += signf(direction.x if absf(direction.x) > 0.01 else 1.0) * (0.8 + layer * 0.55)
 	flash_layer = layer; flash_time = 0.22 + layer * 0.05
 	if layer == LAYERS - 1 and is_instance_valid(source) and source.has_method("begin_counter_hitstop"):
@@ -146,7 +146,7 @@ func _break_shell(side: float) -> void:
 	shell_broken.emit(broken)
 
 func _apply_shell() -> void:
-	# Current layer's size and colour; it darkens as it takes damage (cracking).
+
 	var r: float = SHELL_RADIUS[shell_index]
 	body_mesh.top_radius = r; body_mesh.bottom_radius = r
 	var wear := 1.0 - clampf(shell_hp / SHELL_HP[shell_index], 0.0, 1.0)
@@ -190,7 +190,7 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	if not bag: return
-	# Damped pendulum (visual only; the hurtbox never moves).
+
 	swing_speed += -swing * 18.0 * delta - swing_speed * 3.2 * delta
 	swing = clampf(swing + swing_speed * delta, -0.55, 0.55)
 	bag.rotation.z = -swing

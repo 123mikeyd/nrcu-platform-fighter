@@ -1,7 +1,7 @@
 extends RefCounted
 
-const CHARACTERS := ["teknium", "doge_man", "ggb", "turbofit", "ice_mage", "witcheer", "mephisto", "bobo"]
-const NAMES := ["Teknium", "Doge Man", "GGB", "TurboFit", "Ice Mage", "Witcheer", "Mephisto", "Bobo (Prototype)"]
+const CHARACTERS := ["teknium", "doge_man", "ggb", "turbofit", "don_piedro", "witcheer", "mephisto", "bobo"]
+const NAMES := ["Teknium", "Doge Man", "GGB", "TurboFit", "Don Piedro", "Witcheer", "Mephisto", "Bobo (Prototype)"]
 const DIFFICULTIES := ["easy", "normal", "hard"]
 const PLAYER_COLORS := [Color("ed6868"), Color("74b9e5"), Color("edc16d"), Color("8eccad")]
 const COSTUMES := {
@@ -56,10 +56,12 @@ static func validate(slots: Array, teams: bool) -> String:
         if slot.kind == "empty":
             continue
         active += 1
+        if preload("res://scripts/release_scope.gd").active() and not preload("res://scripts/release_scope.gd").available(str(slot.get("character", ""))):
+            return "That fighter is not available in this alpha."
         if slot.get("character", "") not in CHARACTERS:
             return "Choose a valid character."
-        # Legacy callers construct slots without presentation data; they retain
-        # the stable default rather than invalidating a match.
+
+
         if slot.has("costume") and not valid_costume(slot.character, str(slot.costume)):
             return "Choose a valid costume."
         if slot.get("difficulty", "") not in DIFFICULTIES:

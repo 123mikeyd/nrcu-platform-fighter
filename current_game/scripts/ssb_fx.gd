@@ -1,9 +1,9 @@
 extends Node3D
-# Visual-only, self-freeing effects for the SSB presentation pass (no collision, no gameplay state).
-#   spark     : hit spark, size scales with damage (ssb_presentation.spark_scale), heavy variant adds a ring
-#   explosion : blast-zone KO burst pointing back into the stage, coloured by the KO'd player's slot colour
-#   twinkle   : the little star when a star-KO'd fighter vanishes into the background
-# Everything is in-world geometry; nothing covers the screen.
+
+
+
+
+
 var mode := "spark"
 var color := Color.WHITE
 var size := 0.26

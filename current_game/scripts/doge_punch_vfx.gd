@@ -1,5 +1,5 @@
 extends Node3D
-# Local, unlit geometry only: no lights, screen overlay, audio or collision.
+
 var impact := false
 var age := 0.0
 var material: StandardMaterial3D
@@ -8,8 +8,8 @@ func _ready():
  material=StandardMaterial3D.new()
  material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
  material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
- # Keep the tiny contact marker legible when the true surface witness is on
- # the far-side arm. Its world anchor never moves to an actor-center proxy.
+
+
  material.no_depth_test=impact
  material.albedo_color=Color(1.0,.68,.18,.65)
  for i in (6 if impact else 3):

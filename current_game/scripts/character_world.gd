@@ -28,6 +28,10 @@ func _ready():
             box(arena,Vector3(x,2 if x>0 else 1,-1.6),Vector3(0.5,0.25,0.4),Color("c799ae"))
         for i in 5:
             var c=box(arena,Vector3(-15+i*7,6+i%2,-8),Vector3(3.5,0.55,0.5),Color("9db2bc")); clouds.append(c)
+    if preload("res://scripts/browser_scope.gd").active():
+        for cloud in clouds: cloud.queue_free()
+        clouds.clear()
+        return
     var art=preload("res://scripts/world_art.gd").new();art.name="WorldArt";art.mode=world_id;add_child(art)
     for body in get_children():
         if body is StaticBody3D and not (id==1 and body==moving):
@@ -54,7 +58,7 @@ func surface(id: String, pos: Vector3, size: Vector3, color: Color, moving_body 
         body.set_meta("thickness",size.y)
     return body
 func ramp(side: float):
-    # Exact wedge top connects floor (x=5,y=0) to wing (x=7,y=1).
+
     var body=StaticBody3D.new(); body.name="RampLeft" if side<0 else "RampRight"
     arena.add_child(body)
     var points=PackedVector3Array()
@@ -66,7 +70,7 @@ func ramp(side: float):
     var visual=MeshInstance3D.new(); visual.mesh=shape.get_debug_mesh()
     var mat=StandardMaterial3D.new(); mat.albedo_color=Color("ac8065"); mat.cull_mode=BaseMaterial3D.CULL_DISABLED
     visual.material_override=mat; body.add_child(visual)
-    # Fill the convex wedge rather than its diagnostic wire mesh.
+
     var st=SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
     for base in [0,6]:
         for j in range(1,5):

@@ -1,6 +1,6 @@
 @tool
 extends EditorScenePostImport
-# Only approved Moves2 clips use dense source sampling; old import stays intact.
+
 func _post_import(scene: Node) -> Object:
     var document := GLTFDocument.new()
     var state := GLTFState.new()
@@ -16,8 +16,8 @@ func _post_import(scene: Node) -> Object:
         if library.has_animation(clip): library.remove_animation(clip)
         library.add_animation(clip, source.get_animation(clip).duplicate(true))
     exact.free()
-    # Approved saved v003: dense 480-Hz bake preserves manual subframe curves.
-    # Authored timing remains frames 0..60 at 60 FPS (one second).
+
+
     var punch_state := GLTFState.new()
     if document.append_from_file(get_source_file(), punch_state) != OK:
         push_error("Doge two-piece source import failed")

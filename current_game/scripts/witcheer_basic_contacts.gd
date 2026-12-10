@@ -1,6 +1,6 @@
 extends RefCounted
-# Narrow mesh-bound palm/boot queries for the two approved grounded basics.
-# These are enclosing limb volumes, not exact triangle collision or extra reach.
+
+
 const HURT=preload("res://scripts/body_hurtboxes.gd")
 static var bounds:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://assets/witcheer/witcheer_basic_bounds.json")).bones
 static func sample(actor,from_time:float,to_time:float)->void:

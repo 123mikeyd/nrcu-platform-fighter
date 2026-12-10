@@ -1,6 +1,6 @@
 extends SceneTree
-# v0.6 MobileTouch contract against the live main router (desktop emulation of touch
-# events in headless Godot; this is NOT physical-phone evidence).
+
+
 var arena
 var pad
 var failures: Array = []
@@ -53,25 +53,25 @@ func run_test() -> void:
 	check(held.attack, "P1 read_controls merges the touch attack")
 	touch(0, zones.attack, false); await frames(2)
 	check(not pad.controls().attack, "release clears attack")
-	# Pause button -> production pause_match()
+
 	touch(1, Vector2(view.x - 90, 45), true); await frames(2)
 	check(paused and arena.pause_menu.visible, "touch Pause button opens the Pause menu")
 	check(not pad.gameplay_enabled, "touch controls off while paused")
 	touch(1, Vector2(view.x - 90, 45), false)
-	# Rotate-pause must not resume the player's own pause.
+
 	root.size = Vector2i(720, 1280); await frames(3)
 	root.size = Vector2i(1280, 720); await frames(3)
 	check(paused and arena.pause_menu.visible and not pad.rotate_pause_owned, "rotate does not resume a player Pause menu")
-	# Resume is a GUI/idle action, not a physics_frame callback. Resuming
-	# AnimatableBody3D while physics synchronization is active double-inserts it.
+
+
 	arena.call_deferred("resume_match"); await frames(3)
 	check(not paused and pad.gameplay_enabled, "resume restores touch gameplay")
-	# Portrait during a live fight: owned rotate pause, released on landscape.
+
 	root.size = Vector2i(720, 1280); await frames(3)
 	check(paused and pad.rotate_pause_owned and not pad.gameplay_enabled, "portrait pauses a live match (owned rotate pause)")
 	root.size = Vector2i(1280, 720); await frames(3)
 	check(not paused and not pad.rotate_pause_owned and pad.gameplay_enabled, "landscape releases only the rotate pause")
-	# Menus: no gameplay touch on setup.
+
 	arena.show_setup(); await frames(3)
 	check(not pad.gameplay_enabled, "touch gameplay off on match setup")
 	pad.touch_mode = false

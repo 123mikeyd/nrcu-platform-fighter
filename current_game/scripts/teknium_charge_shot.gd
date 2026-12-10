@@ -1,5 +1,5 @@
 extends "res://scripts/projectile.gd"
-# Reuse authoritative swept terrain/body contact and reflect/absorb contracts.
+
 var power := 0.0
 func _ready() -> void:
     color = Color(0.3,1,0.38)

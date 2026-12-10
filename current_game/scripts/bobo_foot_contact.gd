@@ -1,6 +1,6 @@
 extends RefCounted
-# Player-only contact solver. Evaluates skinned sole points, not ankle height.
-# Upper-body bones and approved animation resources are never edited.
+
+
 const MAX_CORRECTION := 0.60
 var sk: Skeleton3D
 var binds := []
@@ -67,8 +67,8 @@ func solve_leg(side:String,world_target:Vector3):
     var h=sk.get_bone_global_pose(hip);var k=sk.get_bone_global_pose(knee);var f=sk.get_bone_global_pose(foot)
     var target=sk.global_transform.affine_inverse()*world_target
     var a=h.origin.distance_to(k.origin);var b=k.origin.distance_to(f.origin)
-    # At reach limits prefer a small support replant to hovering above the floor.
-    # Preserve the requested vertical ankle height and both bone lengths.
+
+
     var height=clampf(target.y-h.origin.y,-a-b+.001,a+b-.001)
     var horizontal=Vector3(target.x-h.origin.x,0,target.z-h.origin.z)
     horizontal=horizontal.limit_length(sqrt(maxf(0,(a+b-.001)*(a+b-.001)-height*height)))
@@ -102,7 +102,7 @@ func apply(actor,phase:float,stationary:bool,landing:bool):
         var floor_y:float=hit.position.y+0.008
         if weight<=.001:
             anchors.erase(side)
-            # Swing feet retain their lift; only prevent authored penetration.
+
             weight=1.0 if original.y<floor_y else 0.0
             if weight==0:continue
         if not anchors.has(side):anchors[side]=Vector3(original.x,floor_y,original.z)

@@ -1,5 +1,5 @@
 extends Node3D
-# Immutable anatomical ArrayMesh is shared; only material clocks are per actor.
+
 static var mesh_cache={}
 var view
 var clock=0.0
@@ -30,7 +30,7 @@ func setup(v):
       var weight=a[Mesh.ARRAY_WEIGHTS][i*influences+j]
       if bone.begins_with('DEF-hand') or bone.begins_with('DEF-forearm') or bone.begins_with('DEF-upper_arm'):arm_weight+=weight
       if bone.begins_with('DEF-thigh') or bone.begins_with('DEF-shin') or bone.begins_with('DEF-foot') or bone.begins_with('DEF-toe'):leg+=weight
-     # Smooth rest-space coverage through the thigh, never a world cut.
+
      leg=maxf(smoothstep(.08,.6,leg),1.0-smoothstep(.84,1.0,a[0][i].y))
      if arm_weight>.05:leg=0.0
      colors[i]=Color(leg,0,0,1)
@@ -62,9 +62,9 @@ func _process(delta):
   var side='L' if i%2==0 else 'R'
   var knee=view.demon_point('DEF-shin.'+side);var hip=view.demon_point('DEF-thigh.'+side)
   var phase=fmod(clock*.33+float(i)/14.0,1.0);var angle=float(i)*2.399+clock*.14
-  # Blend anatomically through crouch; a binary knee test popped on switch.
+
   var low=1.0-smoothstep(.08,.30,knee.y-actor.global_position.y)
-  # Join the softened thigh rather than leave an isolated cloud at the ankle.
+
   var anchor=hip.lerp(knee,lerpf(.45,.24,low))
   anchor.y=maxf(anchor.y,actor.global_position.y+.23)
   m.global_position=anchor+Vector3(cos(angle)*(.08+phase*.18)+phase*.10,-.04+phase*lerpf(-.32,.22,low),sin(angle)*(.08+phase*.12))

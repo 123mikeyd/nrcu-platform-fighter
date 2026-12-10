@@ -1,5 +1,5 @@
 extends Node3D
-# Approved Girl2 is the only visible girl. Old rigs are hidden motion carriers.
+
 const MODEL=preload("res://assets/mephisto/mephisto_girl.glb")
 const PAIR=preload("res://assets/mephisto_paired/paired_v003.glb")
 const VISUAL_SCALE=1.25
@@ -20,10 +20,11 @@ var girl_ground=Vector3.ZERO
 var source_frame=704.0
 var walk_clock=0.0
 var walking=false
-# Approved Rust review size. Source rigs/Actions remain in their original units.
+
 const APPROVED_GIRL_SCALE=.71926
-# about the same evaluated sole/hip pivots. Rest bones, weights, Actions, companion
-# and the movement capsule are unchanged; receiving capsules follow her bones.
+
+
+
 const GIRL_SIZE_UP=1.15
 const SOURCE_GIRL_SCALE=.504
 const NATIVE_SOLE_Y=.047908014
@@ -32,8 +33,8 @@ var native_model:Node3D
 var native_player:AnimationPlayer
 var native_skeleton:Skeleton3D
 var native_clock=0.0
-# Locomotion owns a state-local clock and ONE immutable outgoing snapshot.
-# Sample the advancing native target, never recursively damp the previous pose.
+
+
 var locomotion_state=""
 var locomotion_started=0.0
 var locomotion_seed:Array[Transform3D]=[]
@@ -48,6 +49,7 @@ func locomotion_pose(clip:String,outgoing:Array[Transform3D]):
   locomotion_state=clip;locomotion_started=native_clock;locomotion_seed=outgoing
  var elapsed=maxf(0,native_clock-locomotion_started)
  native_pose(clip,elapsed,true)
+ if clip=="Idle":ground_native_idle()
  if clip not in ["Idle","Run"] or elapsed>=LOCOMOTION_BLEND or locomotion_seed.is_empty():return
  var targets=locomotion_snapshot()
  var weight=smoothstep(0,LOCOMOTION_BLEND,elapsed)
@@ -72,10 +74,31 @@ func native_pose(clip:String,time:float,loop=false):
   return
  var d=native_catalog[clip]
  var t=fmod(maxf(0,time),d.seconds) if loop else clampf(time,0,d.seconds)
+
+
+ if clip=="Idle":
+  for name in ["DEF-foot.L","DEF-toe.L","DEF-foot.R","DEF-toe.R"]:
+   var id=native_skeleton.find_bone(name)
+   if id>=0:native_skeleton.reset_bone_pose(id)
  native_player.play(native_reel,0)
  native_player.seek(d.start/24.0+t,true);native_player.pause()
  native_skeleton.force_update_all_bone_transforms()
  current_clip="Girl2/"+clip
+func ground_native_idle():
+
+
+ var low=INF
+ for node in native_model.find_children("*","MeshInstance3D",true,false):
+  if not node.is_visible_in_tree() or node.mesh==null:continue
+  var box=node.mesh.get_aabb()
+  for i in 8:low=minf(low,(node.global_transform*box.get_endpoint(i)).y)
+ if is_inf(low):return
+ var shift=native_skeleton.global_basis.inverse()*Vector3(0,actor().global_position.y+.002-low,0)
+ var poses=locomotion_snapshot()
+ for i in poses.size():
+  poses[i].origin+=shift
+  native_skeleton.set_bone_global_pose_override(i,poses[i],1,true)
+ native_skeleton.force_update_all_bone_transforms()
 func old_geometry_hidden():
  for old in [model,pair_girl]:
   for mesh in old.find_children("*","MeshInstance3D",true,false):mesh.visible=false
@@ -98,24 +121,26 @@ func fit_native_to_pair(frame:float):
  native_model.global_position+=oldhip-newhip
  if seat<1.0:
   var ground=Basis(Vector3.UP,pair.rotation.y)*girl_ground
-  ground.y=0;ground.z=0
+
+
+  ground.x=0;ground.y=0;ground.z=0
   native_model.position=native_model.position.lerp(ground,1.0-seat)
  apply_girl_size(seat)
 func apply_girl_size(seated:float):
- # Always called after the ORIGINAL placement writer, never compounded each tick.
- # Stand about the evaluated native Idle sole; carry about the evaluated hip.
+
+
  native_unscaled_transform=native_model.transform
  var pivot=native_model.to_global(Vector3(0,NATIVE_SOLE_Y,0)).lerp(girl_point("Hips"),seated)
  var ratio=APPROVED_GIRL_SCALE*GIRL_SIZE_UP/SOURCE_GIRL_SCALE
  native_model.scale*=ratio
  native_model.global_position=pivot+(native_model.global_position-pivot)*ratio
- # Seat footprint was behind the wrist after enlargement. Recenter toward the
- # left palm in its evaluated basis, fading out through pickup/setdown.
+
+
  var support=demon.global_transform*demon.get_bone_global_pose(demon.find_bone("DEF-hand.L"))
  native_model.global_position+=support.basis*Vector3(-.08,.12,.035)*seated
 func native_air_from_donor():
  locomotion_state=""
- # Aerial donor owns the visible skeleton immediately, including blend entry.
+
  native_skeleton.clear_bones_global_pose_override()
  var donor:Skeleton3D=model.find_children("*","Skeleton3D",true,false)[0]
  native_pose("Idle",0)
@@ -220,7 +245,7 @@ func pair_snapshot()->Dictionary:
   old.append(poses)
  return {"poses":old,"placement":native_unscaled_transform}
 func native_pair_pose(clip:String,source:float,blend:float,direction:float,seed:Dictionary={}):
- # Bind-adapted affine samples preserve source shear and both characters.
+
  pose_frame(1,direction)
  var base=pair_snapshot() if seed.is_empty() else seed
  var old=base.poses
@@ -234,8 +259,8 @@ func native_pair_pose(clip:String,source:float,blend:float,direction:float,seed:
  for k in 2:
   var sk=demon if k==0 else native_skeleton
   for i in sk.get_bone_count():
-   # Preserve evaluated Rigify shear as well as complete imported bind bases.
-   # TRS-only tracks cannot exactly represent compressed multi-segment legs.
+
+
    var a:Transform3D=full[lo][k][i];var b:Transform3D=full[hi][k][i]
    var pose=Transform3D(Basis(a.basis.x.lerp(b.basis.x,fraction),a.basis.y.lerp(b.basis.y,fraction),a.basis.z.lerp(b.basis.z,fraction)),a.origin.lerp(b.origin,fraction))
    if blend<.99999:pose=old[k][i].interpolate_with(pose,blend)
@@ -255,12 +280,15 @@ func show_native_girl(direction:float):
  pair_girl.visible=false;model.visible=true
  model.rotation.y=direction*PI/2
  model.position=Basis(Vector3.UP,direction*PI/2)*girl_ground
- # The retained native Idle/Run are already floor-rooted, unlike the reel's posed root.
+
  model.position.y=0
  if native_model:
   native_model.scale=Vector3.ONE*SOURCE_GIRL_SCALE
   native_model.rotation.y=model.rotation.y
   native_model.position=model.position
+
+
+  native_model.position.x=0
   native_model.position.z=0
   apply_girl_size(0.0)
   old_geometry_hidden()
@@ -281,7 +309,7 @@ func sync_pose(grounded:bool,motion:Vector3,hurt:bool,busy:bool,disabled:bool,di
  if moves and not moves.move.is_empty() and not hurt and not disabled:
   locomotion_state=""
   return
- # Capture BEFORE pose_frame resamples Seat/Idle for placement.
+
  var outgoing=locomotion_snapshot()
  var dem= moves.demon_form if moves else false
  pose_frame(1 if dem else 704,direction)
@@ -300,5 +328,5 @@ func sync_pose(grounded:bool,motion:Vector3,hurt:bool,busy:bool,disabled:bool,di
    locomotion_state="";native_pose(clip,native_clock,true)
   else:
    locomotion_pose(clip,outgoing)
-   # Reapply the unchanged companion alignment after final moving pelvis sampling.
+
    if companion:companion.sync_pose()

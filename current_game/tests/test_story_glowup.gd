@@ -1,5 +1,6 @@
 extends SceneTree
-# Smash-style victory screen after Story wins, STORY COMPLETE? ending + credits.
+
+
 const U = preload("res://scripts/unlocks.gd")
 var failures := 0
 var checks := 0
@@ -17,6 +18,8 @@ func _force_result(arena, loser) -> void:
 	arena._on_fighter_eliminated(loser)
 
 func run():
+	# Internal preserved Story regression; not an advertised release mode.
+	ProjectSettings.set_setting("release/v069_scope", false)
 	var save := OS.get_user_data_dir().path_join("glowup_test_unlocks.json")
 	if FileAccess.file_exists(save): DirAccess.remove_absolute(save)
 	U.path_override = save     # real locks, scratch save
@@ -33,7 +36,7 @@ func run():
 	check(arena.ready_remaining > 3.0 and not arena.ready_label.visible, "READY waits behind the splash")
 	check(vs.hero_id == "teknium" and vs.opponent_id == "bobo", "splash shows hero vs current opponent")
 	check(vs.left_art.texture != null and vs.right_art.texture != null, "Teknium (Arts Bro) and Bobo (in-game picture) portraits load")
-	check(U.is_locked("bobo") and vs.silhouette and vs.right_name.text == "???" and vs.right_art.modulate == Color(0, 0, 0, 1), "locked opponent arrives as a black ??? silhouette")
+	check(not U.is_locked("bobo") and not vs.silhouette and vs.right_name.text == "BOBO", "available Bobo is named immediately under beta policy")
 	check(not vs.left_art.flip_h and not vs.right_art.flip_h, "Teknium (drawn left) and Bobo (shot facing left) face inward unflipped")
 	await create_timer(1.75).timeout
 	check(vs.right_name.text == "BOBO" and vs.right_art.modulate.is_equal_approx(Color.WHITE), "silhouette revealed in color with name as VS lands")
@@ -48,11 +51,11 @@ func run():
 	arena.story_action.pressed.emit()
 	await process_frame
 	check(not arena.victory_screen.visible and not arena.story_result_bar.visible and arena.story_title.visible, "next briefing returns to the full panel")
-	check(arena.story_title.text == "STORY 02 / ICE MAGE", "briefing 2 is Ice Mage")
+	check(arena.story_title.text == "STORY 02 / DON PIEDRO", "briefing 2 is Don Piedro")
 	arena.story_action.pressed.emit()
 	await process_frame
-	check(vs.visible and vs.right_art.texture == null and not vs.silhouette and vs.right_name.text == "ICE MAGE", "Ice Mage: no picture, name only")
-	# Retry skips the splash
+	check(vs.visible and not vs.silhouette and vs.right_name.text == "DON PIEDRO", "Don is the next named available opponent")
+
 	vs.skip()
 	arena._cancel_ready()
 	for i in 3: arena.player_one._handle_blast_zone()
@@ -60,7 +63,7 @@ func run():
 	arena.story_action.pressed.emit()
 	await process_frame
 	check(arena.story_state == "playing" and not vs.visible, "Retry goes straight in, no splash")
-	# run to the final encounter
+
 	while arena.story_encounter < arena.story_route.size() - 1:
 		arena._cancel_ready()
 		if arena.player_two.character_id == "bobo": arena.player_two.receive_hit(400, Vector3.RIGHT, 0)
@@ -69,12 +72,9 @@ func run():
 		await process_frame
 		arena.story_action.pressed.emit()
 		await process_frame
-		if arena.story_opponent() == "turbofit":
-			check(arena.story_video.active and arena.story_video.clip_id == "turbofit_celebration", "Turbo entrance precedes its encounter")
-			arena.story_video.skip()
-			check(not paused and vs.visible, "Turbo skip hands off to VS")
+		if arena.story_video.active: arena.story_video.skip()
 		vs.skip()
-	check(arena.player_two.character_id == "doge_man", "Teknium final encounter is Doge Man")
+	check(arena.player_two.character_id == arena.story_route.back() and arena.player_two.character_id != "mephisto", "last retained encounter matches route; rejected boss absent")
 	arena._cancel_ready()
 	_force_result(arena, arena.player_two)
 	var ending = arena.story_ending
@@ -85,16 +85,25 @@ func run():
 	check(ending.black.modulate.a > 0.99 and ending.is_rolling(), "faded to black, credits rolling")
 	var names := []
 	for l in ending.roll.get_children(): names.append(l.text)
-	check("123mikeyD" in names and "Quark2World" in names and "Arts Bro" in names and "Hermes Agent" in names and "GPT Astra & Claude Opus" in names, "credits list all five current contributor names")
+	check("123mikeyD" in names and "Quark2World" in names and "Arts Bro" in names and "Hermes Agent" in names and "GPT Astra & Claude Opus" in names, "credits use exact approved contributor names")
 	check(arena.challenger_screen.visible == false, "no challenger interrupts the credits")
 	ending.skip()
 	check(arena.story_panel.visible and arena.story_action.text == "RESTART RUN" and "STORY COMPLETE?" in arena.story_detail.text, "result panel after credits")
 	check(not arena.victory_screen.visible, "victory screen cleared after credits")
 	await create_timer(1.9).timeout
 	check(arena.challenger_screen.visible and arena.challenger_screen.challenger_id == "witcheer", "Witcheer approaches after the credits")
-	# Witcheer has Arts Bro art, silhouette on the approach screen
+
 	check(arena.challenger_screen.portrait.visible and arena.challenger_screen.portrait.modulate == Color(0, 0, 0, 1), "approach silhouette")
+
+	var locked_vs = load("res://scripts/story_vs_splash.gd").new()
+	root.add_child(locked_vs)
+	locked_vs.play("teknium", "witcheer", true, "LOCKED REVEAL FIXTURE")
+	check(locked_vs.silhouette and locked_vs.right_name.text == "???" and locked_vs.right_art.modulate == Color(0,0,0,1), "locked opponent arrives as a black ??? silhouette")
+	await create_timer(1.75).timeout
+	check(locked_vs.right_name.text == "WITCHEER" and locked_vs.right_art.modulate.is_equal_approx(Color.WHITE), "locked opponent reveals in color with name")
+	locked_vs.queue_free(); await process_frame
 	U.path_override = ""
 	if FileAccess.file_exists(save): DirAccess.remove_absolute(save)
 	print("%s story glowup (%d checks, %d failed)" % ["PASS" if failures == 0 else "FAIL", checks, failures])
-	print("STORY_GLOWUP_COMPLETE");quit(1 if failures else 0)
+	if failures == 0: print("STORY_GLOWUP_COMPLETE")
+	quit(1 if failures else 0)

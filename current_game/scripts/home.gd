@@ -18,7 +18,7 @@ var entering := false
 var transition_started := 0
 func _ready():
  get_window().title="The Legends of Nous Research: Hermes, Breaking Containment"
- if not OS.has_feature("web"): get_window().min_size=Vector2i(800,450)
+ if not OS.has_feature('web'): get_window().min_size=Vector2i(800,450)
  theme=Style.make()
  var background=TextureRect.new()
  background.name="WeaverBackground";background.texture=background_texture
@@ -41,7 +41,11 @@ func _ready():
  get_node("/root/FrontendCache").start()
 func label(text: String,pos: Vector2,font_size: int,color: Color) -> Label:
  var l=Label.new();l.text=text;l.position=pos;l.add_theme_font_size_override("font_size",font_size);l.add_theme_color_override("font_color",color);page.add_child(l);return l
+var audio_building := false
+func _audio_page_ready():audio_building=false
 func show_page(next: String):
+ audio_building=true
+ _audio_page_ready.call_deferred()
  pending=false;entering=false;motion.loading=false
  state=next;buttons.clear()
  if is_instance_valid(page):remove_child(page);page.queue_free()
@@ -58,9 +62,11 @@ func show_page(next: String):
   buttons.play.size=Vector2(482,86);buttons.play.add_theme_font_size_override("font_size",33)
   buttons.play.add_theme_stylebox_override("normal",Style.box(Color("d7ae68"),Color("fff0cf"),2));buttons.play.add_theme_color_override("font_color",Color("142f33"))
   add_button("Story Mode","story",398,func():enter_game("story"));buttons.story.size=Vector2(234,60)
-  add_button("Heavy Bag","bag",398,func():enter_game("heavy_bag"));buttons.bag.position.x=310;buttons.bag.size=Vector2(232,60)
+  buttons.story.size=Vector2(482,60)
+  if preload("res://scripts/release_scope.gd").active():
+   buttons.story.text="  Story — Coming later (WIP)";buttons.story.disabled=true
   add_button("Controls / Moves","help",476,func():show_page("help"));buttons.help.size=Vector2(482,54)
-  label("YOUR CREW. YOUR COLORS. YOUR FIGHT.",Vector2(64,549),14,Color("b7c8bc"))
+  add_button("Settings","settings",550,open_settings);buttons.settings.size=Vector2(482,54)
   add_button("QUIT","quit",640,func():show_page("quit"));buttons.quit.size=Vector2(138,40);buttons.quit.add_theme_font_size_override("font_size",17)
   buttons.quit.add_theme_stylebox_override("normal",Style.box(Color("5c3034"),Color("a65c5b"),1));buttons.quit.add_theme_color_override("font_color",Color("f5d7cc"))
   label("HERMES WEAVER  /  NRCU",Vector2(968,668),13,Color("c1a36f"))
@@ -82,8 +88,21 @@ func add_button(text: String,id: String,y: float,action: Callable):
  b.add_theme_font_size_override("font_size",23)
  for pair in [["normal",Color(.045,.065,.085,.84),Color(.32,.34,.32,.45)],["hover",Color(.13,.17,.19,.94),Color("d0ad70")],["focus",Color(.13,.17,.19,.94),Color("d0ad70")],["pressed",Color(.25,.21,.14,.98),Color("f4d197")]]:
   var box=Style.box(pair[1],pair[2],1);box.set_corner_radius_all(2);box.border_width_left=3;b.add_theme_stylebox_override(pair[0],box)
- page.add_child(b);b.pressed.connect(action);buttons[id]=b
+ page.add_child(b)
+ b.focus_entered.connect(func():
+  if not pending and not audio_building:preload("res://scripts/local_audio_polish.gd").bank(self).cue("navigate",0.08))
+ b.pressed.connect(func():
+  if not pending and not b.disabled:
+   preload("res://scripts/local_audio_polish.gd").bank(self).cue("confirm",0.12)
+   action.call())
+ buttons[id]=b
+func open_settings():
+ var settings=preload('res://scripts/settings_page.gd').new()
+ add_child(settings)
+ page.hide()
+ settings.closed.connect(func():page.show())
 func enter_game(mode: String):
+ if mode=="story" and preload("res://scripts/release_scope.gd").active():return
  if pending:return
  entry=mode;pending=true;state="loading";elapsed=0;transition_started=Time.get_ticks_msec();motion.loading=true
  for b in buttons.values():b.disabled=true
@@ -108,8 +127,8 @@ func _process(delta):
  else:status.text="WEAVING THE ARENA"+".".repeat(int(elapsed*2)%4)
 func finish_entry():
  if not pending:return
- # Large resources are cached; compile scripts on the main thread to avoid
- # Godot 4.7.2 zero-reference parser leaks from worker-first script loading.
+
+
  var scene=get_node("/root/FrontendCache").prime_scene() as PackedScene
  get_tree().set_meta("nrcu_entry",entry)
  get_tree().set_meta("weaver_menu_transition_ms",Time.get_ticks_msec()-transition_started)

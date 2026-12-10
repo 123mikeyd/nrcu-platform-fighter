@@ -1,5 +1,5 @@
 extends "res://scripts/projectile.gd"
-# Isolated force variant: ordinary bolts, goo and SoundOrb are unchanged.
+
 const DAMAGE := 8.0
 const PUSH := 6.0
 func _ready() -> void:
@@ -34,7 +34,7 @@ func _hit_target(target: Node3D) -> void:
 func reflect(new_source: Node3D, _new_color: Color) -> void:
     source = new_source
     direction *= -1
-    # Allegiance changes, source-authored pale air identity and TTL do not.
+
 func _physics_process(delta: float) -> void:
     if is_queued_for_deletion(): return
     if not is_instance_valid(source) or not source.controls_enabled:
@@ -43,8 +43,8 @@ func _physics_process(delta: float) -> void:
     if lifetime <= 0:queue_free();return
     var start := global_position
     var end := start + Vector3(direction*SPEED*delta,0,0)
-    # The reviewed right hand reaches off the 2.5D plane. Travel visibly back
-    # toward it instead of teleporting the origin or missing every hurtbody.
+
+
     end.z = move_toward(start.z, 0.0, 6.0 * delta)
     var query := PhysicsRayQueryParameters3D.create(start,end)
     query.hit_from_inside = true

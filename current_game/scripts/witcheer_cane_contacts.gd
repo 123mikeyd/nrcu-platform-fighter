@@ -1,6 +1,6 @@
 extends RefCounted
-# Physical straight shaft only, measured from the approved prop below its gold head.
-# No fighter-origin reach box and no ornamental-head damage.
+
+
 const HURT = preload("res://scripts/body_hurtboxes.gd")
 const A = Vector3(0, -0.9530329704, 0)
 const B = Vector3(0, 0.5538161397, 0)
@@ -8,7 +8,7 @@ const RADIUS = 0.05373597665
 static func shaft_transform(view) -> Transform3D:
  var sk: Skeleton3D = view.model.find_children("*", "Skeleton3D", true, false)[0]
  sk.force_update_all_bone_transforms()
- # BoneAttachment3D updates deferred; query the current posed bone directly.
+
  return sk.global_transform * sk.get_bone_global_pose(sk.find_bone("LeftHand")) * view.cane.transform
 static func sample(actor, from_time: float, to_time: float) -> void:
  var clip: String = actor.witcheer_clip
@@ -41,5 +41,5 @@ static func sample(actor, from_time: float, to_time: float) -> void:
    HURT.deliver(target, float(move.damage), Vector3(actor.witcheer_facing, .35, 0), 3.8, contact, actor)
   if t >= end - 0.000001: break
   t = minf(t + 1.0/384.0, end)
- # Restore the current clock rather than leaving the sampled active-end pose.
+
  view.show_move(clip, to_time, actor.witcheer_facing)

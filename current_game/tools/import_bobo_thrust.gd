@@ -1,6 +1,6 @@
 @tool
 extends EditorScenePostImport
-# Replace only the new attack; retain all existing imported reaction resources.
+
 func _post_import(scene: Node) -> Object:
     var document := GLTFDocument.new()
     var state := GLTFState.new()

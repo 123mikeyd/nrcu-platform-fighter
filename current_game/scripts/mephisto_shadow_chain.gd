@@ -1,5 +1,5 @@
 extends Node3D
-# One world-space polyline drives the visible tendril and (separately) contact.
+
 const LENGTH=2.8
 const RADIUS=.085
 const TIP_RADIUS=.17
@@ -27,7 +27,7 @@ func hit_targets():
   if not moves.actor.can_hit(target) or moves.elapsed<next_hit.get(target.get_instance_id(),0.0):continue
   var hit=[];var receiving;var tip_hit=false
   var shapes=target.get_hurtbox_shapes()
-  # Tip has priority when both touch, with one shared per-target cadence.
+
   for shape in shapes:
    if not shape is CollisionShape3D or shape.disabled or not shape.shape is CapsuleShape3D:continue
    hit=contact_shape(points[-1],points[-1],TIP_RADIUS,shape)
@@ -65,7 +65,7 @@ func update_shape(delta:float):
  var input=moves.actor._read_raw_controls(0)
  var aim=Vector3(float(int(input.right)-int(input.left)),float(int(input.up)-int(input.down)),0)
  if moves.move=="ShadowChain" and aim.length_squared()>.1:
-  # Angular steering handles antiparallel input; normalized linear lerp sticks.
+
   var angle=lerp_angle(atan2(direction.y,direction.x),atan2(aim.y,aim.x),minf(1,delta*9))
   direction=Vector3(cos(angle),sin(angle),0)
  var origin:Vector3=moves.view().demon_point("DEF-hand.R")
@@ -75,8 +75,8 @@ func update_shape(delta:float):
  for i in SEGMENTS+1:
   var u=float(i)/SEGMENTS
   var point=origin+direction*LENGTH*u*extension+perpendicular*sin(u*TAU*1.2-visual_clock*5)*.13*sin(u*PI)*extension
-  # The native free hand is off-plane. Bend the VISIBLE manifestation into
-  # combat depth, rather than flattening only its contact query or widening it.
+
+
   point.z=lerpf(origin.z,moves.actor.global_position.z,smoothstep(0,.4,u)*extension)
   points.append(point)
  for i in SEGMENTS:

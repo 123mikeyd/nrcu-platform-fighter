@@ -1,5 +1,5 @@
 extends Node3D
-# Shared P2 geometry and full-capsule clearance helpers; match lifecycle lives in weaver_match_stage.gd.
+
 var art
 var fighters: Array = []
 var decks: Array = []
@@ -20,9 +20,12 @@ var warning_threads: Array = []
 var help_panel: Label
 var telemetry: Array = []
 
+func _create_art():
+    return load("res://scripts/weaver_gap_art.gd").new()
+
 func _ready():
     process_mode=Node.PROCESS_MODE_PAUSABLE
-    art=load("res://scripts/weaver_gap_art.gd").new()
+    art=_create_art()
     add_child(art); art.set_process(false)
     art.camera.size=20.0
     art.camera.position=Vector3(0,8,38)
@@ -65,7 +68,7 @@ func set_phase(value: String):
 
 
 func capsule_bounds(p) -> AABB:
-    # Actual live, transformed movement collision, not feet-only clearance.
+
     var result=AABB(p.global_position,Vector3.ZERO)
     var first=true
     for c in p.get_children():
@@ -86,7 +89,7 @@ func lift_blockers(next_y: float) -> Array:
         if p.ledge_grab and p.ledge_grab.active():
             found.append(p.player_index)
             continue
-        # Only a rider would be carried upward. Falling/below-net actors are not rescued.
+
         if not p.is_grounded() or absf(p.position.y-net_y)>0.15: continue
         var rides_net=false
         for j in p.get_slide_collision_count():

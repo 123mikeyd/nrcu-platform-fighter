@@ -1,5 +1,5 @@
 extends Node3D
-# Gameplay-only exhaust. Rendering and contact use the same bounded cylinders.
+
 const HURT=preload("res://scripts/body_hurtboxes.gd")
 const LENGTH:=0.9
 const RADIUS:=0.16
@@ -42,7 +42,7 @@ func contact(actor):
    var target=HURT.resolve(hit.collider)
    if not actor.can_hit(target) or target in actor.special_targets:continue
    var contact=HURT.shape_contact(space,q,hit,hits)
-   # Main terrain is layer1; pass-through platforms are layer2.
+
    var ray=PhysicsRayQueryParameters3D.create(actor.global_position+Vector3.UP,jet.global_position,3)
    ray.exclude=[actor.get_rid(),target.get_rid()]
    if not space.intersect_ray(ray).is_empty():continue

@@ -1,15 +1,15 @@
 extends Node3D
 
-# Presentation only. Fighter owns translation, collision, hit timing, and damage.
+
 const MODEL = preload("res://assets/turbofit/turbofit_animations.glb")
-# Approved full v004 body + travel baked into native bones only. No actor motion.
+
 const MOSH_IDLE = preload("res://assets/turbofit/mosh_idle_v004.tres")
 
 var model: Node3D
 var animation_player: AnimationPlayer
 var current_clip := ""
-# Identity node for ledge_grab.gd, which reads view.flight_root (Doge's up-flight pivot).
-# TurboFit has no flight pivot: the model is NOT parented to it, it stays at identity.
+
+
 var flight_root: Node3D
 var palette := Color.WHITE
 var costume_id := "01"
@@ -19,7 +19,7 @@ var _kick_skeleton: Skeleton3D
 var _kick_foot := -1
 var _kick_toe := -1
 var guitar_moves
-# Authored-review response; no world-space simulation or drape redesign.
+
 var hair_response
 var hair_spring = null # compatibility for diagnostic harness only
 var _hair_facing := 0.0
@@ -29,15 +29,15 @@ func _hair_check() -> void:
     if model != null:
         _hair_facing = signf(sin(model.rotation.y))
 func _setup_hair_spring(skeleton: Skeleton3D) -> void:
-    # ORIGINAL33 hair is skinned to the original head; no invented hair chains.
+
     if skeleton.find_bone("Hair_Swept_Crown_C_01") < 0: return
     hair_response = preload("res://scripts/turbofit_hair_response.gd").new()
     hair_response.name = "AuthoredHairResponse"
     hair_response.actor = get_parent().get_parent()
     skeleton.add_child(hair_response)
 
-# Approved Power Chord presentation: uncapped anticipation, immediate contact.
-# The combat controller retains the original charge, damage and cooldown clocks.
+
+
 var power_hold_clock := 0.0
 var power_released := false
 var power_release_facing := 1.0
@@ -47,7 +47,7 @@ var power_charging := false
 var power_cooldown := 0.0
 
 func begin_jump() -> void:
-    # Called only after fighter accepts a jump; preserve the native Jump asset.
+
     if animation_player and animation_player.assigned_animation == "Jump":
         animation_player.seek(0, true)
     falling = false
@@ -132,7 +132,7 @@ func _ready() -> void:
     if animation_player == null:
         push_error("TurboFit AnimationPlayer missing")
         return
-    # Imported libraries are shared; loop and material edits must stay local.
+
     for library_name in animation_player.get_animation_library_list():
         var source_library = animation_player.get_animation_library(library_name)
         var library := AnimationLibrary.new()
@@ -160,8 +160,8 @@ func _ready() -> void:
 func air_side_kick_volume(elapsed: float, duration: float, facing: float) -> Dictionary:
     if not _kick_skeleton or not animation_player:
         return {}
-    # Seek the SAME visible model from the combat clock. Force bone evaluation
-    # so offscreen/headless physics never depends on rendering or an idle tick.
+
+
     sync_pose(false, Vector3.ZERO, false, false, "AIR SIDE KICK", Vector3.RIGHT, facing, 0, "AirSideKick", elapsed, duration)
     _kick_skeleton.force_update_all_bone_transforms()
     var foot := _kick_skeleton.global_transform * _kick_skeleton.get_bone_global_pose(_kick_foot).origin
@@ -198,7 +198,7 @@ func choose_clip(grounded: bool, interrupted: bool, shielding: bool, active_move
 
 func sync_pose(grounded: bool, motion: Vector3, interrupted: bool, shielding: bool, active_move: String, attack_direction: Vector3, facing: float, delta: float, attack_clip := "", attack_elapsed := 0.0, attack_duration := 1.0) -> void:
     if guitar_moves:
-        # Side-B-only visual recovery; a new action or locomotion cancels it.
+
         if active_move.is_empty() and motion.length() > 0.15 and guitar_moves.mode == "wave":
             guitar_moves.hide_now()
         guitar_moves.present(grounded, interrupted, shielding, active_move, attack_clip, delta)
@@ -215,15 +215,15 @@ func sync_pose(grounded: bool, motion: Vector3, interrupted: bool, shielding: bo
     elif present_power_chord(power_charging, power_cooldown, active_move, facing, delta):
         if guitar_moves: guitar_moves.update_attachment()
         return
-    # Keep the visible horizontal strike aimed at its committed damage side.
-    # Movement may turn freely; ordinary/interrupted poses use current facing.
+
+
     var pose_facing := facing
     if not interrupted and not shielding and active_move == "GUITAR SWING" and absf(attack_direction.x) > 0.1 and absf(attack_direction.y) <= 0.1:
         pose_facing = signf(attack_direction.x)
     model.rotation.y = pose_facing * PI / 2.0
     _hair_check()
     if not interrupted and not attack_clip.is_empty():
-        # Preserve the landing episode when the airborne kick meets the floor.
+
         falling = attack_clip in ["AirSideKick", "AirDownKick"] and not grounded
         landing_remaining = 0.0
         if current_clip != attack_clip:
@@ -246,13 +246,13 @@ func sync_pose(grounded: bool, motion: Vector3, interrupted: bool, shielding: bo
             if falling:
                 landing_remaining = animation_player.get_animation("Landing").length
                 falling = false
-            # Passive landing cannot skate across the floor while movement is legal.
-            # Stationary landing and all earlier attack-owned routes remain intact.
+
+
             if absf(motion.x) > 0.15:
                 landing_remaining = 0.0
             clip = "Landing" if landing_remaining > 0 else ("Run" if absf(motion.x) > 4 else ("Walk" if absf(motion.x) > 0.15 else "Idle"))
-    # Idle is intentionally not replaced in the native library: Power Chord's
-    # approved recovery and setup retain that pose. Only passive play uses v004.
+
+
     if clip == "Idle" and grounded and motion.length() <= 0.15 and not interrupted and not shielding and active_move.is_empty():
         var fighter = get_parent().get_parent()
         var passive_allowed := true

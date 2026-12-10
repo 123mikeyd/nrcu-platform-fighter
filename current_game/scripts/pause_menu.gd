@@ -1,6 +1,6 @@
 extends Control
-## Mid-match pause menu: Resume / Options / Match Setup / Quit to Home.
-## Options holds the saved Dev Mode switch and its individual overlay layers.
+
+
 
 signal resume_requested
 signal setup_requested
@@ -14,6 +14,7 @@ var dev_toggle: CheckButton
 var layer_checks := {}
 var layer_box: VBoxContainer
 var guide: Control
+var settings_page: Control
 
 func _ready() -> void:
 	name = "PauseMenu"
@@ -33,6 +34,7 @@ func _ready() -> void:
 	main_box = _column(panel, "PAUSED")
 	for entry in [["Resume", "ResumeButton", func(): resume_requested.emit()],
 			["Controls / Moves", "ControlsButton", open_guide],
+			["Settings", "SettingsButton", open_settings],
 			["Options", "OptionsButton", open_options],
 			["Match Setup", "SetupButton", func(): setup_requested.emit()],
 			["Quit to Home", "HomeButton", func(): home_requested.emit()]]:
@@ -86,6 +88,11 @@ func open() -> void:
 	show()
 	main_box.get_node("ResumeButton").grab_focus()
 
+func open_settings() -> void:
+	settings_page = preload('res://scripts/settings_page.gd').new()
+	add_child(settings_page)
+	settings_page.closed.connect(func(): settings_page = null)
+
 func open_guide() -> void:
 	if is_instance_valid(guide): return
 	main_box.hide()
@@ -120,7 +127,7 @@ func _sync() -> void:
 	layer_box.visible = DevMode.enabled
 	for key in layer_checks: layer_checks[key].set_pressed_no_signal(DevMode.layers[key])
 
-## Esc inside the menu: leave Options first, otherwise resume.
+
 func back() -> void:
 	if is_instance_valid(guide):
 		clear_guide()
@@ -130,6 +137,7 @@ func back() -> void:
 
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree(): return
+	if is_instance_valid(settings_page): return
 	if event is InputEventJoypadButton:
 		var keys = {JOY_BUTTON_A: KEY_ENTER, JOY_BUTTON_DPAD_LEFT: KEY_LEFT, JOY_BUTTON_DPAD_RIGHT: KEY_RIGHT, JOY_BUTTON_DPAD_UP: KEY_UP, JOY_BUTTON_DPAD_DOWN: KEY_DOWN}
 		if event.button_index in keys:

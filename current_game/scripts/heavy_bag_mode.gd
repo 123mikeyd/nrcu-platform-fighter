@@ -1,8 +1,8 @@
 extends Node
-# Heavy Bag mini-game round: 15 s timer (shown as a shrinking bar, no text), depth
-# scoring with a combo multiplier, and a best score per fighter saved on this PC.
-# Breaking a layer scores a bonus; shattering the core ends the round with a time bonus.
-# Owned by main.gd; the clock only runs during live play (not READY/GO, menus or pause).
+
+
+
+
 const ROUND_SECONDS := 15.0
 const COMBO_WINDOW := 0.8
 const BREAK_BONUS := [150, 300, 450, 600]

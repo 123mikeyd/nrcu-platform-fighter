@@ -1,6 +1,7 @@
 extends Control
-# "A NEW FIGHTER APPROACHES!" (Smash-style challenger) and the matching
-# "JOINS THE BATTLE!" / "GOT AWAY" result cards. Dark fades and a slam-in
+
+
+
 signal fight_requested(id: String)
 signal later_requested
 signal continue_requested
@@ -85,7 +86,7 @@ func _set_portrait(id: String, silhouette: bool) -> void:
 	portrait.flip_h = id == "ggb"
 	portrait.modulate = Color(0, 0, 0, 1) if silhouette else Color.WHITE
 	portrait.visible = has_art
-	# No approved portrait (Bobo, Mephisto): a big "?" while hidden, name only after.
+
 	mystery.visible = not has_art and silhouette
 	mystery.text = "?"
 
@@ -98,7 +99,7 @@ func _animate_in() -> void:
 	_motion = create_tween()
 	_motion.tween_property(self, "modulate:a", 1.0, 0.45)
 	_motion.tween_property(title, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	# Small rumble, not a flash.
+
 	for offset in [Vector2(8, 0), Vector2(-6, 3), Vector2(4, -2), Vector2.ZERO]:
 		_motion.tween_property(title, "position", Vector2(40, 40) + offset, 0.05)
 	_motion.tween_callback(func():

@@ -1,22 +1,24 @@
 extends Control
-# from the right, VS slams in. An opponent you haven't unlocked yet arrives as a
-# black silhouette with "???" and is revealed as VS lands ("Who's that Pokemon").
-# The match is already loaded underneath; main.gd holds READY until this ends.
+
+
+
+
+
 signal finished
 
 const DemoStyle = preload("res://scripts/demo_style.gd")
 const SECONDS := 3.2
 const REVEAL_AT := 1.15
 const PORTRAIT := "res://assets/story_art/vs/fighters/%s/primary.png"
-# Arts Bro accent colors (roster_presentation.json). Bobo is not in that schema:
-# his crimson is taken from his in-game armor.
+
+
 const ACCENT := {
 	"teknium": Color8(56, 196, 126), "doge_man": Color8(218, 58, 48), "ggb": Color8(108, 150, 65),
 	"ice_mage": Color8(58, 114, 150), "turbofit": Color8(108, 79, 53), "witcheer": Color8(168, 50, 52),
 	"mephisto": Color8(218, 126, 74), "bobo": Color8(176, 40, 36),
 }
-# Side each portrait was drawn facing in from (Arts Bro optical-facing profiles;
-# GGB's optical override = right). Bobo/Mephisto pictures were shot facing left.
+
+
 const DRAWN_ON_LEFT := ["teknium", "turbofit"]
 
 var hero_id := ""
@@ -75,7 +77,7 @@ func _ready() -> void:
 func _art(node_name: String) -> TextureRect:
 	var t := TextureRect.new()
 	t.name = node_name
-	# Expand mode before any texture, so a 1536px PNG can't set the minimum size.
+
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	t.size = Vector2(560, 600)
@@ -101,7 +103,7 @@ static func display(id: String) -> String:
 
 func _set_card(art: TextureRect, id: String, on_left: bool) -> void:
 	var path := PORTRAIT % id
-	art.texture = load(path) if ResourceLoader.exists(path) else null
+	art.texture = load(path) if ResourceLoader.exists(path) else null   # Ice Mage: no picture (Mike)
 	art.flip_h = (id not in DRAWN_ON_LEFT) if on_left else (id in DRAWN_ON_LEFT)
 
 func play(hero: String, opponent: String, locked_opponent: bool, step_text: String) -> void:
@@ -133,7 +135,7 @@ func play(hero: String, opponent: String, locked_opponent: bool, step_text: Stri
 	_motion.tween_property(left_name, "modulate:a", 1.0, 0.2)
 	_motion.parallel().tween_property(right_name, "modulate:a", 1.0, 0.2)
 	_motion.tween_interval(maxf(0.0, REVEAL_AT - 0.85))
-	# VS lands; a silhouetted challenger turns to full color as it hits.
+
 	_motion.tween_callback(func(): _skippable = true)
 	_motion.tween_property(vs_mark, "modulate:a", 1.0, 0.1)
 	_motion.parallel().tween_property(vs_mark, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -144,7 +146,7 @@ func play(hero: String, opponent: String, locked_opponent: bool, step_text: Stri
 	_motion.tween_property(self, "modulate:a", 0.0, 0.35)
 	_motion.tween_callback(_end)
 
-## Remaining splash time (main.gd shortens READY by the same amount on skip).
+
 func remaining() -> float:
 	if not visible or _motion == null or not _motion.is_valid(): return 0.0
 	return maxf(0.0, SECONDS - _motion.get_total_elapsed_time())

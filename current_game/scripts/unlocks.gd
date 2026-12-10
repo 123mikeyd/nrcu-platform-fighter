@@ -1,24 +1,26 @@
 extends RefCounted
-# "A NEW FIGHTER APPROACHES" challenger fight; beat them to unlock them.
-#   Starters: Teknium, TurboFit, Doge Man.
-#   GGB      - finish two versus matches.
-#   Bobo     - heavy bag high score (BOBO_SCORE, best of any fighter).
-#   Witcheer - clear Story mode once.
-#   Mephisto - hardest gate: clear Story with all three starters AND unlock
-#              GGB, Bobo and Witcheer.
-# Ice Mage is a Story-only NPC and never playable. Dev Mode unlocks everything.
-# Save: user://nrcu_unlocks.json (keeps the older "story_clears" count).
+const ReleaseScope = preload("res://scripts/release_scope.gd")
+
+
+
+
+
+
+
 const PATH := "user://nrcu_unlocks.json"
 const BAG_PATH := "user://heavy_bag_best.json"
 const STARTERS := ["teknium", "turbofit", "doge_man"]
-const CHALLENGERS := ["ggb", "bobo", "witcheer", "mephisto"]   # check order
-const NEVER_PLAYABLE := ["ice_mage"]
+const CHALLENGERS := ["witcheer", "mephisto"]   # all other registered fighters start available
+const NEVER_PLAYABLE: Array[String] = []   # Don is playable in the beta
+const MEPHISTO_MATCHES := 3 # provisional assistant default; see header
+
 const GGB_MATCHES := 2
-# 4500 means shattering the core quickly - better than plain mashing.
+
+
 const BOBO_SCORE := 4500
 const CHALLENGER_DIFFICULTY := {"ggb": "normal", "bobo": "normal", "witcheer": "normal", "mephisto": "hard"}
 
-# Tests point these at scratch files; headless runs never touch the real save.
+
 static var path_override := ""
 static var bag_path_override := ""
 
@@ -36,14 +38,14 @@ static func _save(data: Dictionary) -> void:
 	var file := FileAccess.open(_path(), FileAccess.WRITE)
 	if file: file.store_string(JSON.stringify(data, "\t"))
 
-## Review launchers (tools/play_*.gd) open locked fighters and never save progress.
+
 static func review_launcher() -> bool:
 	var args := OS.get_cmdline_args()
 	var i := args.find("--script")
 	return i >= 0 and i + 1 < args.size() and args[i + 1].begins_with("res://tools/")
 
-## Older headless tests (no scratch save) see the full roster, like Dev Mode.
-## Unlock tests opt in to real locks by setting path_override.
+
+
 static func legacy_headless() -> bool:
 	return path_override == "" and DisplayServer.get_name() == "headless"
 
@@ -54,7 +56,7 @@ static func _dev_on() -> bool:
 	var dev = tree.root.get_node_or_null("/root/DevMode")
 	return dev != null and dev.enabled
 
-# ------------------------------------------------------------------ queries
+
 static func story_clears() -> int:
 	return int(_load().get("story_clears", 0))
 
@@ -74,43 +76,44 @@ static func best_bag_score() -> int:
 	return best
 
 static func earned(id: String) -> bool:
-	return id in STARTERS or id in _load().get("unlocked", [])
+	if ReleaseScope.active(): return ReleaseScope.available(id)
+	if id not in load("res://scripts/roster.gd").ids(): return false
+	return id not in CHALLENGERS or id in _load().get("unlocked", [])
 
-## Real play hides Story-only NPCs; review launchers and older tests keep them.
+
 static func hide_npcs() -> bool:
 	return not (review_launcher() or legacy_headless())
 
 static func is_playable(id: String) -> bool:
+	if ReleaseScope.active(): return ReleaseScope.available(id)
 	if id in NEVER_PLAYABLE: return not hide_npcs()
 	return _dev_on() or earned(id)
 
 static func is_locked(id: String) -> bool:
 	return not is_playable(id)
 
+static func mephisto_match_threshold() -> int:
+	return maxi(1, int(ProjectSettings.get_setting("beta_unlocks/mephisto_matches", MEPHISTO_MATCHES)))
+
 static func condition_met(id: String) -> bool:
 	match id:
-		"ggb": return versus_matches() >= GGB_MATCHES
-		"bobo": return best_bag_score() >= BOBO_SCORE
 		"witcheer": return story_clears() >= 1
-		"mephisto":
-			var heroes := story_heroes()
-			for s in STARTERS:
-				if s not in heroes: return false
-			return earned("ggb") and earned("bobo") and earned("witcheer")
+		"mephisto": return versus_matches() >= mephisto_match_threshold()
 	return false
 
-## Next fighter waiting to challenge the player, or "" (never in Dev Mode).
+
 static func next_challenger() -> String:
+	if ReleaseScope.active(): return ""
 	if _dev_on(): return ""
 	for id in CHALLENGERS:
 		if not earned(id) and condition_met(id): return id
 	return ""
 
-# Back-compat for older callers.
+
 static func mephisto_unlocked() -> bool:
 	return is_playable("mephisto")
 
-# ------------------------------------------------------------------ records
+
 static func record_versus_match() -> void:
 	var data := _load()
 	data["versus_matches"] = int(data.get("versus_matches", 0)) + 1
@@ -131,13 +134,13 @@ static func record_unlock(id: String) -> void:
 	data["unlocked"] = unlocked
 	_save(data)
 
-# ------------------------------------------------------------------ UI
+
 static func locked_text() -> String:
 	return "??? (Locked)"
 
-## Grey out locked fighters in an OptionButton. Item metadata (String id) wins;
-## otherwise index i maps to ids[i]. names[i] (if given) is the unlocked label,
-## else the roster display name. Never leaves a locked fighter selected.
+
+
+
 static func apply_to_option(option: OptionButton, ids: Array, names: Array = []) -> void:
 	var roster = load("res://scripts/roster.gd")
 	for i in option.item_count:
@@ -146,7 +149,7 @@ static func apply_to_option(option: OptionButton, ids: Array, names: Array = [])
 		if id == "" or option.is_item_separator(i): continue
 		var locked := is_locked(id)
 		option.set_item_disabled(i, locked)
-		option.set_item_text(i, locked_text() if locked else (names[i] if i < names.size() else roster.display_name(id)))
+		option.set_item_text(i, "Bobo — Coming soon" if ReleaseScope.coming_soon(id) else (locked_text() if locked else (names[i] if i < names.size() else roster.display_name(id))))
 	if option.item_count > 0 and option.selected >= 0 and option.is_item_disabled(option.selected):
 		for i in option.item_count:
 			if not option.is_item_disabled(i) and not option.is_item_separator(i):

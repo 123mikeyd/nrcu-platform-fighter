@@ -10,14 +10,16 @@ func key(code,down):
 func check(ok,label):
  if not ok:failures.append(label);print("FAIL ",label)
 func run_test():
+ # Internal preserved Story regression; not an advertised release mode.
+ ProjectSettings.set_setting("release/v069_scope", false)
  a=load("res://scenes/main.tscn").instantiate();root.add_child(a);current_scene=a
  await frames(2)
- # Story encounter 1 is live Bobo (headless legacy roster: every hero selectable).
+
  a.open_story()
  for i in a.story_character.item_count:
   if a.story_character.get_item_metadata(i)=="turbofit":a.story_character.select(i)
  a.story_action.pressed.emit();await frames(2);a.story_vs.skip();await frames(125)
- # Ordinary key attack against live Bobo, no injected damage for this check.
+
  a.player_one.reset_fighter(Vector3(-1,0.2,0),true);a.player_one.controls_enabled=true;a.player_one.facing=1
  await frames(30)
  var hp=a.player_two.health
@@ -40,7 +42,7 @@ func run_test():
   check(a.player_two.stocks>0,"bot remains alive "+world)
   check(contacts>20,"bot floor contacts "+world)
   check(min_distance<3.0,"bot reaches opponent "+world)
-  # Deterministic double-jump recovery trial through native key edges; not a natural match.
+
   a.player_two.control_type="human";a.player_two.controls_enabled=false
   a.player_one.reset_fighter(Vector3(-4,2,0),true);a.player_one.controls_enabled=true
   await frames(50)

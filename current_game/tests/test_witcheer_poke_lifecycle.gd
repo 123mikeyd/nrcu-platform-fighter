@@ -10,11 +10,19 @@ func frames(n):
 func check(ok,msg):
  print(('PASS: ' if ok else 'FAIL: ')+msg)
  if not ok:failures+=1
+func ready_match(a):
+ var deadline=Time.get_ticks_msec()+65000
+ while a.preparing and Time.get_ticks_msec()<deadline:await process_frame
+ check(not a.preparing and a.fighters.size()==2,'preparation finished with two fighters')
+ if a.preparing or a.fighters.size()!=2:quit(1);return false
+ await frames(100)
+ return true
 func run():
+ var u=load('res://scripts/unlocks.gd');u.path_override='user://fixture_unlocks.json';u._save({'unlocked':['witcheer']})
  var a=load('res://scenes/main.tscn').instantiate();root.add_child(a);await process_frame
  var ids=load('res://scripts/match_config.gd').CHARACTERS
  for i in 2:a.setup.rows[i].character.select(ids.find('witcheer'));a.setup.rows[i].kind.select(0)
- a.setup.rows[2].kind.select(2);a.setup.rows[3].kind.select(2);a.setup._refresh();a.setup._start();a.setup.choose_stage(0);a.setup.launch_match();await frames(100)
+ a.setup.rows[2].kind.select(2);a.setup.rows[3].kind.select(2);a.setup._refresh();a.setup._start();a.setup.choose_stage(0);a.setup.launch_match();if not await ready_match(a):return
  var f=a.fighters[0];var p=a.fighters[1];var v=f._visual_root.get_node('WitcheerVisual')
  for clip in ['CaneDownPokeV002']:
   for reason in ['cancel','freeze','grab','hit','disabled','KO','reset','airborne','setup']:

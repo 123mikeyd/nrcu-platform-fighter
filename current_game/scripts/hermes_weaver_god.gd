@@ -1,6 +1,6 @@
 extends Node3D
-## Hermes the Weaver: 3D backdrop god, arm motion synced to the movers, glowing threads, below-belt dissolve.
-## Owned by weaver_stage.gd (ported from Hermes_Weaver_Greybox). Purely visual: no collision, no gameplay authority.
+
+
 var trial                      # trial.gd (for movers / clock / MOVERS)
 var model: Node3D
 var sk: Skeleton3D
@@ -14,7 +14,7 @@ const MODEL_BELT := 0.95       # model-space belt height (m)
 var belt_y := -0.2
 var loaded := false
 
-# arm -> job.  Character .R arms are on screen-LEFT (-X); .L on screen-RIGHT (+X).
+
 const ARMS := {
 	"mid_R": {"upper":"upper_arm.R", "fore":"forearm.R", "palm":["f_middle.01.R","hand.R"], "side":-1, "job":"mover", "mover":0},
 	"mid_L": {"upper":"upper_arm.L", "fore":"forearm.L", "palm":["f_middle.01.L","hand.L"], "side":1, "job":"mover", "mover":1},
@@ -105,7 +105,7 @@ void fragment(){
 	m.set_shader_parameter("belt_y", belt)
 	return m
 
-# ---------- threads ----------
+
 func _thread_material(core: bool) -> ShaderMaterial:
 	var sh := Shader.new()
 	sh.code = """shader_type spatial;
@@ -156,7 +156,7 @@ func palm_world(arm_key: String) -> Vector3:
 	if i < 0: return Vector3.ZERO
 	return sk.global_transform * sk.get_bone_global_pose(i).origin
 
-# ---------- arm motion ----------
+
 func _rot(bn: String, angle: float):
 	if not bone_cache.has(bn): return
 	var axis: Vector3 = z_axis_parent[bn]
@@ -171,7 +171,7 @@ func animate(clock: float):
 		var up := 0.0; var out := 0.0
 		match a.job:
 			"mover":
-				# Hand traces a small loop in lockstep with its platform's ellipse (same phase + direction).
+
 				var d = trial.MOVERS[a.mover]
 				var spin: float = float(d.get("spin", 1))
 				var th: float = PI*0.5 - spin*TAU*trial.mover_u(a.mover, clock)
@@ -179,12 +179,12 @@ func animate(clock: float):
 				_rot(a.upper, side*deg_to_rad(11.0)*up)
 				_rot(a.fore, -side*deg_to_rad(13.0)*out)
 			"main":
-				# Holding the main platform steady: a slow, heavy breathing hold.
+
 				var b := sin(clock*TAU/9.0)
 				_rot(a.upper, side*deg_to_rad(2.5)*b)
 				_rot(a.fore, side*deg_to_rad(3.0)*sin(clock*TAU/9.0 + 1.2))
 			"abyss":
-				# Hauling threads up out of the smoke: slow alternating pulls.
+
 				var ph := clock*TAU/7.0 + (0.0 if side > 0 else PI)
 				_rot(a.upper, -side*deg_to_rad(6.0)*sin(ph))
 				_rot(a.fore, side*deg_to_rad(9.0)*sin(ph + 0.9))

@@ -1,5 +1,5 @@
 extends Node
-# Warm only data resources in workers. No fighter instances or game simulation.
+
 const Resources = preload("res://scripts/frontend_resources.gd")
 var started := false
 var is_ready := false
@@ -10,8 +10,8 @@ var start_ms := 0
 var ready_ms := 0
 var prepared_scene: PackedScene
 func _exit_tree() -> void:
- # Finish owned requests before engine teardown, including early window close.
- # load_threaded_get may block here; ordinary frame polling stays asynchronous.
+
+
  for path in pending:
   if ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
    ResourceLoader.load_threaded_get(path)

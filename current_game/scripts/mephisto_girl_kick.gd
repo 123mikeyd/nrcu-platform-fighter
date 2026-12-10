@@ -1,5 +1,5 @@
 extends RefCounted
-# Approved native GoalkeeperKick, full source timing; only ground down-basic.
+
 const ENTRY=.18
 const SOURCE=59.0/30.0
 const RECOVERY=.24
@@ -32,8 +32,8 @@ func present(time:float):
  v.current_clip="Girl2/GoalkeeperKick";v.source_frame=1+source*30
 func tick(previous:float,time:float):
  if time<LOW_START or previous>LOW_END:return
- # Sweep actual native ankle-to-toe positions only during the low pass.
- # Sampling the source clock prevents a low pass being skipped at a slow tick.
+
+
  var first=maxf(previous,LOW_START);var last=minf(time,LOW_END)
  var steps=maxi(1,int(ceil((last-first)*240)))
  for step in range(steps+1):

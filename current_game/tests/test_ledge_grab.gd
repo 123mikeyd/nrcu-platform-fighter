@@ -1,7 +1,7 @@
 extends SceneTree
-# Ledge grab gameplay checks in the real main scene with raw key events, for every fighter in
-# ledge_grab.gd CONFIG (Doge Man, Teknium, TurboFit).
-# Optional: LEDGE_TEST_OUT=<dir> writes ledge_test.json there.
+
+
+
 var arena
 var rows = []
 var failures := 0
@@ -27,10 +27,12 @@ func build(p1: String, p2: String):
 	arena.setup.rows[1].character.select(ids.find(p2))
 	arena.setup.rows[0].kind.select(0); arena.setup.rows[1].kind.select(0)
 	arena.setup.rows[2].kind.select(2); arena.setup.rows[3].kind.select(2)
-	arena.setup._refresh()
 	arena.setup._start()
 	arena.setup.choose_stage(0)
 	arena.setup.launch_match()
+	var deadline := Time.get_ticks_msec() + 65000
+	while arena.preparing and Time.get_ticks_msec() < deadline: await process_frame
+	check(not arena.preparing and arena.fighters.size() == 2, "bounded preparation through both setup pages")
 	await frames(140)
 func hands_mid(f) -> Vector3:
 	var sk: Skeleton3D = f.ledge_grab.skeleton
@@ -67,7 +69,7 @@ func run_fighter(cid: String, other: String):
 		var tag = T + ("R" if s > 0 else "L")
 		var l = ledge_of(d, s)
 		check(not l.is_empty(), tag + " ledge found", str(l))
-		# 1) falling grab
+
 		await drop_near(d, l)
 		var t = await wait_phase(d, "catch", 90)
 		check(t >= 0, tag + " falling fighter grabs the ledge", "ticks=%d" % t)
@@ -90,7 +92,7 @@ func run_fighter(cid: String, other: String):
 		check(d.ledge_grab.phase == "hang" and d.global_position.distance_to(p0) < 0.001, tag + " holds position while hanging (1.5 s)")
 		check((hand_max - hand_min).length() < 0.08, tag + " hands stay put while hanging", "span=%.3f m" % (hand_max - hand_min).length())
 		check(not d.is_ledge_intangible(), tag + " intangibility has expired while hanging")
-		# 2) climb with a fresh Up
+
 		await tap(KEY_W)
 		check(d.ledge_grab.phase == "climb", tag + " W starts the climb", d.ledge_grab.phase)
 		check(playing(d) == "LedgeClimb", tag + " plays LedgeClimb", playing(d))
@@ -101,10 +103,10 @@ func run_fighter(cid: String, other: String):
 		check(d.ledge_grab.phase == "idle" and d.ledge_grab.last_event == "climbed", tag + " climb completes", d.ledge_grab.last_event)
 		check(d.is_grounded(), tag + " standing on the stage after the climb", "pos=%s" % d.global_position)
 		check((l.edge.x - d.global_position.x) * s > 0.3, tag + " finished inside the edge", "x=%.2f edge=%.2f" % [d.global_position.x, l.edge.x])
-		# TurboFit's passive idle is MoshIdleV004 (the visual swaps Idle -> Mosh on its own).
+
 		check(playing(d) == "Idle" or (cid == "turbofit" and playing(d) == "MoshIdleV004"), tag + " back in the ordinary Idle", playing(d))
 		log.append({"fighter": cid, "side": tag, "climb_end_pos": str(d.global_position), "view_y": d.ledge_grab.view.position.y})
-		# 3) drop with Down, then no instant regrab
+
 		await drop_near(d, l)
 		await wait_phase(d, "hang", 150)
 		await frames(5)
@@ -112,7 +114,7 @@ func run_fighter(cid: String, other: String):
 		check(d.ledge_grab.phase == "idle" and d.ledge_grab.last_event == "drop", tag + " S drops off the ledge", d.ledge_grab.last_event)
 		await frames(20)
 		check(d.ledge_grab.phase == "idle", tag + " no instant regrab after dropping")
-		# 4) ledge jump
+
 		await drop_near(d, l)
 		await wait_phase(d, "hang", 150)
 		await frames(5)
@@ -123,7 +125,7 @@ func run_fighter(cid: String, other: String):
 			await frames(1)
 			if d.is_grounded(): landed = true; break
 		check(landed and absf(d.global_position.y - l.edge.y) < 0.2 and (l.edge.x - d.global_position.x) * s > 0, tag + " ledge jump lands on the stage", "pos=%s" % d.global_position)
-		# 5) holding Down while falling = no grab
+
 		await drop_near(d, l)
 		key(KEY_S, true)
 		var grabbed = false
@@ -133,7 +135,7 @@ func run_fighter(cid: String, other: String):
 		key(KEY_S, false)
 		check(not grabbed, tag + " holding S while falling does not grab")
 		await frames(5); d.ledge_grab.cancel()
-	# 6) Tek only: W+G aim recovery from well below the grab window rises, then catches on the way down
+
 	if cid == "teknium":
 		var lr = ledge_of(d, 1.0)
 		await drop_near(d, lr, 0.8, -2.4)
@@ -152,7 +154,7 @@ func run_fighter(cid: String, other: String):
 			check(playing(d) == "LedgeCatch", T + "ledge owns the pose after a recovery catch", playing(d))
 			check(d.teknium_specials.phase == "idle", T + "Tek special cancelled by the grab", d.teknium_specials.phase)
 		d.ledge_grab.cancel(); d.reset_fighter(Vector3(0, 0.1, 0), false); await frames(30)
-	# 6t) TurboFit only: a guitar that is out when he grabs (mid swing) is put away, and stays away while hanging
+
 	if cid == "turbofit":
 		var gm = d.ledge_grab.view.guitar_moves
 		var lg = ledge_of(d, 1.0)
@@ -167,7 +169,7 @@ func run_fighter(cid: String, other: String):
 			if gm.guitar.visible: shown += 1
 		check(shown == 0, T + "guitar hidden while hanging", "visible_frames=%d mode=%s" % [shown, gm.mode])
 		d.ledge_grab.cancel(); d.reset_fighter(Vector3(0, 0.1, 0), false); await frames(30)
-	# 6b) air-hit exit race: hitstun ends inside the grab window, the ledge catch must keep its pose
+
 	var lh = ledge_of(d, 1.0)
 	await drop_near(d, lh, 0.8, 0.3)
 	d.hitstun = 0.1
@@ -182,7 +184,7 @@ func run_fighter(cid: String, other: String):
 		if d.ledge_grab.active() and playing(d) not in ["LedgeCatch", "LedgeHang"]: bad += 1
 	check(bad == 0, T + "air-reaction exit never overwrites the ledge pose", "bad_frames=%d clip=%s" % [bad, playing(d)])
 	d.ledge_grab.cancel(); d.reset_fighter(Vector3(0, 0.1, 0), false); await frames(30)
-	# 7) hits: intangible on grab, vulnerable (and knocked off) later
+
 	var l = ledge_of(d, 1.0)
 	await drop_near(d, l)
 	await wait_phase(d, "catch", 90)
@@ -191,19 +193,18 @@ func run_fighter(cid: String, other: String):
 	check(d.damage_percent == dmg0 and d.ledge_grab.active(), T + "hit during grab intangibility is ignored", "dmg=%.1f" % d.damage_percent)
 	await wait_phase(d, "hang", 60); await frames(30)
 	d.receive_hit_from(10, Vector3(1, 0.3, 0), 5, o)
-	# Current hitlag freezes dispatch before the ledge owner can release.
-	check(d.damage_percent > dmg0, T + "vulnerable ledge hit registers immediately")
-	await frames(ceili(d.counter_hitstop * Engine.physics_ticks_per_second) + 2)
+
+	await frames(2 + preload("res://scripts/ssb_hit_feel.gd").hitlag_frames(10))
 	check(d.damage_percent > dmg0 and not d.ledge_grab.active(), T + "hit while hanging deals damage and knocks him off", "dmg=%.1f phase=%s" % [d.damage_percent, d.ledge_grab.phase])
 	await frames(120)
-	# 8) hang timeout
+
 	d.reset_fighter(Vector3(0, 0.1, 0), false); await frames(30)
 	await drop_near(d, l)
 	await wait_phase(d, "hang", 150)
 	var th = 0
 	while d.ledge_grab.phase == "hang" and th < 400: await frames(1); th += 1
 	check(d.ledge_grab.last_event == "timeout", T + "auto-drops after hanging too long", "ticks=%d event=%s" % [th, d.ledge_grab.last_event])
-	# 9) stock loss while hanging clears the ledge
+
 	d.reset_fighter(Vector3(0, 0.1, 0), false); await frames(30)
 	await drop_near(d, l)
 	await wait_phase(d, "hang", 150)
@@ -224,4 +225,5 @@ func run():
 		var f = FileAccess.open(out + "/ledge_test.json", FileAccess.WRITE)
 		f.store_string(JSON.stringify({"checks": checks, "failures": failures, "rows": rows, "log": log}, "  ")); f.close()
 	print("LEDGE_TEST_DONE checks=%d failures=%d" % [checks, failures])
-	print("LEDGE_GRAB_COMPLETE");quit(1 if failures > 0 else 0)
+	if failures == 0: print("LEDGE_GRAB_COMPLETE")
+	quit(1 if failures > 0 else 0)

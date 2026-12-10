@@ -1,5 +1,5 @@
 extends Node
-# Isolated Air Doge: native imported skeleton, gameplay seconds, grab-only GGB hull.
+
 const Receivers=preload("res://scripts/body_hurtboxes.gd")
 const START_TIME=0.16
 const ACTIVE_TIME=0.40
@@ -65,9 +65,9 @@ func source_frame()->float:
   "photo":return lerpf(28,36,clampf(elapsed/PHOTO_TIME,0,1))
   "throw":return lerpf(36,43,clampf(elapsed/THROW_TIME,0,1))
   "fall":
-   # Finish the approved tuck-to-extension once, then keep its late extended
-   # motion alive on long drops. Reuse source poses, never a hurt spin or a
-   # held landing/crouch endpoint; terrain alone enters frames 88..114.
+
+
+
    if elapsed<=.65:return lerpf(45,88,elapsed/.65)
    return 74.0+14.0*cos((elapsed-.65)*TAU/1.2) # smooth 60..88 extension cycle
   "landing":return lerpf(88,114,clampf(elapsed/LANDING_RECOVERY_TIME,0,1))
@@ -77,19 +77,19 @@ func present():
  actor.facing=facing;actor._visual_root.scale=Vector3.ONE;actor._visual_root.rotation=Vector3.ZERO
  view.flight_root.rotation=Vector3.ZERO;view.model.rotation.y=facing*PI/2
  if phase=="fall":
-  # Helpless (special) fall after a miss or a released catch: the approved
-  # skydiver wiggle loop plays on its own clock instead of the old
-  # tuck/extension cycle. Short blend so the catch/throw pose eases in.
+
+
+
   if view.current_clip!=HELPLESS_CLIP:
    view.animation_player.speed_scale=1;view.animation_player.play(HELPLESS_CLIP,HELPLESS_BLEND)
   view.current_clip=HELPLESS_CLIP;view.animation_player.speed_scale=1
  else:
   var clip="AirDoge_"+kind+"_"+branch
   if phase=="landing":
-   # Ease from the helpless loop into the approved feet-first landing.
-   # AnimationPlayer blends advance on its own clock (stalled at speed 0),
-   # so the landing runs at the rate that covers source frames 88..114 in
-   # LANDING_RECOVERY_TIME, and its final frame is pinned on release.
+
+
+
+
    var rate=(26.0/30.0)/LANDING_RECOVERY_TIME
    if view.current_clip!=clip:
     view.animation_player.play(clip,LANDING_BLEND*rate);view.animation_player.seek(87.0/30.0,false)
@@ -103,8 +103,8 @@ func watchdog():
  if not valid_actor() or actor.stocks!=actor_stock:cancel();return
  if is_instance_valid(victim) and (not victim.controls_enabled or victim.stocks!=victim_stock or victim.freeze_remaining>0 or victim.hitstun>0 or victim.caught_by!=self):cancel()
 func before_input(delta):
- # Release before input eligibility/arbitration, not one frame after dispatch.
- # Keep the authored endpoint while sharing one clock with the landing lock.
+
+
  if phase=="landing" and elapsed+delta+0.000001>=LANDING_RECOVERY_TIME:
   elapsed=LANDING_RECOVERY_TIME;present();actor.landing_lag=0;cancel()
 func before_move(delta,input):
@@ -129,7 +129,7 @@ func after_move(delta):
   detach();phase="landing";elapsed=0;actor.landing_lag=LANDING_RECOVERY_TIME
  present()
  if phase=="catch" and delta>0:
-  # Half-open [0,.40): exactly 24 samples at nominal 60 Hz including entry.
+
   if elapsed<ACTIVE_TIME-0.000001:
    active_ticks+=1;capture()
   else:phase="fall";elapsed=0;previous_valid=false
@@ -151,8 +151,8 @@ func sync_ggb():
    var s=CollisionShape3D.new();s.shape=mesh.mesh.create_convex_shape(true,true);b.add_child(s);f.add_child(b);ggb_receivers[f]=b
   var body=ggb_receivers[f];body.global_transform=mesh.global_transform;body.collision_layer=0;body.force_update_transform()
 func query_hulls(enabled):
- # Default-mask rays in unrelated attacks must NEVER see these grab-only hulls.
- # Enabled only inside this synchronous query, with no awaits/callback dispatch.
+
+
  for f in ggb_receivers:
   if is_instance_valid(f) and is_instance_valid(ggb_receivers[f]):
    ggb_receivers[f].collision_layer=8 if enabled and eligible(f) else 0

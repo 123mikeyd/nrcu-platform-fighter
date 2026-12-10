@@ -1,7 +1,7 @@
 extends Node
-# Installed v003 Tyson: 0..60 at 60fps. No source asset edits.
-# Provisional balance: .12 startup, .30 defense, .30 whiff recovery;
-# triggered hook .18 startup + .10 pressure + .37 recovery, incoming *1.5.
+
+
+
 const ACTIVE_START := 0.12
 const ACTIVE_END := 0.42
 const WHIFF_END := 0.72
@@ -88,7 +88,7 @@ func tick(delta: float):
         strike()
     if elapsed >= (WHIFF_END if phase == "stance" else HOOK_TOTAL): cancel()
 func strike():
-    # Short attached pressure volume, not a projectile or attacker teleport.
+
     var query := PhysicsShapeQueryParameters3D.new()
     var box := BoxShape3D.new()
     box.size = Vector3(REACH-0.4,1.7,0.9)
@@ -131,7 +131,7 @@ func present():
     pressure.visible = phase == "hook" and elapsed >= HOOK_START and elapsed < HOOK_END
     pressure.scale.x = locked_facing
 func sound(impact: bool):
-    # Original synthesized pressure/noise; no external/licensing dependency.
+
     var stream := AudioStreamWAV.new()
     stream.format = AudioStreamWAV.FORMAT_16_BITS
     stream.mix_rate = 22050

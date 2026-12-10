@@ -64,11 +64,17 @@ CONTRACTS = [('test_story_video_contract', 'PASS: story video contract'),
              ('test_v069420_early_exit', 'V069420_EARLY_EXIT_COMPLETE'),
              ('test_v069420_help', 'V069420_HELP_COMPLETE'),
              ('test_witcheer_cane_airborne', 'WITCHEER_CANE_AIRBORNE_COMPLETE'),
-             ('test_witcheer_poke_lifecycle', 'WITCHEER_POKE_LIFECYCLE_COMPLETE')]
+             ('test_witcheer_poke_lifecycle', 'WITCHEER_POKE_LIFECYCLE_COMPLETE'),
+             ('doge_flame_isolated', 'DOGE_FLAME_ISOLATED_COMPLETE'),
+             ('doge_flame_contacts', 'DOGE_FLAME_CONTACT_COMPLETE'),
+             ('test_v069_availability', 'V069_AVAILABILITY_COMPLETE'),
+             ('test_small_browser_stages', 'SMALL_BROWSER_STAGE_COMPLETE')]
 
 # Native rendering remains a separate required local gate, not headless evidence.
 NATIVE_CONTRACTS = [item for item in CONTRACTS if item[0] in
                     ('test_v069420_frontend', 'test_v069420_help', 'test_v069420_early_exit')]
+# The skinned-body contact oracle requires a renderer, not headless mesh baking.
+NATIVE_CONTRACTS.append(('test_don_rko_contact', 'DON_RKO_CONTACT_COMPLETE'))
 
 
 def run_suite(engine, project, output, timeout=180, fresh_import=False, native=False):

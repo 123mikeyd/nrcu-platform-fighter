@@ -1,5 +1,5 @@
 extends Node3D
-# Cosmetic sleep indicator only: no timer, damage, input or collision ownership.
+
 var glyphs: Array[Label3D] = []
 var bubble: MeshInstance3D
 var clock := 0.0

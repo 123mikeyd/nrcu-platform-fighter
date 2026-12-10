@@ -4,9 +4,9 @@
 
 ## **A chaotic Smash-style party brawler starring the Nous Research Cinematic Universe.**
 
-Big personalities. Weird powers. Unlockable challengers. Ledges, lasers, guitar riffs, gummy bees, shadow guardians, and a Heavy Bag that is absolutely judging you.
+Big personalities. Weird powers. Ledges, lasers, guitar riffs, gummy bees and shadow guardians. Seven fighters available from the start in the reduced browser alpha.
 
-<a href="https://legends.123mikeyd.com/?edition=full-web-v002-friends-20261126">
+<a href="https://legends.123mikeyd.com/?edition=v0.6.9-alpha-20261209">
   <img src="images/play_browser_button.svg" alt="Play now in your browser" width="900">
 </a>
 
@@ -14,9 +14,9 @@ Big personalities. Weird powers. Unlockable challengers. Ledges, lasers, guitar 
   <img src="images/download_windows_button.svg" alt="Download the Windows tester build" width="680">
 </a>
 
-[📜 Patch v0.6.2 browser notes](PATCH_NOTES_v0.6.2.md) · [🃏 Full roster](ROSTER.md) · [📖 Meet the cast in the NRCU Vault](https://123mikeyd.github.io/Nous_Research_Cinematic_Universe/library/)
+[📜 v0.6.9 browser notes](docs/patch-v0.6.9.md) · [Controls and kit guide](https://legends.123mikeyd.com/guide.html) · [📖 Meet the cast in the NRCU Vault](https://123mikeyd.github.io/Nous_Research_Cinematic_Universe/library/)
 
-<sub>🚧 Public alpha / friend demo. It is unfinished, it is chaotic, and that is half the fun. Full browser friend-test: about 3.73 GB after Play. Desktop WebGL 2 recommended; phone compatibility and performance are not certified.</sub>
+<sub>🚧 Unfinished public alpha / friend demo. Reduced browser edition: approximately 2.38 GB compressed download after Play; approximately 2.94 GB reconstructed engine/game payload. Desktop WebGL 2 recommended; physical-phone performance and memory acceptance are not certified.</sub>
 
 </div>
 
@@ -26,7 +26,7 @@ Big personalities. Weird powers. Unlockable challengers. Ledges, lasers, guitar 
 
 **NRCU Platform Fighter** is a playable alpha for Mike's Nous Research Cinematic Universe fighter: a fast, ridiculous, community-character brawler built in Godot.
 
-Pick a starter, fight friends or CPUs, unlock challengers, run Story mode, chase Heavy Bag scores, and please report whatever breaks in the funniest way possible.
+Pick a fighter, fight friends or CPUs, and please report what breaks. This browser edition deliberately excludes Story and Bobo gameplay; previous full-content editions remain available separately.
 
 ---
 
@@ -36,8 +36,8 @@ Pick a starter, fight friends or CPUs, unlock challengers, run Story mode, chase
 
 <a href="ROSTER.md#-teknium--the-green-haired-master"><img src="images/roster/teknium.png" height="150" alt="Teknium"></a> <a href="ROSTER.md#-turbofit--the-quiet-riff"><img src="images/roster/turbofit.png" height="150" alt="TurboFit"></a> <a href="ROSTER.md#-doge-man--super-shiba"><img src="images/roster/doge_man.png" height="150" alt="Doge Man"></a> <a href="ROSTER.md#-ggb--the-gifted-gummy-bee"><img src="images/roster/ggb.png" height="150" alt="GGB"></a> <a href="ROSTER.md#-bobo--the-designer"><img src="images/roster/bobo.png" height="150" alt="Bobo"></a> <a href="ROSTER.md#-witcheer--the-luck-merchant"><img src="images/roster/witcheer.png" height="150" alt="Witcheer"></a> <a href="ROSTER.md#-mephisto--the-young-woman-and-her-shadow-guardian"><img src="images/roster/mephisto.png" height="150" alt="Mephisto"></a>
 
-**Teknium · TurboFit · Doge Man** are ready to go.<br>
-**GGB · Bobo · Witcheer · Mephisto** have to be *earned*. 🔓
+**Teknium · TurboFit · Doge Man · GGB · Don Piedro · Witcheer · Mephisto** are available immediately.<br>
+**Bobo: Coming soon.** Flownium is deferred. The linked historical roster artwork is not the release availability list.
 
 [Meet the fighters →](ROSTER.md)
 
@@ -58,18 +58,18 @@ Pick a starter, fight friends or CPUs, unlock challengers, run Story mode, chase
 ## 🕹️ Modes
 
 - **Versus:** up to 4 fighters — friends, CPUs, teams, chaos.
-- **Story:** win encounters, reveal locked challengers, and clear the run.
-- **Heavy Bag:** 15 seconds to break the bag and flex your score.
+- **Story:** Coming later (WIP); no Story payload in this reduced edition.
+- **Historical modes:** Story/unlocks/Heavy Bag descriptions in older notes do not promise availability in this browser edition.
 
 ---
 
-## 🕹️ Current browser friend-test — November 26, 2026
+## 🕹️ v0.6.9 reduced browser alpha
 
-The main Play button opens the separately hosted **full browser friend-test** (`full-web-v002-friends-20261126`). It remains an **unfinished alpha**, not a finished beta. About **3.73 GB** of engine and game data downloads after you choose Play. Desktop WebGL 2 is recommended; try 1v1 first. First-use shader preparation can pause, and phone compatibility and performance are not certified. Local play only; no online multiplayer.
+The main Play button opens the separately hosted **reduced browser alpha** (`v0.6.9-alpha-20261209`): selected Flame Uppercut, original non-spinning Doge side special, restored pre-spin Don RKO with bounded rear-contact repair, and simplified stage decoration without changing fighting geometry. No new spinning tackle, Story/Bobo gameplay or Flownium payload is included. Try 1v1 first. Local play only; no online multiplayer. First-use preparation and the decoded memory footprint remain substantial; lossless compression is not an FPS improvement.
 
-The Windows button still downloads **v0.6.1**. The [older GitHub Pages browser build](https://123mikeyd.github.io/nrcu-platform-fighter/) remains available as **Rain Street (November 9)**. The roster guide and version notes below describe the older repository snapshot; they are not a complete changelog for the separately hosted friend-test.
+The Windows button still downloads **v0.6.1**. The [previous full November 26 browser build](https://legends.123mikeyd.com/full-20261126/) is preserved separately. The [older GitHub Pages browser build](https://123mikeyd.github.io/nrcu-platform-fighter/) remains **Rain Street (November 9)**. The older version notes below describe their own editions, not the current reduced scope.
 
-Further fighter changes are in development and are **not included in this published build**. When reporting a bug, please include the edition, browser/device, mode, fighter and what happened.
+Deferred fighter changes are not included. When reporting a bug, include the edition, browser/device, mode, fighter and what happened. Physical-phone performance, physical gamepads and long sessions remain unverified.
 
 ## Previously in v0.6.2 — Legends, barks and Story movies
 
@@ -105,7 +105,7 @@ Useful reports:
 
 ## 🛠️ Code / build notes
 
-This repo contains an older public tester/source snapshot; it is not the source snapshot of the separately hosted November 26 friend-test. Build and verification details for the repository snapshot live in:
+The sanitized v0.6.9 source is in `current_game/`; the hosted `build.json` identifies its exact source commit and package hash. Original artwork/full local projects are not replaced by the reduced browser export. The configured source contracts and rendered Don contact matrix are in `tools/release_v06_runner.py` and `tools/don_rko_matrix.py`. Historical build notes remain in:
 
 - [TESTING.md](TESTING.md)
 - [WEB_BUILD.md](WEB_BUILD.md)

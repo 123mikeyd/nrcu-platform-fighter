@@ -1,5 +1,5 @@
 extends Node
-# ISOLATED REVIEW: rigid body + external graphic jaws, not an anatomical jaw rig.
+
 const HURT=preload("res://scripts/body_hurtboxes.gd")
 const DURATION=0.32
 var actor
@@ -54,8 +54,8 @@ func present():
  if kind=="down":
   offset=Vector3.DOWN*(.28 if airborne else .08)*drive
   if not airborne and elapsed<.09:offset=Vector3.UP*.14*sin(clampf(elapsed/.09,0,1)*PI)
- # Compact diagonal body ram: actual body, not a detached/remote hit sphere.
- # Pure vertical .28 movement could never bridge native capsule separation.
+
+
  if kind!="side":offset.x=attack_facing*.38*drive
  view.rotation.y=attack_facing*.48
  view.position=Vector3(0,view.NORMAL_HOVER,0)

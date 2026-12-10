@@ -1,5 +1,5 @@
 extends Control
-## Victory hold -> optional Turbo celebration -> Basilisk with full credit roll.
+
 signal finished
 const Credits = preload("res://scripts/story_credits.gd")
 const Movie = preload("res://scripts/story_video.gd")
@@ -110,7 +110,7 @@ func is_rolling() -> bool:
 
 func _process(delta: float) -> void:
 	if not _scrolling: return
-	# Track actual movie time, not scaled gameplay delta: credits and video end together.
+
 	_fallback_elapsed += delta
 	var seconds: float = movie.player.stream_position if movie.player.stream else _fallback_elapsed
 	var length: float = movie.player.get_stream_length() if movie.player.stream else 291.883
@@ -119,7 +119,7 @@ func _process(delta: float) -> void:
 
 func skip() -> void:
 	if not visible: return
-	# Skip the current presentation; Turbo's celebration never skips shared credits.
+
 	if phase == "celebration": movie.skip()
 	else: _end()
 

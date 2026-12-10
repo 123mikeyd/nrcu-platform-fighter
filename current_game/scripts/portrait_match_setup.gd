@@ -1,5 +1,6 @@
 extends "res://scripts/match_setup_legacy.gd"
-const ORDER=["teknium","doge_man","turbofit","ggb","bobo","witcheer","mephisto"]
+var ORDER: Array = ["teknium","doge_man","turbofit","ggb","bobo","witcheer","mephisto"]
+var tile_width := 160.0
 const CREAM=Color("f5ebd2")
 const GOLD=Color("dab373")
 const PC=Config.PLAYER_COLORS
@@ -20,7 +21,9 @@ var confirm_tween:Tween
 var costume_memory: Array = [{}, {}, {}, {}]
 var costume_characters: Array = ["", "", "", ""]
 var costume_previews := {}
-func tex(path:String)->Texture2D:return load(path) as Texture2D
+func tex(path:String)->Texture2D:
+
+ return load(path) as Texture2D if ResourceLoader.exists(path) else null
 func style(color:Color,border:Color,width:int=1)->StyleBoxFlat:
  var s=StyleBoxFlat.new();s.bg_color=color;s.border_color=border;s.set_border_width_all(width);s.set_corner_radius_all(5);return s
 func text(parent:Node,value:String,rect:Rect2,font:int=18,color:Color=CREAM)->Label:
@@ -35,6 +38,9 @@ func option(parent:Node,values:Array,rect:Rect2)->OptionButton:
  for v in values:o.add_item(v)
  o.position=rect.position;o.size=rect.size;o.add_theme_font_size_override("font_size",14);return o
 func _ready():
+ for id in Config.CHARACTERS:
+  if id not in ORDER:ORDER.append(id)
+ tile_width=floorf((1192.0-12.0*(ORDER.size()-1))/ORDER.size())
  theme=Style.make();set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
  var bg=TextureRect.new();bg.texture=load("res://assets/menu/weaver_menu.webp");bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);bg.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;bg.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;bg.mouse_filter=Control.MOUSE_FILTER_IGNORE;add_child(bg)
  var tint=ColorRect.new();tint.color=Color(.025,.065,.07,.91);tint.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);tint.mouse_filter=Control.MOUSE_FILTER_IGNORE;add_child(tint)
@@ -46,10 +52,10 @@ func _ready():
  roster=HBoxContainer.new();roster.name="RosterGrid";roster.position=Vector2(44,131);roster.size=Vector2(1192,130);roster.add_theme_constant_override("separation",12);canvas.add_child(roster)
  for i in ORDER.size():
   var id=ORDER[i];portraits[id]=tex("res://assets/character_select/"+id+"_full.png")
-  var b=Button.new();b.name="Portrait_"+id;b.custom_minimum_size=Vector2(160,128);roster.add_child(b)
-  picture(b,tex("res://assets/costume_previews/bobo_01_icon.png" if id=="bobo" else "res://assets/character_select/"+id+"_icon.png"),Rect2(7,5,146,96)).name="Portrait"
-  var title=text(b,display_name(id),Rect2(2,99,156,22),16);title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;title.name="Name"
-  text(b,"",Rect2(5,4,150,22),14).name="Markers"
+  var b=Button.new();b.name="Portrait_"+id;b.custom_minimum_size=Vector2(tile_width,128);roster.add_child(b)
+  picture(b,tex("res://assets/costume_previews/bobo_01_icon.png" if id=="bobo" else "res://assets/character_select/"+id+"_icon.png"),Rect2(7,5,tile_width-14,96)).name="Portrait"
+  var title=text(b,display_name(id),Rect2(2,99,tile_width-4,22),16);title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;title.name="Name"
+  text(b,"",Rect2(5,4,tile_width-10,22),14).name="Markers"
   tiles[id]=b;b.pressed.connect(select_fighter.bind(id));b.mouse_entered.connect(focus_portrait.bind(i,false));b.focus_entered.connect(focus_portrait.bind(i,true))
  text(canvas,"YOUR LINEUP",Rect2(44,274,200,20),14,GOLD);text(canvas,"CLICK A PLAYER HEADER TO CHANGE THEIR PICK",Rect2(670,274,560,20),13,Color("8eaaa4"))
  for i in 4:
@@ -86,7 +92,7 @@ func _ready():
   text(settings,"P%d"%(i+1),Rect2(28,74+i*57,60,36),22,PC[i]);settings.add_child(rows[i].device);rows[i].device.position=Vector2(105,74+i*57);rows[i].device.size=Vector2(705,38)
  button(settings,"DONE",Rect2(670,306,140,36)).pressed.connect(func():settings.hide())
  var story=Button.new();story.name="StoryModeButton";story.visible=false;canvas.add_child(story);story.pressed.connect(func():story_requested.emit())
- var bag=Button.new();bag.name="HeavyBagButton";bag.visible=false;canvas.add_child(bag);bag.pressed.connect(func():heavy_bag_requested.emit())
+
  glove=picture(canvas,tex("res://assets/character_select/glove_curled.svg"),Rect2(0,0,96,102));glove.name="SelectionGlove";glove.z_index=100
  ready_ui=true;resized.connect(fit_canvas);visibility_changed.connect(update_cursor);fit_canvas();_refresh();update_cursor()
 func display_name(id:String)->String:return "Bobo" if id=="bobo" else Config.NAMES[Config.CHARACTERS.find(id)]
@@ -105,7 +111,7 @@ func focus_portrait(i:int,keyboard:bool):
  refresh_tiles()
 func select_fighter(id:String):
  if settings.visible or is_instance_valid(help_page):return
- if Unlocks.is_locked(id):error_label.text="Win this fighter's challenger battle to unlock them.";return
+ if Unlocks.is_locked(id):error_label.text="Bobo — Coming soon" if preload("res://scripts/release_scope.gd").coming_soon(id) else "Win this fighter's challenger battle to unlock them.";return
  if rows[active_slot].kind.selected==2:rows[active_slot].kind.select(1 if active_slot>0 else 0)
  rows[active_slot].character.select(Config.CHARACTERS.find(id));confirmations+=1;error_label.text="";_refresh()
  if confirm_tween:confirm_tween.kill()
@@ -149,6 +155,11 @@ func refresh_tiles():
  for i in ORDER.size():
   var id=ORDER[i];var b=tiles[id];var locked=Unlocks.is_locked(id)
   b.get_node("Portrait").modulate=Color(.06,.12,.13,1) if locked else Color.WHITE;b.get_node("Name").text="???" if locked else display_name(id)
+  var soon=preload("res://scripts/release_scope.gd").coming_soon(id)
+  b.disabled=soon
+  if soon:
+   b.get_node("Name").text="Bobo · Coming soon";b.get_node("Name").add_theme_font_size_override("font_size",12)
+   b.get_node("Portrait").modulate=Color(.6,.6,.6,1)
   var marks=""
   for j in rows.size():
    if rows[j].kind.selected!=2 and rows[j].character.get_selected_metadata()==id:marks+="P%d "%(j+1)
@@ -159,7 +170,7 @@ func _process(delta):
  pad_wait=maxf(0,pad_wait-delta);glove.visible=not settings.visible and not is_instance_valid(help_page)
  Input.set_mouse_mode(Input.MOUSE_MODE_HIDDEN if glove.visible else Input.MOUSE_MODE_VISIBLE)
  if using_pointer:glove.position=canvas.get_local_mouse_position()-Vector2(29.4,3)
- else:glove.position=roster.position+Vector2(hover_index*172+80,52)
+ else:glove.position=roster.position+Vector2(hover_index*(tile_width+12)+tile_width/2,52)
  if pad_wait<=0 and not settings.visible and not is_instance_valid(help_page):
   for pad in Input.get_connected_joypads():
    var axis=Input.get_joy_axis(pad,JOY_AXIS_LEFT_X)

@@ -1,5 +1,5 @@
 extends Node3D
-# Original, collision-free scenic dressing. Animation lives entirely in this owner.
+
 var level_id := "toy_room"
 var clock := 0.0
 var movers: Array = []
@@ -105,7 +105,7 @@ func fabric(pos: Vector3,width: float,height: float,mat: Material,parent: Node,f
     m.cull_mode = BaseMaterial3D.CULL_DISABLED
     return mesh(st.commit(),pos,m,parent)
 func room():
-    # Textured broad shelf fronts and actual horizontal tops, inset joinery.
+
     for p in preload("res://scripts/stage_layouts.gd").surfaces(level_id):
         box(p[0]+Vector3(0,0,p[1].z/2+0.025),Vector3(p[1].x,p[1].y*0.85,0.055),wood)
         box(p[0]+Vector3(0,p[1].y/2+0.005,0),Vector3(p[1].x,0.012,p[1].z),wood)
@@ -113,7 +113,7 @@ func room():
             for y in [-0.10,0.10]:
                 var screw = cylinder(p[0]+Vector3(x,y,p[1].z/2+0.065),0.036,0.014,gold)
                 screw.rotation.x = PI/2
-    # Panelled lower wall with skirting and chair rail; patterned upper wall.
+
     var wallpaper = material(Color(0.60,0.60,0.60),"res://assets/stages/detail/star_wallpaper.png")
     wallpaper.uv1_scale = Vector3(9,2,1)
     box(Vector3(0,7,-8.77),Vector3(45,10,0.02),wallpaper)
@@ -122,7 +122,7 @@ func room():
     for x in range(-22,23,2):
         box(Vector3(x,-0.15,-8.53),Vector3(0.10,3.1,0.1),cream)
     for y in [-1.65,1.45]: box(Vector3(0,y,-8.45),Vector3(45,0.14,0.23),cream)
-    # Window curtains are pleated triangle meshes, not slabs.
+
     line(Vector3(-12.8,6.6,-7.9),Vector3(-5.3,6.6,-7.9),0.08,wood)
     var curtain_mat = material(Color(0.44,0.19,0.13))
     for x in [-12.0,-6.0]:
@@ -131,7 +131,7 @@ func room():
         moving(curtain,"sway",0.009,0.55)
         ring(Vector3(x,3.4,-7.65),0.39,0.045,gold).rotation.x = PI/2
     box(Vector3(-9,1.3,-7.8),Vector3(6.5,0.18,0.85),cream)
-    # Framed, original child's drawing, tape corners, colored pencils.
+
     box(Vector3(2.4,3.65,-8.2),Vector3(2.8,3.52,0.16),wood)
     var art = material(Color(0.72,0.72,0.72),"res://assets/stages/detail/crayon_poster.png")
     art.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -142,7 +142,7 @@ func room():
     for x in [1.2,3.6]:
         var tape = box(Vector3(x,5.20,-8.0),Vector3(0.55,0.18,0.03),cream)
         tape.rotation.z = 0.22 if x < 2.0 else -0.2
-    # Teddy seated beside the books.
+
     var teddy = node("TeddyBear",Vector3(-14,0.0,-5.1))
     var fur = material(Color(0.31,0.15,0.065))
     var muzzle = material(Color(0.56,0.38,0.20))
@@ -156,7 +156,7 @@ func room():
     ball(Vector3(0,1.1,0.55),Vector3(0.70,0.45,0.27),muzzle,teddy)
     ball(Vector3(0,1.23,0.72),Vector3(0.19,0.13,0.09),material(Color(0.035,0.025,0.018)),teddy)
     ring(Vector3(0,0.67,0),0.50,0.10,curtain_mat,teddy)
-    # Stacking rings and alphabet blocks form two deliberately grouped toys.
+
     cylinder(Vector3(13.4,-1.35,-4.2),0.9,0.22,wood)
     cylinder(Vector3(13.4,-0.1,-4.2),0.10,2.4,cream)
     var colors = [Color(0.45,0.12,0.08),Color(0.53,0.31,0.06),Color(0.12,0.31,0.27),Color(0.13,0.25,0.42)]
@@ -172,7 +172,7 @@ func room():
         l.pixel_size = 0.008
         l.position.z = 0.43
         b.add_child(l)
-    # Bedside lamp: turned foot, stem, tapered fabric shade and warm static light.
+
     cylinder(Vector3(11,1.94,-6),0.62,0.18,gold)
     cylinder(Vector3(11,2.65,-6),0.095,1.4,gold)
     cylinder(Vector3(11,3.42,-6),1.0,1.18,cream,self,0.53)
@@ -184,7 +184,7 @@ func room():
     lamp.light_energy = 0.8
     lamp.omni_range = 5.0
     add_child(lamp)
-    # Slow mobile entirely in the side/back volume, away from central silhouettes.
+
     var mobile = node("HangingStarMobile",Vector3(14,9,-6))
     moving(mobile,"sway",0.065,0.48)
     line(Vector3(0,2,0),Vector3.ZERO,0.018,cream,mobile)
@@ -194,7 +194,7 @@ func room():
         var drop := 0.7+(i%3)*0.5
         line(Vector3(x,0,0),Vector3(x,-drop,0),0.012,cream,mobile)
         star(Vector3(x,-drop-0.27,0),0.32,mobile)
-    # Wood planks and oval woven rug visible around the arena.
+
     for x in range(-18,19): box(Vector3(x,-1.835,-2),Vector3(0.017,0.015,14),wood)
     for i in 8:
         var r = ring(Vector3(0,-1.82,-3),3.4+i*0.17,0.05,material(colors[i%4]))
@@ -220,7 +220,7 @@ func arch(origin: Vector3, size: float):
         var vine = material(Color(0.10,0.25,0.19))
         line(Vector3(-2.5+i*0.23,0,1.0),Vector3(-2.5+i*0.23,-0.8-i*0.23,1.1),0.035,vine,p)
 func sky():
-    # Inlaid platform fascias, bevel courses, engraved framed panels.
+
     for p in preload("res://scripts/stage_layouts.gd").surfaces(level_id):
         var pos: Vector3 = p[0]
         var dim: Vector3 = p[1]
@@ -236,7 +236,7 @@ func sky():
             diamond.rotation.z = PI/4
         for x in [-dim.x*0.39,dim.x*0.39]:
             cylinder(pos+Vector3(x,-dim.y*0.75,0),0.12,dim.y*0.6,stone,self,0.5)
-    # Repeated architecture with deliberate depth and silhouette variation.
+
     arch(Vector3(-14,1,-13),1.35)
     arch(Vector3(14,1,-17),1.4)
     arch(Vector3(-5,1,-28),0.95)
@@ -260,7 +260,7 @@ func sky():
             var blade = cylinder(Vector3(-1.8+j*0.34,0.31,0.8),0.07,0.35+(j%3)*0.1,grass,island,0.0)
             blade.rotation.z = (j%3-1)*0.25
         moving(island,"drift",0.25,0.12+i*0.014)
-    # Silken banners on the outer columns, outside fighter silhouettes.
+
     for x in [-10.8,10.8]:
         for y in [-1.7,3.6]: cylinder(Vector3(x,y,-6),0.77,0.18,gold)
         for j in 8:
@@ -271,7 +271,7 @@ func sky():
         fabric(Vector3.ZERO,1.5,2.4,material(Color(0.10,0.27,0.38)),banner,1.5)
         moving(banner,"sway",0.035,0.72)
         for y in [-0.2,-2.15]: box(Vector3(0,y,0.19),Vector3(1.4,0.055,0.018),gold,banner)
-    # Tiny, far-away original airship; slow drift, no particles or gameplay objects.
+
     var ship = node("DistantAirship",Vector3(-10,9,-30))
     ball(Vector3.ZERO,Vector3(4.2,1.45,1.3),material(Color(0.56,0.46,0.27)),ship)
     for x in [-1.2,0,1.2]:

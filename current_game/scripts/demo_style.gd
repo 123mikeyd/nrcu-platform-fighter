@@ -3,7 +3,10 @@ const CREAM = Color("fff0cb")
 const TEAL = Color("284e50")
 static func make() -> Theme:
     var t := Theme.new()
-    var f = preload("res://assets/fonts/ZillaSlab-Bold.ttf")
+    var f := SystemFont.new()
+    f.font_names = PackedStringArray(["Courier New"])
+    f.font_weight = 700
+    f.font_italic = true
     t.default_font = f
     t.default_font_size = 18
     for type in ["Label", "Button", "OptionButton", "PopupMenu", "CheckButton"]:
@@ -29,8 +32,8 @@ static func box(color: Color, border := Color.TRANSPARENT, width := 0) -> StyleB
     s.content_margin_top = 8
     s.content_margin_bottom = 8
     return s
-const CONTROLS = "P1  WASD move / aim · Space or W jump\n    F basic · G special\n\nP2  Arrows move / aim · Enter or Up jump\n    K basic · L special\n\nPAD Stick / D-pad aim · A jump · X basic\n    B special\n\nDirection + attack changes your move.\nTap down on an upper platform to drop.\nEsc: pause · R after winner: rematch.\nOptions → Dev Mode · Connect pads before launch.\nWeaver: C repair cycle · T repeat toggle.\nNo universal shield; defensive specials remain.\nTouch: pad + Attack/Special; Up jumps."
-const MOVES = "LEDGES (Tek, Doge, Turbo) · auto-grab\n  ↑/toward climb · Space jump · ↓ drop\nTEKNIUM · F jab > straight > scoop kick\n  G Laser Blast, works in air; jump or G again\n  before the white flash cancels\n  ↔+G Shadow Kick · ↑+G aim recovery\n  ↓+G remote grenade; next fresh ↓+G detonates\nDOGE MAN · F combo · hold ↓ all-fours\n  ↓+fresh F bark; air ↔+F dropkick · ↔+G tackle\n  G Super Doge Punch: tap, committed windup\n  Ground only; no hold-charge or early cancel\n  ↑+G Air Doge: Jordan leap, catch + spike down\n  ↓+G finite counter, hit during flash: hook\nGGB · Five jumps; hold jump to float\n  F double chomp · ↔+F short sting\n  G sticky goo · ↔+G Wing Gust (no damage)\n  ↑+G wing rise / flip / dive / ripple\n  ↓+G Steel: 3s max, 40% resist; any hit breaks\nTURBOFIT · G charged chord · ↔+G wave\n  ↑+G Snapline grapple\n  Ground: hold Down+Special for Sound Orb\n  Release either to end; interruption ends it\n  Reflects projectiles; not melee immunity\nBOBO · G Charge Blast · ↔+G Rocket Dash\n  ↑+G Thruster Rise · ↔+F Thrust Slash\n  Ground ↓+F Low Claw\n  Air Down+basic: Claw Hammer Drop\nMEPHISTO · air ↓+F Meteor Heel · G barrier\n  ↔+G ember\n  ↑+G paired teleport · ↓+G Dream Hand (sleep)\nWITCHEER · F cane swipe · ↑+F rising cane\n  Ground ↔+F kicks · ↓+F low cane poke\n  Hold ↓ crouch; release to rise; fresh F only\n  Platforms: ↓ drops first; air basics unchanged\n  ↔+G coin · ↑+G swim · ↓+G absorb\nICE MAGE (CPU) · G Frost Bolt · ↑+G Frost Rise"
+const CONTROLS = "v0.6.9: seven fighters available from the start.\nStory: Coming later (WIP). Bobo: Coming soon.\nLocal Match: human and CPU slots.\n\nP1  WASD move / aim · Space or W jump\n    F basic · G special\n\nP2  Arrows move / aim · Enter or Up jump\n    K basic · L special\n\nPAD Stick / D-pad aim · A jump · X basic\n    B special\n\nDirection + attack changes your move.\nTap down on an upper platform to drop.\nEsc: pause · R after winner: rematch.\nOptions → Dev Mode · Connect pads before launch.\nWeaver: C repair cycle · T repeat toggle.\nNo universal shield; defensive specials remain.\nTouch: pad + Attack/Special; Up jumps."
+const MOVES = "TAUNTS · P1 E · P2 ; · Pad Y / Triangle\n  Fresh press, grounded; vulnerable; action cancels.\n  Tek / Doge / Turbo / Witcheer / Don.\n  Don gold is VISUAL-ONLY during this finite taunt.\n  No buffs, threshold or permanent form selected.\nLEDGES (Tek, Doge, Turbo) · auto-grab\n  ↑/toward climb · Space jump · ↓ drop\nTEKNIUM · F jab > straight > scoop kick\n  G Laser Blast, works in air; jump or G again\n  before the white flash cancels\n  ↔+G Shadow Kick · ↑+G aim recovery\n  ↓+G remote grenade; next fresh ↓+G detonates\nDOGE MAN · F combo · hold ↓ all-fours\n  Ground ↔+F Roundhouse · air ↔+F dropkick\n  Air neutral F Superman; no ground dropkick\n  ↓+fresh F bark; release ↓ rises · ↔+G tackle\n  G Super Doge Punch: ground tap; no hold/cancel\n  ↑+G Flame Uppercut; one recovery per airtime\n  ↓+G finite counter, hit during flash: hook\nGGB · Five jumps; hold jump to float\n  F double chomp · ↔+F short sting\n  G sticky goo · ↔+G Wing Gust (no damage)\n  ↑+G wing rise / flip / dive / ripple\n  ↓+G Steel: 3s max, 40% resist; any hit breaks\nTURBOFIT · G charged chord · ↔+G wave\n  ↑+G Snapline grapple\n  Ground: hold Down+Special for Sound Orb\n  Release either to end; interruption ends it\n  Reflects projectiles; not melee immunity\nBOBO · Coming soon; not playable in v0.6.9\nMEPHISTO · F side kick · ↔+F pull/kick · ↑+F axe\n  ↓+F spin (air: meteor) · hold ↓ proud · G barrier\n  ↔+G sleep orb · ↑+G teleport · ↓+G Dream Hand\nWITCHEER · F cane swipe · ↑+F rising cane\n  Ground ↔+F kicks · ↓+F low cane poke\n  Hold ↓ crouch; release to rise; fresh F only\n  Platforms: ↓ drops first; air basics unchanged\n  ↔+G coin · ↑+G swim · ↓+G absorb\nDON PIEDRO · ground ↔+F: direct leaping RKO\n  Neutral F: current three-chop string\n  Fresh F for EACH chop; holding never chains\n  Ground ↑/↓+F: uppercut / quicker sweep\n  Uppercut physically rises; walls/ceilings win\n  Air F Hurricane · ↑+F uppercut · ↓+F bicycle\n  Air ↔+F Superman punch\n  ↔+G quick ki · ↑+G rising Hurricane\n  Neutral G: ground beam / air Final Flash\n  Ground beam retains interim casting motion\n  Final Flash braces knees; fires downward\n  ↓+G ground Spirit Bomb: hold, release to throw\n  Hold neutral G to charge; release to fire\n  One victim; first solid stops beam; no splash\n  RKO receiver support remains alpha\n  P2 uses K basic / L special (same directions)"
 const KEY_TEXTURE = preload("res://assets/menu/help_key_legend.png")
 static func help(parent: Control, closed: Callable) -> Control:
     var page := Panel.new()
@@ -59,7 +62,7 @@ static func help(parent: Control, closed: Callable) -> Control:
         label.position = Vector2.ZERO
         label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         scroll.add_child(label)
-    # Key legend has a reserved lower-left area outside the controls viewport.
+
     var key := TextureRect.new()
     key.name = "HelpKeyLegend"
     key.texture = KEY_TEXTURE

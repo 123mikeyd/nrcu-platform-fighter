@@ -1,6 +1,6 @@
 extends SkeletonModifier3D
-# Uses the exact approved authored axes, amplitudes and resting drape.
-# Movement selects authored sweep/lift; cascaded damped response delays tips.
+
+
 var actor
 var levels: Array[float] = [-1.0, -1.0, -1.0, -1.0]
 var speeds: Array[float] = [0.0, 0.0, 0.0, 0.0]

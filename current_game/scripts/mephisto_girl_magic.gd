@@ -1,5 +1,5 @@
 extends Node
-# Girl-owned bounded mechanics. No changes to the accepted demon kit.
+
 var moves
 var fx:MeshInstance3D
 var ember=Vector3.ZERO
@@ -11,9 +11,9 @@ var travel=Vector3.UP
 const DEPART=16.0/24.0
 const VANISH=.16
 const ARRIVE=20.0/24.0
-# Sleep kit Side-B: the steerable ember became a Din's-Fire-style SLUMBER ember.
-# Hold/steer/release/terrain rules are unchanged; its burst now does less damage
-# and knockback and puts every opponent it hits to sleep (duration scales with %).
+
+
+
 const SLUMBER_DAMAGE=7.0
 const SLUMBER_KB=1.1
 const SLUMBER_ORB_COLOR=Color(.78,.5,1.0,.92)

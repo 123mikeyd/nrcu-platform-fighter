@@ -44,7 +44,7 @@ func _ready() -> void:
 func payload_damage() -> float:
     return 4.0 if freeze_bolt else 11.0
 
-# Called only after the existing projectile/body contact query succeeds.
+
 func _try_absorb(target: Node3D) -> bool:
     if is_queued_for_deletion(): return true
     if lifetime <= 0 or not visible or not is_instance_valid(source): return false
@@ -86,7 +86,7 @@ func _physics_process(delta: float) -> void:
         return
     var start := global_position
     var end := start + _travel_step(delta)
-    # Sweep against stage and fighter capsules: no tunneling at low FPS.
+
     var query := PhysicsRayQueryParameters3D.create(start, end)
     query.exclude = [source.get_rid()]
     for fighter in get_tree().get_nodes_in_group("fighters"):
@@ -102,7 +102,7 @@ func _physics_process(delta: float) -> void:
             _hit_target(collider)
         queue_free()
         return
-    # Also cover fighters not yet synchronized into the physics space.
+
     var nearest: Node3D
     var nearest_distance := INF
     for target in get_tree().get_nodes_in_group("fighters"):

@@ -1,14 +1,14 @@
 extends Node
-# SSB64-style KO beat, inserted BEFORE the existing Return to Sender revival (which is unchanged).
-#   side / bottom : explosion at the exit point (clamped on screen, pointing back into the stage),
-#                   short camera shake + rumble, fighter hidden, 0.75 s wait            [FACT 45 f]
-#   star (top)    : fighter shrinks and flies into the background, twinkles, short wait [CAL ~0.6x SSB]
-#   screen (top)  : 1 in 6 top KOs: fighter thuds against the camera and slides down    [FACT 1/6]
-# Then it calls fighter._handle_blast_zone() so stock loss, Return to Sender, elimination and the
-# winner screen run exactly as before (the last stock's beat plays before the results).
-# During the beat the fighter's own physics callback is paused, controls are off (so it cannot be hit
-# or targeted by bots), collision is off and the shared camera ignores it. Pausing the SceneTree
-# freezes the beat. Reset / match teardown call cancel() through fighter._clear_move_state().
+
+
+
+
+
+
+
+
+
+
 var P   # ssb_presentation.gd (loaded lazily to avoid a preload cycle)
 var actor
 var active := false
@@ -83,9 +83,9 @@ func remaining() -> float:
 func _camera() -> Camera3D:
     return actor.get_viewport().get_camera_3d() if actor.is_inside_tree() else null
 
-# Where the star ends up: upper part of the current view, on the KO side, pushed back to STAR_DEPTH_Z.
-# The default stage's back walls sit at z -8..-15, so the star stays just in front of them
-# (perspective + the visual shrink sell the distance) instead of vanishing behind scenery.
+
+
+
 const STAR_DEPTH_Z := -6.5
 func _star_target() -> Vector3:
     var cam := _camera()
@@ -149,7 +149,7 @@ func _tick_screen() -> void:
         actor.global_position = lens - cam.global_basis.y * drop
 
 func _clamp_on_screen(p: Vector3) -> Vector3:
-    # SSB clamps the explosion to the camera bounds so it is always seen.   [FACT ftcommondead.c:209-216]
+
     var out := Vector3(clampf(p.x, -15.0, 15.0), clampf(p.y, -6.5, 14.0), 0.0)
     var cam := _camera()
     if cam == null: return out
@@ -194,8 +194,8 @@ func finish() -> void:
     _restore()
     actor._handle_blast_zone()               # unchanged: lose_stock -> Return to Sender, or eliminated
 
-# Reset / rematch / match teardown (via fighter._clear_move_state): drop the beat without spending a
-# stock. The caller owns visibility, position and controls (reset shows/enables, match end hides/disables).
+
+
 func cancel() -> void:
     if not active: return
     active = false

@@ -1,5 +1,5 @@
 extends Node
-# Doge-only grounded down-special. No root motion, armor or airborne resource use.
+
 const MAX_CHARGE := 2.25 # Power caps, animation continues; never auto-release.
 const RECOVERY_TIME := 0.28
 var actor
@@ -65,8 +65,8 @@ func tick(delta: float) -> void:
         var remaining := maxf(0,rush_duration-elapsed)
         active_distance=speed*minf(delta,remaining)
         brake_overflow=maxf(0,delta-remaining)
-        # Integrate the fractional boundary into easing; a short final rush
-        # slice must not halve velocity for one frame before the brake.
+
+
         var t:=minf(brake_overflow,RECOVERY_TIME)
         var brake_integral:=t-pow(t,3)/pow(RECOVERY_TIME,2)+0.5*pow(t,4)/pow(RECOVERY_TIME,3)
         var distance := speed * (minf(delta,remaining)+brake_integral)
@@ -121,8 +121,8 @@ func supported(center: Vector3) -> bool:
     var shape := capsule(actor)
     if not shape: return false
     var radius: float = shape.shape.radius * shape.global_basis.get_scale().x + 0.02
-    # Check the complete bottom footprint conservatively, not just the center.
-    # Short rays deliberately brake at steps/gaps instead of hopping them.
+
+
     for offset in [Vector3.ZERO,Vector3(radius,0,0),Vector3(-radius,0,0),Vector3(0,0,radius),Vector3(0,0,-radius)]:
         var foot: Vector3 = center + offset
         var hit := terrain_ray(foot+Vector3.UP*0.10,foot-Vector3.UP*0.12)
@@ -131,7 +131,7 @@ func supported(center: Vector3) -> bool:
 func safe_distance(distance: float) -> float:
     if not supported(actor.global_position): return 0
     var good := 0.0
-    # Every intervening .08m is checked; low FPS cannot skip a thin ledge/gap.
+
     var count := maxi(1,ceili(distance/0.08))
     for i in range(1,count+1):
         var next := distance * i/count
@@ -202,14 +202,14 @@ func present(view, delta := 0.0) -> void:
     if phase == "charge":
         if view.current_clip != clip: view.animation_player.play(clip,0)
         view.animation_player.speed_scale=0
-        # Source-preserving smooth ping-pong: every authored pose retained,
-        # zero velocity at both turnarounds; 4.5s continuous charge cycle.
+
+
         var source_time:=MAX_CHARGE*0.5*(1-cos(TAU*elapsed/(2*MAX_CHARGE)))
         view.animation_player.seek(source_time,true)
     else:
         if view.current_clip != clip:
             view.animation_player.play(clip,0.08 if phase=="rush" else 0.18,view.animation_player.get_animation(clip).length/rush_duration if phase=="rush" else 1)
-        # Advance the real crossfade on the physics clock, not the render clock.
+
         view.animation_player.speed_scale=1
         view.animation_player.advance(delta)
         view.animation_player.speed_scale=0

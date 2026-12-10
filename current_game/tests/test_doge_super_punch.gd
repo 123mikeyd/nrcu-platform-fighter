@@ -57,7 +57,7 @@ func run():
  for row in rows:
   if row.damage>0:hits+=1
  check(hits>=4,"ordinary-spacing actual contacts both players/facings")
- # Moving-opponent witnesses use real P2 movement throughout the startup.
+
  var moving=[]
  for behavior in ["approach","escape"]:
   await fresh(1,3.0 if behavior=="approach" else 1.3)
@@ -68,7 +68,7 @@ func run():
   if behavior=="escape":check(foe.damage_percent==0,"moving opponent escapes startup")
   else:check(foe.damage_percent==25,"moving opponent approaches into contact")
   foe.control_type="dummy"
- # Exact clock and held input, miss avoids hitlag.
+
  await fresh(1,6)
  await press()
  check(is_equal_approx(dog.doge_super_punch.elapsed,DT),"input callback represents frame1 t0")
@@ -98,33 +98,33 @@ func run():
   if mode=="hit":check(dog.damage_percent==7,"startup vulnerable no armor")
   await tick(120)
   check(foe.damage_percent==0,"no stale damage "+mode)
- # Unrelated routes, routed via current methods; full raw keyboard routes above.
+
  await fresh(1,6);dog.start_special(Vector2.DOWN);check(dog.doge_counter.phase=="stance","counter preserved")
  await fresh(1,6);dog.start_special(Vector2.RIGHT);check(dog.torpedo_phase=="launch","side tackle preserved")
- await fresh(1,6);dog.start_special(Vector2.UP);check(dog.air_doge.active(),"Air Doge preserved")
+ await fresh(1,6);dog.start_special(Vector2.UP);check(dog.doge_flame.active and dog.doge_flame.move=="uppercut","selected Flame Uppercut route")
  await fresh(1,6);dog.basic_attack(Vector2.DOWN,false);check(dog.doge_cape_attack.active,"down cape preserved")
  await fresh(1,6);dog.basic_attack(Vector2.RIGHT,false);check(dog.doge_ground_basic.clip=="Roundhouse25_42","roundhouse preserved")
  await fresh(1,6);dog.global_position.y=4;dog._floor_contacts_valid=false;await tick();dog.start_special(Vector2.ZERO)
  check(not dog.doge_super_punch.active,"air neutral remains unassigned")
  dog.basic_attack(Vector2.ZERO,true);check(dog.humanoid_air_side.active,"neutral-air Superman preserved")
- # Late arrival boundary: frame57 remains active; frame58 is recovery.
+
  for arrival in [56,57]:
   await fresh(1,6);await press();key(KEY_G,false);await tick(arrival-1)
   foe.global_position=Vector3(1.3,.001,0);foe.velocity=Vector3.ZERO
   await tick()
   check((foe.damage_percent==25)==(arrival==56),"late contact boundary frame"+str(arrival+1))
- # Direction changes are not a hidden reversal or stored charge.
+
  await fresh(1,6);await press();key(KEY_G,false);key(KEY_A,true);await tick(20)
  check(dog.facing==1 and dog.position.x==0 and not dog.charging,"no reversal, locomotion or charge store")
  await tick(50);dog.receive_hit_from(7,Vector3.LEFT,3,foe)
  check(not dog.doge_super_punch.active and dog.damage_percent==7,"recovery vulnerable")
- # Synthetic gamepad B uses the same ordinary input route.
+
  await fresh(1,6);dog.input_device=0
  var joy=InputEventJoypadButton.new();joy.device=0;joy.button_index=JOY_BUTTON_B;joy.pressed=true
  Input.parse_input_event(joy);Input.flush_buffered_events();await tick()
  check(dog.doge_super_punch.active,"synthetic gamepad B accepted")
  joy.pressed=false;Input.parse_input_event(joy);Input.flush_buffered_events();dog.input_device=-1
- # Imported body source parity, independently exported source landmarks.
+
  await fresh(1,6)
  var samples=JSON.parse_string(FileAccess.get_file_as_string("res://tests/super_doge_source_landmarks.json"));var max_error=0.0
  dog.doge_super_punch.start()
@@ -142,4 +142,5 @@ func run():
  var report={"moving":moving,"checks":checks,"failures":failures,"rows":rows,"hits":hits,"source_landmark_max_error_m":max_error}
  FileAccess.open(OUT+"test_results.json",FileAccess.WRITE).store_string(JSON.stringify(report,"  "))
  print("SUPER_DOGE_COMPLETE checks=",checks," failures=",failures.size()," contacts=",hits," source_error=",max_error)
- print("SUPER_DOGE_COMPLETE");quit(0 if failures.is_empty() else 1)
+ if failures.is_empty(): print("SUPER_DOGE_COMPLETE")
+ quit(0 if failures.is_empty() else 1)

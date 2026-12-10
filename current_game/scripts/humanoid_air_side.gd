@@ -1,5 +1,5 @@
 extends Node
-# Humanoid arm rigs only. Native assets are immutable; each library is a rest-baked derivative.
+
 const VIEWS={"teknium":"TekniumVisual","doge_man":"DogeVisual","turbofit":"TurboFitVisual","ice_mage":"IceMageVisual","witcheer":"WitcheerVisual","mephisto":"MephistoVisual"}
 const HURT=preload("res://scripts/body_hurtboxes.gd")
 const DURATION=10.0/24.0
@@ -76,8 +76,8 @@ func after_tick(delta:float):
   if t>=ACTIVE_START and t<=ACTIVE_END:
    present(t)
    var elbow=bone_point(elbow_name);var wrist=bone_point(wrist_name)
-   # Samples on native anatomy, no forward reach or actor-range damage.
+
    var radius=minf(.10,elbow.distance_to(wrist)*.25)
    for fraction in [0.0,.25,.5,.75,1.0]:query(elbow.lerp(wrist,fraction),radius,t)
  elapsed=end;present(elapsed)
- if elapsed>=DURATION:cancel();actor._update_move_visuals()
+ if elapsed>=DURATION:cancel();actor._update_move_visuals(0,true)

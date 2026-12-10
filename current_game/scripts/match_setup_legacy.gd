@@ -98,9 +98,9 @@ func _ready() -> void:
         row.add_child(label)
         var kind := _choice(row, ["Human", "Bot", "Empty"], 110)
         kind.select(0 if i == 0 else 1)
-        # Ice Mage is Story-only; locked fighters show as ??? (scripts/unlocks.gd).
+
         var character := _choice(row, [], 160)
-        # Item index == Config.CHARACTERS index; Ice Mage's slot is a blank separator.
+
         for c in Config.CHARACTERS.size():
             if Config.CHARACTERS[c] in Unlocks.NEVER_PLAYABLE and Unlocks.hide_npcs():
                 character.add_separator()
@@ -146,12 +146,7 @@ func _ready() -> void:
     story.custom_minimum_size = Vector2(230, 48)
     story.pressed.connect(func(): story_requested.emit())
     actions.add_child(story)
-    var bag := Button.new()
-    bag.name = "HeavyBagButton"
-    bag.text = "Heavy Bag"
-    bag.custom_minimum_size = Vector2(170, 48)
-    bag.pressed.connect(func(): heavy_bag_requested.emit())
-    actions.add_child(bag)
+
     var navigation := HBoxContainer.new()
     column.add_child(navigation)
     var back := Button.new()
@@ -193,7 +188,7 @@ func _refresh() -> void:
         Unlocks.apply_to_option(row.character, [], _versus_names(row.character))
 
 func _notification(what: int) -> void:
-    # Re-check unlocks (Story clears / Dev Mode) whenever setup is shown again.
+
     if what == NOTIFICATION_VISIBILITY_CHANGED and visible and not rows.is_empty():
         _refresh()
 
@@ -212,7 +207,7 @@ func _start() -> void:
 func selected_level() -> String:
     return LEVEL_IDS[level.selected]
 
-# Default P1-P4 fighters: the slot's usual pick when unlocked, else the next starter.
+
 const DEFAULT_PICKS := [["teknium"], ["doge_man"], ["ggb", "turbofit"], ["turbofit", "teknium"]]
 func _select_default_character(option: OptionButton, slot: int) -> void:
     for id in DEFAULT_PICKS[slot] + Unlocks.STARTERS:

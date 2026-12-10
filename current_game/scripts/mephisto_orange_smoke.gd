@@ -1,5 +1,5 @@
 extends Node3D
-# Cosmetic only: never owns damage, colliders, or a target ledger.
+
 var clock=0.0
 var reach=1.6
 var direction=1.0

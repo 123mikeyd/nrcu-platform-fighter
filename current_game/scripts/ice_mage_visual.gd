@@ -1,8 +1,8 @@
 extends Node3D
-# Presentation only. Fighter retains all movement, collision and combat timing.
+
 const MODEL = preload("res://assets/ice_mage/ice_mage_combat.glb")
-# Hand-keyed Ice Mage kit: jump/double/fall/land,
-# Frost Rise up special, helpless fall, hurt flinch and launch tumble.
+
+
 const KIT = preload("res://assets/ice_mage/ice_mage_kit.tres")
 const K := "ice_kit/"
 const TAKEOFF_SECONDS := 0.125
@@ -43,7 +43,7 @@ func _ready() -> void:
             mesh.set_surface_override_material(surface,material)
     sync_pose(true,Vector3.ZERO,false,false,"",1.0,0.0)
 func _actor():
-    # Only a real fighter drives the airborne kit; victory/stage props keep plain locomotion.
+
     var root = get_parent()
     if root == null: return null
     var a = root.get_parent()
@@ -99,7 +99,7 @@ func sync_pose(grounded: bool, motion: Vector3, interrupted: bool, shielding: bo
 func _remember(a, grounded: bool) -> void:
     if a != null: last_jumps = a.jumps_used
     was_grounded = grounded
-# Returns true when the kit owns the pose this tick.
+
 func _present_kit(a, grounded: bool, motion: Vector3, interrupted: bool, active_move: String, dt: float) -> bool:
     var tumble = a.get("tumble")
     if tumble != null and tumble.active:
@@ -108,7 +108,7 @@ func _present_kit(a, grounded: bool, motion: Vector3, interrupted: bool, active_
             tumble_face = -signf(a.velocity.x) if absf(a.velocity.x) > 0.5 else (1.0 if model.rotation.y >= 0.0 else -1.0)
         var tumble_fitted = a.get("fitted_reaction")
         if tumble_fitted != null and tumble_fitted.active: tumble_fitted.clear()
-        # Back leads the flight: face against the launch, limbs trail toward the hit.
+
         model.rotation.y = tumble_face * PI / 2.0
         if tumble.clock < TUMBLE_LAUNCH: pose_at(K + "TumbleLaunch", tumble.clock)
         else: loop_clip(K + "TumbleLoop", 0.08)
@@ -126,14 +126,14 @@ func _present_kit(a, grounded: bool, motion: Vector3, interrupted: bool, active_
     var vy: float = a.velocity.y
     if not grounded:
         if was_grounded and air_state != "frost_rise":
-            # Leaving the floor: a real ground jump takes off; ledges and knock-ups fall.
+
             air_state = "takeoff" if a.jumps_used > 0 and vy > a.JUMP_SPEED * 0.6 else "fall"
         elif not was_grounded and a.jumps_used > last_jumps and vy > 0.0:
             air_state = "double"
         if air_state in ["", "land", "hurt"]: air_state = "fall"
         if a.recovery_spent and air_state != "frost_rise": air_state = "helpless"
         if air_state == "frost_rise":
-            # Frost Rise clip ran on the attack clock; after it, a spent recovery is helpless.
+
             if a.recovery_spent: air_state = "helpless"
             else: air_state = "fall"
         var since_jump: float = (a.JUMP_SPEED - vy) / a.GRAVITY
@@ -162,7 +162,7 @@ func _present_kit(a, grounded: bool, motion: Vector3, interrupted: bool, active_
             air_state = "fall"
         loop_clip(K + "FallLoop", 0.1)
         return true
-    # Grounded
+
     if air_state in ["takeoff", "rise", "double", "fall", "helpless", "tumble", "frost_rise", "hurt"] and not was_grounded:
         air_state = "land"
         land_clock = 0.0

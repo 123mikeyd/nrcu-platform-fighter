@@ -44,6 +44,7 @@ func choose_stage(i):
  for j in stage_cards.size():
   stage_cards[j].add_theme_stylebox_override("normal",style(Color("304742") if i==j else Color("172f33"),GOLD if i==j else Color("476160"),3 if i==j else 1))
  stage_caption.text="SELECTED  /  "+["FORTRESS","TOY ROOM","HERMES WEAVER","MUSIC HALL","FLOWER MEADOW"][i]
+ if stage_page.visible:_prime_selected()
 func _lineup_error()->String:
  var slots=[]
  for row in rows:slots.append({"kind":["human","bot","empty"][row.kind.selected],"character":row.character.get_selected_metadata(),"costume":row.costume.get_selected_metadata(),"difficulty":Config.DIFFICULTIES[row.difficulty.selected],"team":row.team.selected,"device":row.device.get_item_metadata(row.device.selected)})
@@ -60,6 +61,7 @@ func _start():
  for child in canvas.get_children():
   if child is Control and child.visible and child!=glove and child!=stage_page:saved_visible.append(child);child.hide()
  stage_page.show()
+ _prime_selected()
  stage_cards[level.selected].grab_focus()
 func return_to_fighters():
  if stage_page==null or not stage_page.visible:return
@@ -106,8 +108,8 @@ func _input(event):
   super._input(event);return
  if event is InputEventMouseMotion:using_pointer=true
  if event is InputEventJoypadButton and event.button_index==JOY_BUTTON_A:
-  # Route positional A through the same focused GUI path as Enter, including
-  # OptionButton popups. Never confirm a hidden portrait behind another page.
+
+
   var accept=InputEventKey.new();accept.keycode=KEY_ENTER;accept.pressed=event.pressed
   var viewport=get_viewport()
   viewport.set_input_as_handled()
@@ -171,3 +173,9 @@ func _process(delta):
 func _unhandled_key_input(event):
  if stage_page!=null and stage_page.visible:return
  super._unhandled_key_input(event)
+
+func _prime_selected():
+ var slots=[]
+ for row in rows:
+  slots.append({"kind":["human","bot","empty"][row.kind.selected],"character":row.character.get_selected_metadata(),"costume":row.costume.get_selected_metadata()})
+ get_node("/root/MatchPreparation").select_resources(slots, selected_level())

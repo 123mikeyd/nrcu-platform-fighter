@@ -1,5 +1,5 @@
 extends "res://scripts/fighter.gd"
-# Encounter-only health fighter. Ordinary roster fighters retain stocks/percent.
+
 const MAX_HEALTH := 400.0 # Provisional first-encounter tuning.
 var health := MAX_HEALTH
 var reaction_serial := 0
@@ -21,8 +21,8 @@ func begin_thrust_slash(direction: float) -> bool:
     thrust_serial += 1
     _visual_root.get_node("BoboVisual").react("ThrustSlash")
     return true
-# Deliberate slow anticipation only: first .6 native seconds take 1.2s.
-# All later source motion runs at authored speed. Hold final pose .8s.
+
+
 const THRUST_DURATION := 4.4
 func thrust_source_time() -> float:
     return clampf(thrust_elapsed * 0.5 if thrust_elapsed <= 1.2 else thrust_elapsed - 0.6, 0, 3)
@@ -66,7 +66,7 @@ func _build_visuals() -> void:
     get_node("PlayerLabel").text = "BOBO"
     get_node("PlayerLabel").position.y = 3.2
 func _input(event: InputEvent) -> void:
-    # Observe (never consume) diagnostic key edges even while menu physics stops.
+
     if diagnostic_control and event is InputEventKey and event.keycode == KEY_F and not controls_enabled:
         _thrust_key_down = event.pressed
 func read_controls(_delta: float) -> Dictionary:
@@ -90,8 +90,8 @@ func query_thrust_contacts() -> void:
         if thrust_elapsed + 0.000001 < float(event.active_start) or thrust_elapsed > float(event.active_end) + 0.000001: continue
         var transform := thrust_bone_transform(hit)
         var points := PackedVector3Array()
-        # Bake the .01 rig and 1.75 presentation scale into hull vertices;
-        # physics receives an unscaled transform, not an unsupported scaled hull.
+
+
         for p in event.hull_points:
             points.append(transform * Vector3(p[0], p[1], p[2]) - global_position)
         var shape := ConvexPolygonShape3D.new()
@@ -112,11 +112,11 @@ func query_thrust_contacts() -> void:
             thrust_targets[hit].append(target)
             var contact = preload("res://scripts/body_hurtboxes.gd").shape_contact(space,query,result,hits)
             preload("res://scripts/body_hurtboxes.gd").deliver(target,float(event.damage), Vector3(thrust_facing,0,0), float(event.knockback),contact, self)
-            # Light setup contact: retains damage, shield and hitstun, avoids
-            # shared percent-derived launch defeating the second slow swipe.
+
+
             if hit == 0:
                 target.velocity = target.velocity.limit_length(0.15)
-                # Keep this deliberately light setup swipe out of strong flight.
+
                 if target.tumble: target.tumble.clear()
 func basic_attack(aim: Vector2, airborne: bool) -> void:
     if airborne or absf(aim.x) < 0.5 or absf(aim.y) > 0.5: return
@@ -128,8 +128,8 @@ func receive_hit(amount: float, direction: Vector3, base_knockback: float) -> vo
     if health <= 0 or not controls_enabled or amount < 0: return
     var blocked := shielding
     super.receive_hit(amount, direction, base_knockback)
-    # Stationary health encounter: preserve native Hit/Block, never a flying hazard.
-    # Shared reception can cross the threshold before our zero-velocity override.
+
+
     if tumble: tumble.clear()
     health = clampf(health - amount * (0.35 if blocked else 1.0), 0, MAX_HEALTH)
     damage_percent = 0
@@ -151,7 +151,7 @@ func _finish_health_change() -> void:
         eliminated.emit(self)
     state_changed.emit()
 func _physics_process(delta: float) -> void:
-    # Stationary encounter: shared statuses/gravity, isolated attack decisions.
+
     velocity.x = 0
     super._physics_process(delta)
     global_position.x = spawn_position.x
@@ -199,4 +199,7 @@ func _update_move_visuals(delta := 0.0, interrupted := false) -> void:
         visual.seek_thrust(thrust_source_time())
         return
     if interrupted and health > 0: visual.react("Idle")
+
+
+    if visual.current_clip.is_empty(): visual.react("Idle")
     visual.tick(delta)

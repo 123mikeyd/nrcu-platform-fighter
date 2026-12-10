@@ -1,5 +1,5 @@
 extends Node
-# Approved v003 uppercut/recovery, isolated from unrelated production routes.
+
 var actor
 var lab_skeleton: Skeleton3D
 var knockdown_phase := ""
@@ -23,8 +23,8 @@ var lab_targets: Array = []
 var lab_contacts: Array = []
 var lab_sample_radius := .14
 var side_motion: Dictionary = {}
-# Source hand extrema: R89/92, L104/107, R119/122. Recovery joins
-# 96 and111 precede the next hand's anticipation;129 ends third recoil.
+
+
 const SIDE_STARTS = [81.0,96.0,111.0]
 const SIDE_ENDS = [96.0,111.0,129.0]
 const SIDE_SPEED := 1.5
@@ -57,33 +57,35 @@ func side_source_time(t: float) -> float:
   return (lerpf(129,176,clampf((t-punch_duration)/SIDE_FINAL_RECOVERY,0,1))-81)/30.0
  return (SIDE_STARTS[side_step]-81)/30.0+minf(t,punch_duration)*SIDE_SPEED
 
-# Provisional user-requested rate; source extension accelerates at .5s,
-# reaches its measured left-hand forward maximum at17/24s, then retracts.
+
+
 const JAB_SPEED := 3.5
 const JAB_ACTIVE_START := .5
 const JAB_ACTIVE_END := 17.0/24.0
-# A lone tap is the exact original jab: the clip's frames 0..12.14 equal Punch@3.5x through the jab's active end,
-# then the native Punch retraction finishes it (same 8%, same duration).
-const STRING_CLIP := "jab_string/TekJabString"
-const STRING_RATE := 2.0
-const STRING_Y := .014
-const STRING_STARTS := [0.0,12.142857,23.0]   # edit frames where each hit's segment begins
-const STRING_DECIDE := [12.142857,23.0]       # a buffered press continues here (after that hit's active window)
-const STRING_LONE_END := 30.0                 # a lone straight plays to here
-const STRING_END := 68.0
-const STRING_ACTIVE := [Vector2(18.6,22.1),Vector2(37.0,45.0)]  # straight, scoop kick (edit frames)
-const STRING_DAMAGE := [8.0,4.0,7.0]
-const STRING_HOLD_PUSH := .3                  # string keeps the target in reach once the next hit starts
+
+
+
+
+const SNAKE_CLIP := "snake_jab/TekSnakeJab"
+const SNAKE_RATE := 2.0
+const SNAKE_Y := .014
+const SNAKE_STARTS := [0.0,12.142857,23.0]   # edit frames where each hit's segment begins
+const SNAKE_DECIDE := [12.142857,23.0]       # a buffered press continues here (after that hit's active window)
+const SNAKE_LONE_END := 30.0                 # a lone straight plays to here
+const SNAKE_END := 68.0
+const SNAKE_ACTIVE := [Vector2(18.6,22.1),Vector2(37.0,45.0)]  # straight, scoop kick (edit frames)
+const SNAKE_DAMAGE := [8.0,4.0,7.0]
+const SNAKE_HOLD_PUSH := .3                  # string keeps the target in reach once the next hit starts
 const JAB_BUFFER_OPEN := .05
 var jab_step := 0
 var jab_buffered := false
 var jab_attack_held := false
-func jab_frame(t:float)->float:return STRING_STARTS[jab_step]+t*30.0*STRING_RATE
-func jab_decide_time()->float:return (STRING_DECIDE[jab_step]-STRING_STARTS[jab_step])/30.0/STRING_RATE if jab_step<2 else INF
+func jab_frame(t:float)->float:return SNAKE_STARTS[jab_step]+t*30.0*SNAKE_RATE
+func jab_decide_time()->float:return (SNAKE_DECIDE[jab_step]-SNAKE_STARTS[jab_step])/30.0/SNAKE_RATE if jab_step<2 else INF
 func jab_hold_targets() -> void:
- # Only a real string (next press already queued) holds the target in reach; a lone tap keeps the original push.
+
  for target in lab_targets:
-  if is_instance_valid(target) and absf(target.velocity.x)>STRING_HOLD_PUSH:target.velocity.x=signf(target.velocity.x)*STRING_HOLD_PUSH
+  if is_instance_valid(target) and absf(target.velocity.x)>SNAKE_HOLD_PUSH:target.velocity.x=signf(target.velocity.x)*SNAKE_HOLD_PUSH
 func jab_begin_next() -> void:
  jab_hold_targets()
  jab_step+=1;jab_buffered=false;lab_time=0;lab_targets.clear()
@@ -98,7 +100,7 @@ func _ready():
  view.animation_player.add_animation_library("recovery",load("res://assets/reactions/teknium_recovery.tres").duplicate(true))
  view.animation_player.add_animation_library("side_basic",load("res://assets/reactions/teknium_side_basic.tres").duplicate(true))
  view.animation_player.add_animation_library("air_up",load("res://assets/reactions/teknium_air_up.tres").duplicate(true))
- view.animation_player.add_animation_library("jab_string",load("res://assets/reactions/teknium_jab_string.tres").duplicate(true))
+ view.animation_player.add_animation_library("snake_jab",load("res://assets/reactions/teknium_snake_jab.tres").duplicate(true))
  side_motion=JSON.parse_string(FileAccess.get_file_as_string("res://assets/reactions/teknium_side_basic_motion.json"))
  build_star_materials()
 func restore_lab_pose():pass
@@ -163,8 +165,8 @@ func build_star_materials()->void:
    star_materials.append({"material":isolated,"base":isolated.albedo_color,"texture":isolated.albedo_texture})
 
 func is_knockdown_protected() -> bool:
- # Terrain contact is authoritative even during the inherited post-move calls,
- # before after_knockdown promotes the animation state. Never fighter tops.
+
+
  return not knockdown_phase.is_empty() and actor.controls_enabled and actor.stocks>0 and actor.is_grounded() and actor.velocity.y<=0
 
 func clear_knockdown() -> void:
@@ -180,7 +182,7 @@ func latch_recovery_controls()->void:
  actor._attack_was_down=raw.attack;actor._special_was_down=raw.special
  actor._jump_was_down=raw.jump or raw.up;actor._down_was_down=raw.down
 func capture_landing_pose()->void:
- # Preserve the incoming source-clock pose in the recovery actor.facing basis.
+
  present_reaction()
  var hi=lab_skeleton.find_bone("Hips")
  var hip=lab_skeleton.global_transform*lab_skeleton.get_bone_global_pose(hi)
@@ -219,8 +221,8 @@ func tick_knockdown(delta:float)->void:
 
 func after_knockdown(delta:float)->void:
  if knockdown_phase.is_empty():return
- # This runs directly after the actual inherited movement. No teleport, resource
- # grant or original-platform anchor. A support loss is a vulnerable air episode.
+
+
  if knockdown_phase in ["reaction","waiting_land"] and actor.is_grounded() and actor.velocity.y<=0:
   capture_landing_pose()
   knockdown_phase="join";knockdown_clock=0;reaction_time=2.4;star_clock=0
@@ -245,7 +247,7 @@ func after_knockdown(delta:float)->void:
 func update_protection_cue()->void:
  build_star_materials()
  var active=is_knockdown_protected()
- # Smooth rainbow rotation, never opacity blinking or a global flash.
+
  var tint=Color.from_hsv(fposmod(star_clock/1.6,1.0),.60,1.0)
  for entry in star_materials:
   entry.material.albedo_color=entry.base*tint if active else entry.base
@@ -277,8 +279,8 @@ func side_forward(t: float) -> float:
 func before_move(delta: float) -> void:
  if lab_move in ["air_up"]:actor.facing=lab_facing
  if lab_move!="side_basic":return
- # Source root travel goes through the real movement capsule exactly once.
- # Normal steering is filtered; the animation has no forward root translation.
+
+
  actor.facing=lab_facing
  actor.velocity.x=(side_forward(side_source_time(minf(lab_time+delta,lab_duration())))-side_forward(side_source_time(lab_time)))*lab_facing/maxf(delta,.000001)
 
@@ -296,14 +298,13 @@ func lab_start(move: String) -> bool:
  jab_step=0;jab_buffered=false;jab_attack_held=actor._read_raw_controls(0).attack
  actor.attack_cooldown=lab_duration()
  if move in ["side_basic","jab"]:actor.last_move="SIDE STRIKE"
- if move=="uppercut":actor.last_move="UPPERCUT"
  if move=="air_up":actor.last_move="AIR BACKFLIP 33-73"
  if move=="crouch_kick":actor.last_move="CROUCH KICK"
  return true
 
-# Halve the installed1.2s clock uniformly: source33-73 in0.6s.
-# Evaluate the preserved smooth early profile at2*t (rate3x tapering to2x).
-# Source poses, continuous midpoint rate/slope and contact geometry unchanged.
+
+
+
 const AIR_UP_SPEED := 2.0
 const AIR_UP_HALF_TIME := 8.0/15.0
 const AIR_UP_HALF_SOURCE := 20.0/30.0
@@ -324,8 +325,8 @@ func air_up_elapsed_time(source: float) -> float:
  return (lo+hi)*.5 if source>0 else 0.0
 
 func air_up_sample_next(t: float,end: float) -> float:
- # Source-domain240Hz also guarantees >=240Hz real-time at rates2..3.
- # Keep the exact callback endpoint; do not discard its fractional interval.
+
+
  var source_end=air_up_source_time(end)
  var next_source=air_up_source_time(t)+1.0/240.0
  return end if next_source>=source_end else air_up_elapsed_time(next_source)
@@ -346,8 +347,8 @@ func lab_present(t: float) -> Vector3:
   view.magic_pose("v004/Uppercut",t,lab_facing)
   return view.hand_tip("RightHand")
  if lab_move=="jab" and (jab_step>0 or t<jab_decide_time()):
-  view.magic_pose(STRING_CLIP,jab_frame(t)/30.0,lab_facing)
-  view.position.y=STRING_Y
+  view.magic_pose(SNAKE_CLIP,jab_frame(t)/30.0,lab_facing)
+  view.position.y=SNAKE_Y
   if jab_step==2:return lab_bone_point("RightToeBase")
   return view.hand_tip("RightHand" if jab_step==1 else "LeftHand")
  var source=t*JAB_SPEED
@@ -362,8 +363,8 @@ func lab_bone_point(name:String)->Vector3:
 func lab_duration()->float:
  if lab_move=="air_up":return (AIR_UP_HALF_TIME+AIR_UP_HALF_SOURCE)/AIR_UP_SPEED
  if lab_move=="jab":
-  if jab_step==1:return (STRING_LONE_END-STRING_STARTS[1])/30.0/STRING_RATE
-  if jab_step==2:return (STRING_END-STRING_STARTS[2])/30.0/STRING_RATE
+  if jab_step==1:return (SNAKE_LONE_END-SNAKE_STARTS[1])/30.0/SNAKE_RATE
+  if jab_step==2:return (SNAKE_END-SNAKE_STARTS[2])/30.0/SNAKE_RATE
   return actor._visual_root.get_node("TekniumVisual").animation_player.get_animation("Punch").length/JAB_SPEED
  if lab_move=="side_basic":return (SIDE_ENDS[side_step]-SIDE_STARTS[side_step])/30.0/SIDE_SPEED+(SIDE_FINAL_RECOVERY if side_step==2 else 0.0)
  return .68 if lab_move=="crouch_kick" else (.6733333333 if lab_move=="uppercut" else .58)
@@ -372,7 +373,7 @@ func lab_active(t:float)->bool:
  if lab_move=="air_up":return air_up_source_time(t)>=(51.5-33.0)/30.0 and air_up_source_time(t)<=(60.75-33.0)/30.0
  if lab_move=="jab":
   if jab_step==0:return t*JAB_SPEED>=JAB_ACTIVE_START and t*JAB_SPEED<=JAB_ACTIVE_END
-  var w:Vector2=STRING_ACTIVE[jab_step-1]
+  var w:Vector2=SNAKE_ACTIVE[jab_step-1]
   return jab_frame(t)>=w.x and jab_frame(t)<=w.y
  if lab_move=="side_basic":
   var frame=81+side_source_time(t)*30.0
@@ -382,7 +383,7 @@ func lab_active(t:float)->bool:
 func lab_clank_damage()->float:
  if lab_move=="side_basic":return [2.5,2.5,3.0][side_step]
  if lab_move=="air_up":return 8.0
- if lab_move=="jab" and jab_step>0:return float(STRING_DAMAGE[jab_step])
+ if lab_move=="jab" and jab_step>0:return float(SNAKE_DAMAGE[jab_step])
  return 10.0 if lab_move=="uppercut" else 8.0
 func lab_query(point: Vector3, sample_time: float) -> void:
  var shape=SphereShape3D.new();shape.radius=.10 if lab_move=="crouch_kick" else lab_sample_radius
@@ -399,13 +400,13 @@ func lab_query(point: Vector3, sample_time: float) -> void:
    var reaction_allowed=lab_move=="uppercut" and target.character_id=="teknium" and not target.shielding
    hit.position=point # Actual sampled hand/forearm query, not target-origin aim.
    if lab_move=="side_basic":
-    # Eight total across three fresh presses, once per target per strike.
+
     HURT.deliver(target,[2.5,2.5,3.0][side_step],Vector3(lab_facing,0,0),3.8,hit, actor)
    elif lab_move in ["air_up"]:
     HURT.deliver(target,8.0,Vector3(lab_facing,0,0),3.8,hit, actor)
    elif lab_move=="jab" and jab_step>0:
-    # Straight keeps the jab push; the scoop kick is the launching finisher (provisional numbers).
-    HURT.deliver(target,STRING_DAMAGE[jab_step],Vector3(lab_facing,0,0) if jab_step==1 else Vector3(lab_facing,.55,0).normalized(),3.8 if jab_step==1 else 5.5,hit, actor)
+
+    HURT.deliver(target,SNAKE_DAMAGE[jab_step],Vector3(lab_facing,0,0) if jab_step==1 else Vector3(lab_facing,.55,0).normalized(),3.8 if jab_step==1 else 5.5,hit, actor)
    else:
     HURT.deliver(target,10.0 if lab_move=="uppercut" else 8.0,Vector3(lab_facing*.2,1,0) if lab_move=="uppercut" else Vector3(lab_facing,0 if lab_move=="jab" else .12,0),6.0 if lab_move=="uppercut" else (3.8 if lab_move in ["crouch_kick","jab"] else 2.0),hit, actor)
    if lab_move=="jab" and jab_step<2 and jab_buffered:jab_hold_targets()
@@ -425,13 +426,14 @@ func lab_tick(delta: float) -> void:
    jab_begin_next();lab_present(0);return
   var point=lab_present(t)
   if lab_active(t) and lab_move=="jab" and jab_step==2:
+
    var knee=lab_bone_point("RightLeg");var ankle=lab_bone_point("RightFoot");var toe=lab_bone_point("RightToeBase")
    lab_sample_radius=.10
    for fraction in [0.0,.25,.5,.75,1.0]:
     lab_query(knee.lerp(ankle,fraction),t);lab_query(ankle.lerp(toe,fraction),t)
    lab_sample_radius=.14
   elif lab_active(t) and lab_move=="air_up":
-   # Native feet and shin segments, overhead only; controller owns travel.
+
    var hips=lab_bone_point("Hips")
    for side in ["Left","Right"]:
     var knee=lab_bone_point(side+"Leg");var ankle=lab_bone_point(side+"Foot");var toe=lab_bone_point(side+"ToeBase")
@@ -444,7 +446,7 @@ func lab_tick(delta: float) -> void:
   elif lab_active(t):
    lab_sample_radius=.14;lab_query(point,t)
    if lab_move in ["uppercut","side_basic","jab"]:
-    # Actual native forearm core and palm, not extra forward reach.
+
     var hand=side_hand(t) if lab_move=="side_basic" else (("RightHand" if jab_step==1 else "LeftHand") if lab_move=="jab" else "RightHand")
     var elbow=lab_bone_point("LeftForeArm" if hand=="LeftHand" else "RightForeArm");var wrist=lab_bone_point(hand)
     lab_sample_radius=elbow.distance_to(wrist)*.32

@@ -1,6 +1,6 @@
 extends Node
-# Approved source breathing; entry/release are presentation-only 0.18s blends.
-# No movement capsule or damage-receiver redesign.
+
+
 var actor
 var view
 var skeleton: Skeleton3D
@@ -35,7 +35,7 @@ func cancel():
 func guard():
  if not allowed():cancel()
 func finish_poke():
- # Completion owns the exact approved base, never an intervening Run/idle pose.
+
  view.show_move("CrouchBreathingV001",0,actor.facing)
  phase="hold";hold_time=0;elapsed=TRANSITION
 func present(delta:float,interrupted:bool) -> bool:

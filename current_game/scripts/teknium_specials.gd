@@ -1,5 +1,5 @@
 extends Node
-# Tek-only kit. Fighter retains input edges and all controller displacement.
+
 var actor
 var grenade
 var stored_charge := 0.0
@@ -59,8 +59,9 @@ func start(aim: Vector2) -> void:
         actor.last_move = "SHADOW KICK"
     elif aim == Vector2.ZERO:
         start_laser()
-# Clip: laser/LaserBlast (24 fps source, 56 frames). Fixed-length telegraph, jump cancels before the
-# white flash, hitstop on fire, recoil pushback owned here (ledge-safe on ground, bigger in air).
+
+
+
 const LF := 1.0 / 24.0
 const L_TELE := 10 * LF
 const L_FLASH := 28 * LF
@@ -131,7 +132,7 @@ func _terrain_len(from: Vector3) -> float:
     var hit: Dictionary = actor.get_world_3d().direct_space_state.intersect_ray(ray)
     return L_MAX_LEN if hit.is_empty() else absf(hit.position.x - start.x)
 func _ground_ahead(vx: float, delta: float) -> bool:
-    # Ledge safety: only slide if there is still floor under the leading foot.
+
     var ahead: Vector3 = actor.global_position + Vector3(signf(vx) * (absf(vx) * delta + 0.3), 0.4, 0)
     var ray := PhysicsRayQueryParameters3D.create(ahead, ahead + Vector3(0, -1.2, 0), 3)
     var ex: Array[RID] = []
@@ -140,17 +141,17 @@ func _ground_ahead(vx: float, delta: float) -> bool:
     return not actor.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 func _laser_move(delta: float, input: Dictionary) -> void:
     elapsed += delta
-    # The fighter suppresses combat taps while a special owns input, so also read the raw key-down ledger.
+
     var jump_now: bool = input.get("jump", false) or input.get("up", false) or actor._short_down.has("jump") or actor._short_down.has("up")
     var special_now: bool = input.get("special", false) or actor._short_down.has("special")
     if elapsed < L_FLASH and special_now and not laser_special_held:
-        # Second out: a fresh special press bails in place (no jump).
+
         abort_laser()
         actor.attack_cooldown = maxf(actor.attack_cooldown, 0.25)
         return
     laser_special_held = special_now
     if elapsed < L_FLASH and jump_now and not laser_jump_held:
-        # The out: bail before the flash. Gun holo-fades, no blast, short recovery.
+
         abort_laser()
         actor.attack_cooldown = maxf(actor.attack_cooldown, 0.2)
         actor.try_jump()
@@ -219,7 +220,7 @@ func _present_laser(view) -> void:
     var f := t / LF
     view.magic_pose("laser/LaserBlast", t, laser_facing)
     view.position.y = view.IDLE_FLOOR_OFFSET   # clip is built on the Idle root
-    # Holo gun: materialize 0-7, solid, then flicker/fade out 36-46 while sliding.
+
     var amount := 1.0; var holo := 0.0; var off := false
     if f < 2.0: amount = lerpf(0.02, 0.3, f / 2.0); holo = 1.0
     elif f < 5.0: amount = lerpf(0.3, 1.08, (f - 2.0) / 3.0); holo = lerpf(0.9, 0.4, (f - 2.0) / 3.0); off = f >= 3.0 and f < 4.0
@@ -336,7 +337,7 @@ func after_move(delta: float) -> void:
         return
     if phase not in ["shadow_dash","rise_burst"]: return
     present()
-    # Sweep the leading foot across actual controller travel, never past a wall.
+
     var view = actor._visual_root.get_node("TekniumVisual")
     var skeleton: Skeleton3D = view.model.find_children("*","Skeleton3D",true,false)[0]
     var foot: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone("RightFoot")).origin

@@ -1,5 +1,5 @@
 extends Node3D
-# Per-character overlay + fixed-size world-space puff/spark pool. No screen flash.
+
 var actor
 var overlay: StandardMaterial3D
 var meshes: Array = []
@@ -37,7 +37,7 @@ func impact(point: Vector3, power: float):
  for i in 8:emit_at(point,power,true)
 func update(delta: float, dangerous: bool, clock: float, speed: float):
  strength=clampf((speed-7)/10,0,1) if dangerous else 0.0
- # Two short, low-opacity localized pulses per second, never full screen.
+
  flashing=dangerous and fmod(clock,.5)<.09
  overlay.albedo_color=Color(1,.78,.42,.24*strength if flashing else 0)
  for entry in meshes:
