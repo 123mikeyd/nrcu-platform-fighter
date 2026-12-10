@@ -6,5 +6,5 @@
 *.godot text eol=lf
 .gitattributes text eol=lf
 README.md text eol=lf
-tools/*.py text eol=lf
+tools/release_v06_runner.py text eol=lf
 current_game/tests/test_don_rko_matrix.gd text eol=lf
