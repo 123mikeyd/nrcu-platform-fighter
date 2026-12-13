@@ -5,7 +5,7 @@
 - **Don Piedro: Spirit Bomb animation fixed.** He now raises his arm to the orb and throws it instead of standing in his fighting stance while it charges.
 - **Moves have names.** The in-game Help screen and the kit guide now list every fighter's basic attacks, specials and air attacks by name, including moves the old guide left out.
 - **Kit cards on the loading page.** While the game downloads, the page shows a card for each fighter with their moves and inputs.
-- **Smaller download.** About 1.5 GB instead of 2.4 GB at the v0.6.9.1 launch. The saving comes from lossless packing and from removing Don Piedro animation data the game never used; nothing was reduced in quality.
+- **Smaller download.** About 1.5 GB instead of about 2.5 GB at the v0.6.9.1 launch. The saving comes from lossless packing and from removing Don Piedro animation data the game never used; nothing was reduced in quality.
 - Seven fighters remain available from the start. Story is still disabled (Coming later). Bobo is still a Coming soon card.
 
 ## Controls

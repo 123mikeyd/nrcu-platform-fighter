@@ -16,7 +16,7 @@ Big personalities. Weird powers. Ledges, lasers, guitar riffs, gummy bees and sh
 
 [📜 v0.6.9.2 browser notes](docs/patch-v0.6.9.2.md) · [Controls and kit guide](https://legends.123mikeyd.com/guide.html) · [📖 Meet the cast in the NRCU Vault](https://123mikeyd.github.io/Nous_Research_Cinematic_Universe/library/)
 
-<sub>🚧 Unfinished public alpha / friend demo. Reduced browser edition: approximately 1.5 GB compressed download after Play; approximately 2.3 GB reconstructed engine/game payload. Desktop WebGL 2 recommended; physical-phone performance and memory acceptance are not certified.</sub>
+<sub>🚧 Unfinished public alpha / friend demo. Reduced browser edition: approximately 1.5 GB compressed download after Play; approximately 2.4 GB reconstructed engine/game payload. Desktop WebGL 2 recommended; physical-phone performance and memory acceptance are not certified.</sub>
 
 </div>
 
