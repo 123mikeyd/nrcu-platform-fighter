@@ -98,7 +98,7 @@ func update_shadow():
  var actor=companion.view.actor()
  visible=companion.is_visible_in_tree() and companion.model.is_visible_in_tree()
  if not visible:return
- var foot=(companion.view.girl_point("LeftFoot")+companion.view.girl_point("RightFoot"))*.5
+ var foot=(companion.view.shadow_anchor("LeftFoot")+companion.view.shadow_anchor("RightFoot"))*.5
  var query=PhysicsRayQueryParameters3D.create(foot+Vector3.UP*.3,foot+Vector3.DOWN*2.8,1,[actor.get_rid()])
  var hit=actor.get_world_3d().direct_space_state.intersect_ray(query)
  pool.visible=not hit.is_empty()

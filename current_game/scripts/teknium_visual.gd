@@ -101,50 +101,16 @@ func present_crouch_kick(time: float, facing: float) -> void:
     animation_player.pause()
 
 
-const LASER_LIB := preload("res://assets/teknium/laser/laser_blast_20260928.tres")
-const LASER_GUN := preload("res://assets/teknium/laser/laser_gun.tscn")
-var laser_gun: Node3D
-var laser_holo: ShaderMaterial
+const OPTIC_LIB := preload("res://assets/teknium/optic/optic_blast_v001.tres")
 
-
-const HOLO_SHADER := """
-shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_back;
-uniform vec4 tint : source_color = vec4(0.05, 0.95, 0.85, 1.0);
-uniform float rim = 0.9;
-uniform float fill = 0.0;
-void fragment() {
-    float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
-    ALBEDO = tint.rgb * (edge * rim * 1.6 + fill * 0.85);
-}
-"""
+const OPTIC_EYE_LOCAL := Vector3(-1.2821, 13.1213, 9.1525)
 func _setup_laser() -> void:
-    if not animation_player.has_animation_library("laser"):
-        animation_player.add_animation_library("laser", LASER_LIB.duplicate(true))
-    var skeleton: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0]
-    var mount := BoneAttachment3D.new(); mount.name = "LaserGunMount"; mount.bone_name = "RightHand"
-    skeleton.add_child(mount)
-    laser_gun = LASER_GUN.instantiate(); mount.add_child(laser_gun)
-    var shader := Shader.new(); shader.code = HOLO_SHADER
-    laser_holo = ShaderMaterial.new(); laser_holo.shader = shader
-    var gun_mesh: MeshInstance3D = laser_gun.get_node("GunMesh")
-    gun_mesh.material_overlay = laser_holo
-    gun_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-    laser_gun.visible = false
-func laser_gun_state(amount: float, holo: float, flicker_off: bool) -> void:
-    if laser_gun == null: return
-    laser_gun.visible = amount > 0.01 and not flicker_off
-    laser_gun.scale = Vector3.ONE * maxf(amount, 0.001)
-
-    laser_holo.set_shader_parameter("fill", maxf(clampf(holo, 0.0, 1.0), 0.45))
-    laser_holo.set_shader_parameter("rim", 1.2)
-func laser_muzzle() -> Vector3:
-    if laser_gun == null: return global_position + Vector3(0, 1.5, 0)
+    if not animation_player.has_animation_library("optic"):
+        animation_player.add_animation_library("optic", OPTIC_LIB.duplicate(true))
+func optic_eye() -> Vector3:
     var skeleton: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0]
     skeleton.force_update_all_bone_transforms()
-    var bone_xf: Transform3D = skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone("RightHand"))
-
-    return bone_xf * laser_gun.get_node("Muzzle").position
+    return skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone("Head")) * OPTIC_EYE_LOCAL
 
 func choose_clip(grounded: bool, motion: Vector3, interrupted: bool, shielding: bool, active_move: String) -> String:
     if interrupted: return "Hit"

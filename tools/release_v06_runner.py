@@ -75,6 +75,13 @@ NATIVE_CONTRACTS = [item for item in CONTRACTS if item[0] in
                     ('test_v069420_frontend', 'test_v069420_help', 'test_v069420_early_exit')]
 # The skinned-body contact oracle requires a renderer, not headless mesh baking.
 NATIVE_CONTRACTS.append(('test_don_rko_contact', 'DON_RKO_CONTACT_COMPLETE'))
+# v0.6.9.1 ordinary-input move contracts; rendered skinned bodies are required.
+NATIVE_CONTRACTS += [('test_v0691_flash_kick', 'FLASH_KICK_PASS'),
+                     ('test_v0691_optic_blast', 'OPTIC_BLAST_PASS'),
+                     ('test_v0691_doge_hitboxes', 'NORMAL_DOGE_HITBOX_PASS'),
+                     ('test_v0691_pow_split', 'NORMAL_POW_PASS'),
+                     ('test_v0691_don_rko', 'RKO_2K23_PASS'),
+                     ('test_v0691_mephisto_tumble', 'PAIRED_GAMEPLAY_PASS')]
 
 
 def run_suite(engine, project, output, timeout=180, fresh_import=False, native=False):

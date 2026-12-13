@@ -18,6 +18,7 @@ var contacts: Array = []
 var geometry: Array = []
 var morphs: Array = []
 const VFX=preload("res://scripts/doge_punch_vfx.gd")
+var pow_badge: Sprite3D
 var windup_vfx: Node3D
 var impact_vfx: Array = []
 var impact_count := 0
@@ -26,6 +27,7 @@ func fist_position()->Vector3:
  var g=geometry[0] # Native right fist center, not an actor-origin offset.
  return skeleton.global_transform*skeleton.get_bone_global_pose(skeleton.find_bone(g.bone))*vector(g.a)
 func clear_vfx():
+ if is_instance_valid(pow_badge):pow_badge.hide()
  feedback_target=null
  if is_instance_valid(windup_vfx):windup_vfx.queue_free()
  windup_vfx=null
@@ -83,6 +85,13 @@ func present():
  var hurt=actor.get_node_or_null("BodyHurtboxes")
  if hurt:hurt.sync()
  update_windup()
+ if elapsed>=START-.000001 and elapsed<END-.000001:
+  var tip=world_regions()[0];show_pow(tip.a,tip.radius)
+ elif is_instance_valid(pow_badge):pow_badge.hide()
+func show_pow(point:Vector3,radius:float):
+ if not is_instance_valid(pow_badge):
+  pow_badge=preload("res://scripts/doge_pow_badge.gd").new();actor.add_child(pow_badge)
+ pow_badge.place(point,radius)
 func after_tick(delta:float):
  if not active:return
 
@@ -97,6 +106,9 @@ func world_regions()->Array:
  for g in geometry:
   var xf:Transform3D=skeleton.global_transform*skeleton.get_bone_global_pose(skeleton.find_bone(g.bone))
   regions.append({"a":xf*vector(g.a),"b":xf*vector(g.b),"radius":float(g.radius)*maxf(xf.basis.x.length(),maxf(xf.basis.y.length(),xf.basis.z.length())),"bone":g.bone})
+
+ var tip=regions[0];tip.a+=Vector3.RIGHT*direction*(tip.radius+.035);tip.b=tip.a
+ tip.power=1.5;tip.region="tip";regions[1].power=.5;regions[1].region="arm"
  return regions
 func query_contact():
  for g in world_regions():
@@ -120,7 +132,7 @@ func query_contact():
     var before_damage:float=target.damage_percent
     var was_shielding:bool=target.shielding
     feedback_target=target
-    preload("res://scripts/body_hurtboxes.gd").deliver_capsule(target,DAMAGE,Vector3(direction,.25,0),PUSH,shape,pair[1],pair[0],actor)
+    preload("res://scripts/body_hurtboxes.gd").deliver_capsule(target,DAMAGE*g.get("power",1.0),Vector3(direction,.25,0),PUSH*g.get("power",1.0),shape,pair[1],pair[0],actor)
     feedback_target=null
 
     if not was_shielding and target.damage_percent>before_damage:
