@@ -88,6 +88,16 @@ var witcheer_moves: Dictionary = {}
 var witcheer_clear := false
 var witcheer_absorbing := false
 var witcheer_air_started := false
+var witcheer_boomerang: Node3D
+const WITCHEER_BOOMERANG_RATE := 1.6
+
+func witcheer_cane_out() -> bool:
+    return is_instance_valid(witcheer_boomerang) and not witcheer_boomerang.is_queued_for_deletion()
+
+func witcheer_cane_returned(_reason: String) -> void:
+    witcheer_boomerang = null
+    var visual = _visual_root.get_node_or_null("WitcheerVisual") if _visual_root else null
+    if visual: visual.cane_away = false
 
 func _latch_witcheer_inputs() -> void:
     if character_id not in ["witcheer", "doge_man", "ggb", "mephisto"] or control_type != "human" or not is_inside_tree(): return
@@ -111,6 +121,7 @@ func _start_witcheer(clip: String) -> void:
 
     if clip == "CaneUpV002": attack_cooldown -= 12.0 / 24.0
     if clip == "Toss": attack_cooldown -= float(witcheer_moves.Toss.contact_time) * (1.0 - 1.0/3.0)
+    if clip == "CaneBoomerang": attack_cooldown = float(witcheer_moves[clip].duration) / WITCHEER_BOOMERANG_RATE
     last_move = clip
     _update_move_visuals()
 
@@ -155,6 +166,7 @@ func witcheer_source_time() -> float:
         if witcheer_elapsed < 10.0 / 24.0: return witcheer_elapsed * (18.0 / 10.0)
         if witcheer_elapsed < 14.0 / 24.0: return 18.0 / 24.0 + (witcheer_elapsed - 10.0 / 24.0) * 2.0
         return witcheer_elapsed + 12.0 / 24.0
+    if witcheer_clip == "CaneBoomerang": return witcheer_elapsed * WITCHEER_BOOMERANG_RATE
     if witcheer_clip != "Toss": return witcheer_elapsed
     var contact: float = witcheer_moves.Toss.contact_time
     var release := contact / 3.0
@@ -169,6 +181,23 @@ func _tick_witcheer(delta: float) -> void:
     witcheer_elapsed += delta
     facing = witcheer_facing
     var move: Dictionary = witcheer_moves[witcheer_clip]
+    if witcheer_clip == "CaneBoomerang":
+        if not witcheer_struck and witcheer_source_time() + 0.000001 >= float(move.contact_time):
+            witcheer_struck = true
+            var thrower = _visual_root.get_node("WitcheerVisual")
+            thrower.show_move("CaneNeutralV003", float(move.contact_time), facing)
+            var flying = preload("res://scripts/witcheer_cane_boomerang.gd").new()
+            flying.source = self
+            flying.direction = facing
+            get_parent().add_child(flying)
+            var from: Vector3 = thrower.cane_world()
+            flying.global_position = Vector3(from.x, maxf(from.y, global_position.y + 0.8), 0)
+            flying.origin = flying.global_position
+            witcheer_boomerang = flying
+            thrower.cane_away = true
+        if witcheer_source_time() >= float(move.duration):
+            _cancel_witcheer()
+        return
     if witcheer_clip in ["CaneNeutralV003", "CaneUpV002", "CaneDownPokeV002"]:
         if not is_grounded():
             _cancel_witcheer()
@@ -885,6 +914,7 @@ func _ready() -> void:
         ledge_grab.name = "LedgeGrab"
     if character_id == "witcheer":
         witcheer_moves = JSON.parse_string(FileAccess.get_file_as_string("res://assets/witcheer/move_manifest.json")).moves
+        witcheer_moves["CaneBoomerang"] = {"duration": 1.5, "contact_time": float(witcheer_moves.CaneNeutralV003.contact_time), "damage": 6}
     if character_id == "turbofit":
         turbofit_attack_timings = JSON.parse_string(FileAccess.get_file_as_string("res://assets/turbofit/new_motion_manifest.json")).attacks
     if character_id == "doge_man":
@@ -1806,7 +1836,9 @@ func start_special(aim: Vector2) -> void:
         elif absf(aim.x) > 0.1:
             _start_witcheer("Toss")
         else:
-            _start_witcheer("Celebration")
+            if witcheer_cane_out(): return
+            _start_witcheer("CaneBoomerang")
+            last_move = "CANE BOOMERANG"
         return
     if character_id == "ggb" and absf(aim.y) > .1:
         if not ggb_combat:
@@ -2056,7 +2088,7 @@ func _update_move_visuals(delta := 0.0, interrupted := false) -> void:
             if attack_cooldown <= 0 or hitstun > 0 or magic_locked() or stocks <= 0 or charging or shielding or recovery_active > 0 or (not is_grounded() and witcheer_finished_pose not in ["Celebration", "Toss"]):
                 witcheer_finished_pose = ""
             if not witcheer_clip.is_empty():
-                witcheer_visual.show_move(witcheer_clip, witcheer_source_time(), facing)
+                witcheer_visual.show_move("CaneNeutralV003" if witcheer_clip == "CaneBoomerang" else witcheer_clip, witcheer_source_time(), facing)
             elif not witcheer_finished_pose.is_empty():
                 witcheer_visual.show_move(witcheer_finished_pose, float(witcheer_moves[witcheer_finished_pose].duration), witcheer_facing)
             else:
@@ -2231,7 +2263,7 @@ func basic_attack(aim: Vector2, airborne: bool) -> void:
         return
     if character_id == "witcheer":
         if absf(aim.x) > 0.1: facing = signf(aim.x)
-        _start_witcheer(("SpinRise" if aim.y < -0.1 else "JumpPunch") if airborne else ("CaneDownPokeV002" if aim.y > 0.1 else ("CaneUpV002" if aim.y < -0.1 else ("CaneNeutralV003" if absf(aim.x) <= 0.1 else "HighKick"))))
+        _start_witcheer(("SpinRise" if aim.y < -0.1 else "JumpPunch") if airborne else ("CaneDownPokeV002" if aim.y > 0.1 else ("CaneUpV002" if aim.y < -0.1 else ("CaneNeutralV003" if absf(aim.x) <= 0.1 else "HighKick"))) if not (witcheer_cane_out() and not airborne) else "HighKick")
         return
     if reaction_recovery and airborne and aim.y < -.1:
         reaction_recovery.lab_start("air_up")

@@ -13,6 +13,15 @@ const CANE_SCENE = preload("res://assets/witcheer/idle/dapper_cane_v004.scn")
 const CANE_FLOOR_OFFSET := 0.028282813727855682 * VISUAL_SCALE
 var cane: Node3D
 var cane_idle_transform: Transform3D
+var cane_away := false
+
+func cane_world() -> Vector3:
+    var total := Vector3.ZERO
+    var count := 0
+    for mesh in cane.find_children("*", "MeshInstance3D", true, false):
+        total += mesh.global_transform * mesh.get_aabb().get_center()
+        count += 1
+    return total / count if count > 0 else hand_world()
 const CANE_ATTACKS := ["CaneNeutralV003", "CaneUpV002", "CaneDownPokeV002", "CrouchBreathingV001"]
 const MODEL = preload("res://assets/witcheer/witcheer_run.glb")
 const VISUAL_SCALE := 1.2
@@ -34,6 +43,7 @@ var swim_rate := SWIM_GENTLE_RATE
 var swim_target_rate := SWIM_GENTLE_RATE
 
 func _process(delta: float) -> void:
+    if cane and cane_away: cane.visible = false
 
 
     if cane and cane.visible:
@@ -150,7 +160,7 @@ func _ready() -> void:
     sync_pose(true,Vector3.ZERO,false,false,1.0)
 func show_move(clip: String, elapsed: float, facing: float) -> void:
     if cane:
-        cane.visible = clip in CANE_ATTACKS
+        cane.visible = clip in CANE_ATTACKS and not cane_away
         if not cane.visible: cane.transform = cane_idle_transform
     position.y = FLOOR_OFFSET
     if clip in CANE_ATTACKS: position.y = CANE_FLOOR_OFFSET
@@ -212,7 +222,7 @@ func sync_pose(grounded: bool, motion: Vector3, interrupted: bool, shielding: bo
         current_clip = "DapperCaneIdleV004"
         fallback_label = "Approved dapper cane idle v004"
         position.y = CANE_FLOOR_OFFSET
-        cane.visible = true
+        cane.visible = not cane_away
         if animation_player.assigned_animation != current_clip or not animation_player.is_playing():
             animation_player.play(current_clip, 0.0, 1.0)
         return
