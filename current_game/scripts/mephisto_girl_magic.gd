@@ -21,7 +21,7 @@ const SLUMBER_BURST_COLOR=Color(.62,.38,1.0,.5)
 func actor():return moves.actor
 func view():return moves.view()
 func protected_window()->bool:
- return (moves.move=="Barrier" and moves.elapsed>=.20 and moves.elapsed<=.55) or (moves.move in ["PairTeleport","PairVanish"] and moves.elapsed>=DEPART and moves.elapsed<DEPART+VANISH)
+ return (moves.move=="Barrier" and moves.elapsed>=.10 and moves.elapsed<=.45) or (moves.move in ["PairTeleport","PairVanish"] and moves.elapsed>=DEPART and moves.elapsed<DEPART+VANISH)
 func sphere(radius:float,color:Color):
  if is_instance_valid(fx):fx.queue_free()
  fx=MeshInstance3D.new();fx.name="Girl2MagicEffect"
@@ -49,7 +49,7 @@ func present():
   v.pose_frame(1,moves.facing);v.visible=not (t>=DEPART and t<DEPART+VANISH);return
  v.pose_frame(704,moves.facing);v.show_native_girl(moves.facing)
  match moves.move:
-  "Barrier":v.native_pose("Barrier",t)
+  "Barrier":v.native_pose("Barrier",t*2.0 if t<.10 else t+.10)
   "EmberHold","EmberRelease":preload("res://scripts/mephisto_ember_pose.gd").present(v,moves.move,t)
   "PairTeleport":
    v.visible=not (t>=DEPART and t<DEPART+VANISH)
@@ -58,7 +58,7 @@ func tick(delta:float):
  var t=moves.elapsed
  match moves.move:
   "Barrier":
-   if t>=.20 and t<=.55:
+   if t>=.10 and t<=.45:
     if not is_instance_valid(fx):
      sphere(1.15,Color(1,.36,.06,.8))
      var ring=TorusMesh.new();ring.inner_radius=1.08;ring.outer_radius=1.15;fx.mesh=ring

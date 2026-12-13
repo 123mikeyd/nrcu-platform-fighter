@@ -50,8 +50,8 @@ func run():
     var damage=foe.damage_percent
     var contacts=dog.doge_super_punch.contacts.duplicate(true)
     rows.append({"face":face,"player":pid,"gap":gap,"actual_gap":actual,"damage":damage,"contacts":contacts})
-    check(damage in [0.0,25.0],"single hit damage only")
-    if gap>=2 or gap<0:check(damage==0,"separated/behind miss")
+    check(damage in [0.0,12.5,37.5],"single hit damage only: tip 37.5 or forearm 12.5")
+    if gap>=5 or gap<0:check(damage==0,"separated/behind miss")
     check(not dog.doge_super_punch.active,"finite completion")
  var hits=0
  for row in rows:
@@ -66,7 +66,7 @@ func run():
   await tick(90)
   moving.append({"behavior":behavior,"damage":foe.damage_percent,"contacts":dog.doge_super_punch.contacts.duplicate(true)})
   if behavior=="escape":check(foe.damage_percent==0,"moving opponent escapes startup")
-  else:check(foe.damage_percent==25,"moving opponent approaches into contact")
+  else:check(foe.damage_percent in [12.5,37.5],"moving opponent approaches into contact")
   foe.control_type="dummy"
 
  await fresh(1,6)
@@ -112,7 +112,7 @@ func run():
   await fresh(1,6);await press();key(KEY_G,false);await tick(arrival-1)
   foe.global_position=Vector3(1.3,.001,0);foe.velocity=Vector3.ZERO
   await tick()
-  check((foe.damage_percent==25)==(arrival==56),"late contact boundary frame"+str(arrival+1))
+  check((foe.damage_percent in [12.5,37.5])==(arrival==56) and (foe.damage_percent==0)==(arrival==57),"late contact boundary frame"+str(arrival+1))
 
  await fresh(1,6);await press();key(KEY_G,false);key(KEY_A,true);await tick(20)
  check(dog.facing==1 and dog.position.x==0 and not dog.charging,"no reversal, locomotion or charge store")

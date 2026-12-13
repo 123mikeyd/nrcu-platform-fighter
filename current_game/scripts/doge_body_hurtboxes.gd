@@ -27,6 +27,9 @@ func sync() -> void:
   var r=regions[i];var bone=skeleton.global_transform*skeleton.get_bone_global_pose(r.index)
   var a=bone*vector(r.a);var b=bone*vector(r.b);var axis=b-a
   var radius=r.radius*maxf(bone.basis.x.length(),maxf(bone.basis.y.length(),bone.basis.z.length()))
+  if is_instance_valid(actor.caught_by) and actor.caught_by.has_method("classic_hurtbox"):
+   var paired:Dictionary=actor.caught_by.classic_hurtbox(i,a,b,radius)
+   if not paired.is_empty():a=paired.a;b=paired.b;radius=paired.radius;axis=b-a
   var s=shapes[i];var h=axis.length()+2*radius
   var xf=Transform3D(Basis.IDENTITY if axis.length_squared()<.00000001 else Basis(Quaternion(Vector3.UP,axis.normalized())),(a+b)*.5)
 

@@ -77,13 +77,14 @@ const L_GROUND_RECOIL := Vector2(2.4, 0.2)   # speed, seconds -> ~0.48 slide
 const L_AIR_RECOIL := Vector2(4.5, 0.28)     # speed, seconds -> ~1.26 shove
 const L_LINE_STEPS := [[10, 0.012], [16, 0.02], [21, 0.03], [25, 0.045], [27, 0.06], [28, 0.08]]
 const L_PULSES := [10.0, 15.0, 19.0, 22.0, 24.0, 25.5, 26.5, 27.3]
-const TEAL := Color(0.05, 0.95, 0.85)
+const BEAM_RED := Color(1.0, 0.07, 0.05)
+const BEAM_HOT := Color(1.0, 0.93, 0.88)
 var laser_facing := 1.0
 var laser_jump_held := true
 var laser_special_held := true
 var laser_origin := Vector3.ZERO
 var laser_len := L_MAX_LEN
-var gun_fade := 0.0
+var glow_fade := 0.0   # glasses glint powering down after a cancel
 var fx: Dictionary = {}
 func _fx_mat(color: Color, alpha := 1.0) -> StandardMaterial3D:
     var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -96,13 +97,14 @@ func _fx_node(name: String, mesh: Mesh, color: Color, alpha := 1.0) -> MeshInsta
     n.top_level = true; add_child(n); n.hide(); return n
 func _build_laser_fx() -> void:
     var cyl := CylinderMesh.new(); cyl.top_radius = 0.5; cyl.bottom_radius = 0.5; cyl.height = 1.0; cyl.radial_segments = 16
-    fx.line = _fx_node("LaserTelegraph", cyl, TEAL, 0.85)
-    fx.core = _fx_node("LaserBeamCore", cyl, Color(0.92, 1, 1), 1.0)
-    fx.sheath = _fx_node("LaserBeamSheath", cyl, TEAL, 0.55)
+    fx.line = _fx_node("LaserTelegraph", cyl, BEAM_RED, 0.85)
+    fx.core = _fx_node("LaserBeamCore", cyl, BEAM_HOT, 1.0)
+    fx.sheath = _fx_node("LaserBeamSheath", cyl, BEAM_RED, 0.6)
     var ball := SphereMesh.new(); ball.radius = 0.5; ball.height = 1.0
-    fx.flash = _fx_node("LaserMuzzleFlash", ball, Color(0.95, 1, 1), 0.95)
+    fx.flash = _fx_node("LaserMuzzleFlash", ball, BEAM_HOT, 0.95)
+    fx.glint = _fx_node("OpticGlint", ball, BEAM_RED, 0.9)
     var torus := TorusMesh.new(); torus.inner_radius = 0.9; torus.outer_radius = 1.0
-    fx.ring = _fx_node("LaserShockwave", torus, TEAL, 0.9)
+    fx.ring = _fx_node("LaserShockwave", torus, BEAM_RED, 0.9)
 func laser_active() -> bool: return phase == "laser"
 func start_laser() -> void:
     if fx.is_empty(): _build_laser_fx()
@@ -112,17 +114,17 @@ func start_laser() -> void:
     laser_facing = actor.facing if absf(actor.facing) > 0.1 else 1.0
     laser_jump_held = true   # a held jump never cancels; it needs a fresh press
     laser_special_held = true   # the press that started the move never cancels it
-    gun_fade = 0.0
+    glow_fade = 0.0
     laser_len = L_MAX_LEN
     actor.charging = false
     actor.charge_time = 0.0
-    actor.last_move = "LASER BLAST"
+    actor.last_move = "OPTIC BLAST"
 func _laser_view():
     return actor._visual_root.get_node_or_null("TekniumVisual") if actor._visual_root else null
 func _muzzle() -> Vector3:
     var view = _laser_view()
-    if view and view.has_method("laser_muzzle"): return view.laser_muzzle()
-    return actor.global_position + Vector3(laser_facing * 0.9, 1.55, 0)
+    if view and view.has_method("optic_eye"): return view.optic_eye()
+    return actor.global_position + Vector3(laser_facing * 0.4, 1.6, 0)
 func _terrain_len(from: Vector3) -> float:
     var start := Vector3(from.x, from.y, 0)
     var ray := PhysicsRayQueryParameters3D.create(start, start + Vector3(laser_facing * L_MAX_LEN, 0, 0), 1)
@@ -165,9 +167,9 @@ func _laser_move(delta: float, input: Dictionary) -> void:
             actor.velocity.y = move_toward(actor.velocity.y, -1.2, 60.0 * delta)   # slow fall while charging
         if elapsed >= L_TELE: laser_len = _terrain_len(_muzzle())
     elif elapsed < L_RECOIL:
-        if laser_origin == Vector3.ZERO or actor.last_move != "LASER FIRE":
+        if laser_origin == Vector3.ZERO or actor.last_move != "OPTIC FIRE":
             laser_origin = _muzzle(); laser_len = _terrain_len(laser_origin)
-            actor.last_move = "LASER FIRE"
+            actor.last_move = "OPTIC FIRE"
         actor.velocity = Vector3.ZERO   # hitstop hold
     else:
         var recoil: Vector2 = L_GROUND_RECOIL if grounded else L_AIR_RECOIL
@@ -203,35 +205,34 @@ func _end_laser() -> void:
     laser_origin = Vector3.ZERO
     targets.clear()
     _hide_laser_fx()
-    var view = _laser_view()
-    if view and view.has_method("laser_gun_state"): view.laser_gun_state(0.0, 0.0, false)
-    if actor.last_move in ["LASER BLAST", "LASER FIRE"]: actor.last_move = ""
+    if actor.last_move in ["OPTIC BLAST", "OPTIC FIRE"]: actor.last_move = ""
 func abort_laser() -> void:
     _end_laser()
-    gun_fade = 0.25
+    glow_fade = 0.25
 func _hide_laser_fx() -> void:
     for n in fx.values():
         if is_instance_valid(n): n.hide()
+func _place_glint(at: Vector3, size: float, alpha: float, white := false) -> void:
+    fx.glint.material_override.albedo_color = Color(BEAM_HOT if white else BEAM_RED, alpha)
+    fx.glint.global_transform = Transform3D(Basis.from_scale(Vector3.ONE * size), at + Vector3(laser_facing * 0.03, 0, 0))
+    fx.glint.show()
 func _place_cyl(n: MeshInstance3D, origin: Vector3, length: float, radius: float) -> void:
     n.global_transform = Transform3D(Basis(Vector3(0, 0, 1), PI / 2.0) * Basis.from_scale(Vector3(radius * 2.0, length, radius * 2.0)), origin + Vector3(laser_facing * length * 0.5, 0, 0))
     n.show()
 func _present_laser(view) -> void:
     var t := minf(elapsed, L_CLIP_LEN)
     var f := t / LF
-    view.magic_pose("laser/LaserBlast", t, laser_facing)
+    view.magic_pose("optic/OpticBlast", t, laser_facing)
     view.position.y = view.IDLE_FLOOR_OFFSET   # clip is built on the Idle root
-
-    var amount := 1.0; var holo := 0.0; var off := false
-    if f < 2.0: amount = lerpf(0.02, 0.3, f / 2.0); holo = 1.0
-    elif f < 5.0: amount = lerpf(0.3, 1.08, (f - 2.0) / 3.0); holo = lerpf(0.9, 0.4, (f - 2.0) / 3.0); off = f >= 3.0 and f < 4.0
-    elif f < 7.0: amount = lerpf(1.08, 1.0, (f - 5.0) / 2.0); holo = lerpf(0.4, 0.0, (f - 5.0) / 2.0)
-    elif f >= 36.0 and f < 46.0:
-        amount = lerpf(1.0, 0.3, (f - 36.0) / 10.0); holo = clampf((f - 36.0) / 6.0, 0.0, 1.0)
-        off = (f >= 38.0 and f < 39.0) or (f >= 40.0 and f < 41.0) or (f >= 42.0 and f < 43.0)
-    elif f >= 46.0: amount = 0.0
-    view.laser_gun_state(amount, holo, off)
-    var muzzle: Vector3 = view.laser_muzzle()
+    var muzzle: Vector3 = view.optic_eye()
     _hide_laser_fx()
+
+    if f >= 3.0 and f < 29.0:
+        var gs := lerpf(0.04, 0.10, clampf((f - 3.0) / 5.0, 0.0, 1.0)) + 0.10 * clampf((f - 10.0) / 18.0, 0.0, 1.0)
+        var gp := 0.0
+        for p in L_PULSES:
+            if f >= p: gp = maxf(gp, 1.0 - (f - p) * 0.9)
+        _place_glint(muzzle, gs * (1.0 + 0.35 * gp), 0.55 + 0.4 * gp, f >= 28.0)
     if f >= 10.0 and f < 29.0:
         var r := 0.0
         for step in L_LINE_STEPS:
@@ -240,7 +241,7 @@ func _present_laser(view) -> void:
         for p in L_PULSES:
             if f >= p: glow = maxf(glow, 1.0 - (f - p) * 0.9)
         var white := f >= 28.0
-        fx.line.material_override.albedo_color = Color(Color(0.95, 1, 1) if white else TEAL.lerp(Color.WHITE, glow * 0.45), 0.35 + 0.6 * glow if not white else 1.0)
+        fx.line.material_override.albedo_color = Color(BEAM_HOT if white else BEAM_RED.lerp(BEAM_HOT, glow * 0.45), 0.35 + 0.6 * glow if not white else 1.0)
         _place_cyl(fx.line, muzzle, laser_len, r)
     if f >= 29.0 and f < 37.0:
         var s := 1.0; var fwd := 0.0
@@ -256,7 +257,7 @@ func _present_laser(view) -> void:
         fx.flash.show()
     if f >= 34.0 and f < 40.0:
         var k := (f - 34.0) / 5.0
-        var chest: Vector3 = actor.global_position + Vector3(0, 1.4, 0)
+        var chest: Vector3 = Vector3(actor.global_position.x, laser_origin.y - 0.05, actor.global_position.z)   # the kick passes back through his head
         var p: Vector3 = laser_origin.lerp(chest, clampf(k * 2.5, 0.0, 1.0)) if k < 0.4 else chest.lerp(chest + Vector3(-laser_facing * 1.0, 0, 0), (k - 0.4) / 0.6)
         var rs := lerpf(0.12, 0.7, clampf(k, 0.0, 1.0))
         fx.ring.global_transform = Transform3D(Basis(Vector3(0, 0, 1), PI / 2.0) * Basis.from_scale(Vector3(rs, rs * 1.3, rs * 1.3)), p)
@@ -318,7 +319,7 @@ func before_move(delta: float, input: Dictionary) -> void:
             phase = "idle"
             actor.velocity *= 0.15
 func cancel() -> void:
-    if phase == "laser": gun_fade = 0.25
+    if phase == "laser" and elapsed < L_FIRE: glow_fade = 0.25
     laser_origin = Vector3.ZERO
     _hide_laser_fx()
     phase = "idle"
@@ -331,7 +332,7 @@ func cancel() -> void:
     ghosts.clear()
     if cue: cue.hide()
 func after_move(delta: float) -> void:
-    if gun_fade > 0.0: gun_fade = maxf(0.0, gun_fade - delta)
+    if glow_fade > 0.0: glow_fade = maxf(0.0, glow_fade - delta)
     if phase == "laser":
         _laser_hits()
         return
@@ -365,13 +366,15 @@ func after_move(delta: float) -> void:
         afterimage(view)
 func present() -> void:
     var lview = _laser_view()
-    if lview and lview.has_method("laser_gun_state"):
+    if lview and lview.has_method("optic_eye"):
         if phase == "laser":
             _present_laser(lview)
-        elif gun_fade > 0.0:
-            lview.laser_gun_state(gun_fade / 0.25, 1.0, fmod(gun_fade, 0.08) < 0.03)
-        else:
-            lview.laser_gun_state(0.0, 0.0, false)
+        elif glow_fade > 0.0 and not fx.is_empty():
+
+            if fmod(glow_fade, 0.08) < 0.03: fx.glint.hide()
+            else: _place_glint(lview.optic_eye(), 0.12 * glow_fade / 0.25, 0.8 * glow_fade / 0.25)
+        elif not fx.is_empty():
+            fx.glint.hide()
     cue.visible = actor.charging or phase in ["rise_charge","rise_burst"]
     cue.global_position = actor.global_position + (Vector3(actor.facing*0.85,1.25,0) if actor.charging else Vector3.UP)
     cue.scale = Vector3.ONE*(lerpf(0.3,0.9,actor.charge_time/actor.MAX_CHARGE_TIME) if actor.charging else (0.75 if phase=="rise_charge" else 1.1))

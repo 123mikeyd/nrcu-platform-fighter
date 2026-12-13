@@ -86,7 +86,7 @@ func sync_pose():
   else:g.apply_reach_aim(self,moves.elapsed)
  else:sample("Idle",fmod(clock,player.get_animation(clips.Idle).length))
 
- var girl_axis=view.to_local(view.girl_point("Hips")).x
+ var girl_axis=view.to_local(view.shadow_anchor("Hips")).x
  var demon_axis=view.to_local(point("Chest")).x
  position.x+=(girl_axis-demon_axis)*(1.0-advance)
  if lore:lore.posture()
@@ -109,7 +109,7 @@ func sync_pose():
 func _process(delta):
  if not view:return
  var actor=view.actor()
- if actor.freeze_remaining<=0:
+ if actor.freeze_remaining<=0 and actor.counter_hitstop<=0:
   clock+=delta
  sync_pose()
 

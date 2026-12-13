@@ -19,6 +19,8 @@ var upper_step:=0.0
 var upper_started_air:=false
 var trial_events:Array=[]
 var fx
+const UPPER_SHRINK:=.88
+const UPPER_MARGIN:=.02
 func _ready():
  actor=get_parent();base_view=actor._visual_root.get_node("DogeVisual")
  var p="res://assets/doge_flame/"
@@ -75,11 +77,16 @@ func after_tick(delta:float):
   for region in ["RightHand","RightForeArm"]:
    var points:=PackedVector3Array()
    for id in upper_regions[region]:points.append(view.to_global(position_at(upper,int(id),t))-actor.global_position)
+   var mid:=Vector3.ZERO
+   for p in points:mid+=p
+   mid/=maxf(1,points.size())
+   for i in points.size():points[i]=mid+(points[i]-mid)*UPPER_SHRINK # slightly tighter than the raw glove/forearm hull
    var shape:=ConvexPolygonShape3D.new();shape.points=points
-   var q:=PhysicsShapeQueryParameters3D.new();q.shape=shape;q.transform=Transform3D(Basis.IDENTITY,actor.global_position);q.collision_mask=7;q.margin=.035;q.set_meta('region',region);HURT.prepare(actor,q)
+   var q:=PhysicsShapeQueryParameters3D.new();q.shape=shape;q.transform=Transform3D(Basis.IDENTITY,actor.global_position);q.collision_mask=7;q.margin=UPPER_MARGIN;q.set_meta('region',region);HURT.prepare(actor,q)
    if OS.get_environment("OBSERVE")=="1":
     if observed_tick!=Engine.get_physics_frames():observed_queries.clear();observed_tick=Engine.get_physics_frames()
     observed_queries.append({"tick":observed_tick,"source":t,"region":region,"shape":shape,"transform":q.transform,"mask":q.collision_mask,"margin":q.margin})
+   preload("res://scripts/combat_lab_observer.gd").hull(actor,q)
    var hits=preload("res://scripts/scoped_planar_contacts.gd").sample(actor,q,64)
    for hit in hits:
     var point:Vector3=hit.position

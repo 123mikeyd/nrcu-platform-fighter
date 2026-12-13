@@ -83,7 +83,7 @@ func duration()->float:
  if move=="ShadowChain":return 100000.0
  if move=="ShadowRecover":return preload("res://scripts/mephisto_chain_pose.gd").RETRACT
  if move=="AnkleRake":return preload("res://scripts/mephisto_girl_kick.gd").DURATION
- if move=="Barrier":return 1.25
+ if move=="Barrier":return 1.15
  if move=="EmberHold":return 3.5
  if move=="EmberRelease":return 22.0/24.0
  if move in ["PairTeleport","PairVanish"]:return 16.0/24.0+.16+20.0/24.0

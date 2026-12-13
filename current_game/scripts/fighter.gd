@@ -907,7 +907,7 @@ func _ready() -> void:
         add_child(don_fireball)
         don_hurricane = preload("res://scripts/don_hurricane.gd").new()
         add_child(don_hurricane)
-        don_selected_kit = preload("res://scripts/don_pre_spin_rko.gd").new()
+        don_selected_kit = preload("res://scripts/don_rko_2k23.gd").new()
         add_child(don_selected_kit)
         don_reflect = preload("res://scripts/don_reflect.gd").new()
         add_child(don_reflect)
@@ -2261,7 +2261,7 @@ func basic_attack(aim: Vector2, airborne: bool) -> void:
         if aim.y > 0.1:
             doge_cape_attack.start()
             return
-        _start_doge_attack("Uppercut", aim)
+        doge_ground_basic.start_flash() # Up + Basic: grounded flash kick (replaces the old uppercut)
         return
     if character_id == "turbofit" and ((not airborne and aim.y > 0.1) or (airborne and aim.y >= -0.1)):
         turbofit_attack_clip = ("AirDownKick" if aim.y > 0.1 else "AirSideKick") if airborne else "GoalkeeperKick"
@@ -2733,11 +2733,20 @@ func _tick_torpedo(delta: float) -> void:
                 velocity = Vector3(facing * 17.0, 0, 0)
         "tackle":
             velocity = Vector3(facing * 17.0, 0, 0)
+
+            var tz=preload("res://scripts/impact_tuning.gd")
+
+            var travel:Vector3=Vector3(velocity.x*delta,0,0)
+            var lead:Vector3=global_position+Vector3(facing*0.62,1.14,0)
+            var zones:Array=tz.samples(self,"torpedo",facing,[{"region":"tip","a":lead,"b":lead+travel,"radius":0.42},{"region":"body","a":global_position+travel+Vector3(facing*0.15,1.13,0),"b":global_position+travel+Vector3(-facing*0.95,1.42,0),"radius":0.30}])
             SsbClankScript.strike(self, "doge:torpedo", global_position + Vector3(0, 1.0, 0), global_position + Vector3(facing * 0.8, 1.0, 0), 0.9, 14.0)
             for target in get_tree().get_nodes_in_group("fighters"):
-                if can_hit(target) and target not in tackle_targets and global_position.distance_to(target.global_position) < 2.0:
+                if not can_hit(target) or target in tackle_targets:continue
+                for z in zones:
+                    if tz.touches(target,z.a,z.b,z.radius).is_empty():continue
                     tackle_targets.append(target)
-                    target.receive_hit_from(14.0, Vector3(facing, 0.3, 0), 5.5, self)
+                    target.receive_hit_from(14.0*z.power, Vector3(facing, 0.3, 0), 5.5*z.power, self)
+                    break
             tackle_active = maxf(0, tackle_active - delta)
             if tackle_active <= 0:
                 torpedo_phase = "fall"

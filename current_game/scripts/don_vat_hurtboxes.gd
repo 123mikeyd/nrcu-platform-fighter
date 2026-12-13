@@ -37,7 +37,10 @@ func scalar(name:String,default:float=0)->float:
  return default if v==null else float(v)
 func buffer(tex:Texture2D)->PackedByteArray:
  var id:int=tex.get_instance_id()
- if not buffers.has(id):buffers[id]=tex.get_image().get_data()
+ if not buffers.has(id):
+
+  var image:Image=tex.get_meta("web_source_image") if OS.has_feature("web") and tex.has_meta("web_source_image") else tex.get_image()
+  buffers[id]=image.get_data()
  return buffers[id]
 func point_at(bytes:PackedByteArray,id:int,f:float,last:int)->Vector3:
  f=clampf(f,0,last);var lo:int=int(f);var hi:int=mini(lo+1,last)

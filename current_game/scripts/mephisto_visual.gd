@@ -34,7 +34,17 @@ var native_player:AnimationPlayer
 var native_skeleton:Skeleton3D
 var native_clock=0.0
 
+var audition=preload("res://scripts/mephisto_tumble_retarget.gd").new()
+var reaction_clock=0.0
+var reaction_tick=0
+var reaction_hurt=false
+var reaction_damage=-1.0
 
+
+var natural_jump=preload("res://scripts/mephisto_natural_jump.gd").new()
+func shadow_anchor(n:String)->Vector3:
+ if natural_jump.shadow_points.has(n) and actor().mephisto_moves.move.is_empty():return natural_jump.shadow_points[n]
+ return girl_point(n)
 var locomotion_state=""
 var locomotion_started=0.0
 var locomotion_seed:Array[Transform3D]=[]
@@ -306,11 +316,22 @@ func restore_toss_anchor():pass
 func sync_pose(grounded:bool,motion:Vector3,hurt:bool,busy:bool,disabled:bool,direction:float):
  if not pair_player:return
  var a=actor();var moves=a.mephisto_moves
+ var tick=Engine.get_physics_frames()
+ if not hurt or disabled:
+  reaction_clock=0.0;reaction_hurt=false
+ elif not reaction_hurt or a.damage_percent>reaction_damage:
+  reaction_clock=0.0;reaction_hurt=true
+ elif a.counter_hitstop<=0 and a.freeze_remaining<=0:
+  reaction_clock+=minf(1.0,float(tick-reaction_tick))/Engine.physics_ticks_per_second
+ reaction_tick=tick;reaction_damage=a.damage_percent
  if moves and not moves.move.is_empty() and not hurt and not disabled:
-  locomotion_state=""
+  natural_jump.reset();locomotion_state=""
   return
 
  var outgoing=locomotion_snapshot()
+ var base_outgoing=natural_jump.previous_base if not natural_jump.previous_base.is_empty() else outgoing
+ natural_jump.shadow_points.clear()
+ if hurt or disabled or a.recovery_spent or a.drop_committed:natural_jump.reset()
  var dem= moves.demon_form if moves else false
  pose_frame(1 if dem else 704,direction)
  walking=dem and grounded and absf(motion.x)>.2 and not busy and not disabled and not hurt
@@ -325,8 +346,10 @@ func sync_pose(grounded:bool,motion:Vector3,hurt:bool,busy:bool,disabled:bool,di
   elif not animation_player.is_playing():animation_player.play(clip)
   current_clip=clip
   if clip=="Hit":
-   locomotion_state="";native_pose(clip,native_clock,true)
+   locomotion_state="";native_pose(clip,reaction_clock,false)
   else:
-   locomotion_pose(clip,outgoing)
+   locomotion_pose(clip,base_outgoing)
+   if not disabled and not a.recovery_spent and not a.drop_committed:natural_jump.paint(self,grounded,motion,outgoing)
 
    if companion:companion.sync_pose()
+ audition.girl(self)
