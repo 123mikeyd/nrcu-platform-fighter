@@ -42,8 +42,8 @@ func clip(key:String)->Dictionary:
  if not clips.has(key):
   var p:String="res://assets/don_trial/"+key+"/"
   var d:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(p+"meta.json"));d.bytes=FileAccess.get_file_as_bytes(p+"positions.bin")
-  d.positions=ImageTexture.create_from_image(Image.create_from_data(2048,d.frames.size()*4,false,Image.FORMAT_RGBF,d.bytes))
-  d.normals=ImageTexture.create_from_image(Image.create_from_data(2048,d.frames.size()*4,false,Image.FORMAT_RGBH,FileAccess.get_file_as_bytes(p+"normals.bin")))
+  d.positions=preload("res://scripts/web_vat_samples.gd").create_source_texture(Image.create_from_data(2048,d.frames.size()*4,false,Image.FORMAT_RGBF,d.bytes))
+  d.normals=preload("res://scripts/web_vat_samples.gd").create_source_texture(Image.create_from_data(2048,d.frames.size()*4,false,Image.FORMAT_RGBH,FileAccess.get_file_as_bytes(p+"normals.bin")))
   d.ids=JSON.parse_string(FileAccess.get_file_as_string("res://assets/don_trial/catch_ids.json")) if key=="rko" else d.contact_vertex_ids;clips[key]=d
  return clips[key]
 func trial()->bool:return active and move in ["spirit","rko","whiff"]

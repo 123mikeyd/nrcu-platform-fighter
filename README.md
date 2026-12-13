@@ -6,7 +6,7 @@
 
 Big personalities. Weird powers. Ledges, lasers, guitar riffs, gummy bees and shadow guardians. Seven fighters available from the start in the reduced browser alpha.
 
-<a href="https://legends.123mikeyd.com/?edition=v0.6.9.1-alpha-20261212">
+<a href="https://legends.123mikeyd.com/?edition=v0.6.9.2-alpha-20261213">
   <img src="images/play_browser_button.svg" alt="Play now in your browser" width="900">
 </a>
 
@@ -14,9 +14,9 @@ Big personalities. Weird powers. Ledges, lasers, guitar riffs, gummy bees and sh
   <img src="images/download_windows_button.svg" alt="Download the Windows tester build" width="680">
 </a>
 
-[📜 v0.6.9.1 browser notes](docs/patch-v0.6.9.1.md) · [Controls and kit guide](https://legends.123mikeyd.com/guide.html) · [📖 Meet the cast in the NRCU Vault](https://123mikeyd.github.io/Nous_Research_Cinematic_Universe/library/)
+[📜 v0.6.9.2 browser notes](docs/patch-v0.6.9.2.md) · [Controls and kit guide](https://legends.123mikeyd.com/guide.html) · [📖 Meet the cast in the NRCU Vault](https://123mikeyd.github.io/Nous_Research_Cinematic_Universe/library/)
 
-<sub>🚧 Unfinished public alpha / friend demo. Reduced browser edition: approximately 2.38 GB compressed download after Play; approximately 2.94 GB reconstructed engine/game payload. Desktop WebGL 2 recommended; physical-phone performance and memory acceptance are not certified.</sub>
+<sub>🚧 Unfinished public alpha / friend demo. Reduced browser edition: approximately 1.5 GB compressed download after Play; approximately 2.3 GB reconstructed engine/game payload. Desktop WebGL 2 recommended; physical-phone performance and memory acceptance are not certified.</sub>
 
 </div>
 
@@ -63,9 +63,9 @@ Pick a fighter, fight friends or CPUs, and please report what breaks. This brows
 
 ---
 
-## 🕹️ v0.6.9.1 reduced browser alpha
+## 🕹️ v0.6.9.2 reduced browser alpha
 
-The main Play button opens the separately hosted **reduced browser alpha** (`v0.6.9.1-alpha-20261212`): Don's new leaping RKO on Doge Man, Doge's Flash Kick and sweet/sour spots, Teknium's Optic Blast, and Mephisto's tumble and jump, on the same simplified stages. No spinning tackle, Story/Bobo gameplay or Flownium payload is included. Try 1v1 first. Local play only; no online multiplayer. First-use preparation and the decoded memory footprint remain substantial; lossless compression is not an FPS improvement.
+The main Play button opens the separately hosted **reduced browser alpha** (`v0.6.9.2-alpha-20261213`): Witcheer's new Cane Boomerang, a fix for Don Piedro's Spirit Bomb animation, named moves in the Help screen and guide, fighter kit cards on the loading page, and a smaller download, on top of v0.6.9.1's moves and the same simplified stages. No spinning tackle, Story/Bobo gameplay or Flownium payload is included. Try 1v1 first. Local play only; no online multiplayer. First-use preparation and the decoded memory footprint remain substantial; lossless compression is not an FPS improvement.
 
 The Windows button still downloads **v0.6.1**. The [previous full November 26 browser build](https://legends.123mikeyd.com/full-20261126/) is preserved separately. The [older GitHub Pages browser build](https://123mikeyd.github.io/nrcu-platform-fighter/) remains **Rain Street (November 9)**. The older version notes below describe their own editions, not the current reduced scope.
 
@@ -105,7 +105,7 @@ Useful reports:
 
 ## 🛠️ Code / build notes
 
-The sanitized v0.6.9.1 source is in `current_game/`; the hosted `build.json` identifies its exact source commit and package hash. Original artwork/full local projects are not replaced by the reduced browser export. The configured source contracts and rendered Don contact matrix are in `tools/release_v06_runner.py` and `tools/don_rko_matrix.py`. Historical build notes remain in:
+The sanitized v0.6.9.2 source is in `current_game/`; the hosted `build.json` identifies its exact source commit and package hash. Original artwork/full local projects are not replaced by the reduced browser export. The configured source contracts and rendered Don contact matrix are in `tools/release_v06_runner.py` and `tools/don_rko_matrix.py`. Historical build notes remain in:
 
 - [TESTING.md](TESTING.md)
 - [WEB_BUILD.md](WEB_BUILD.md)

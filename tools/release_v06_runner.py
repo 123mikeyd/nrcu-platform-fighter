@@ -81,7 +81,8 @@ NATIVE_CONTRACTS += [('test_v0691_flash_kick', 'FLASH_KICK_PASS'),
                      ('test_v0691_doge_hitboxes', 'NORMAL_DOGE_HITBOX_PASS'),
                      ('test_v0691_pow_split', 'NORMAL_POW_PASS'),
                      ('test_v0691_don_rko', 'RKO_2K23_PASS'),
-                     ('test_v0691_mephisto_tumble', 'PAIRED_GAMEPLAY_PASS')]
+                     ('test_v0691_mephisto_tumble', 'PAIRED_GAMEPLAY_PASS'),
+                     ('test_witcheer_boomerang', 'BOOMERANG_PASS')]
 
 
 def run_suite(engine, project, output, timeout=180, fresh_import=False, native=False):
