@@ -235,6 +235,7 @@ func back_to_menu() -> void:
     get_tree().change_scene_to_file("res://scenes/home.tscn")
 
 func show_setup() -> void:
+    _clear_encounter()
     _cancel_preparation()
     if pause_menu:
         pause_menu.clear_guide()
@@ -290,6 +291,7 @@ func start_match(slots: Array, teams: bool, bobo_encounter := false, heavy_bag :
     return true
 
 func _reset_construction(slots: Array, teams: bool, level: String) -> void:
+    _clear_encounter()
     apply_level(level)
     for fighter in fighters:
         remove_child(fighter)
@@ -333,7 +335,7 @@ func _spawn_match_fighter(slot: Dictionary, i: int, teams: bool, palette_counts:
         player_marker.text = "P%d" % [i + 1] + (" · " + ("A" if slot.team == 0 else "B") if teams else "")
     fighters.append(fighter)
 
-func _finish_construction(bobo_encounter: bool) -> void:
+func _finish_construction(bobo_encounter: bool, cut = null) -> void:
     player_one = fighters[0]
     player_two = fighters[1]
     setup.hide()
@@ -345,7 +347,25 @@ func _finish_construction(bobo_encounter: bool) -> void:
         var spots: Array = [-4.0, 4.0] if fighters.size() == 2 else [-8.0, -4.0, 4.0, 8.0]
         for i in fighters.size():
             fighters[i].reset_fighter(Vector3(spots[min(i, spots.size() - 1)], 3, 0), true)
-    _begin_ready()
+    if cut:
+        encounter = cut.new()
+        encounter.name = "Encounter"
+        add_child(encounter)
+    else:
+        _begin_ready()
+
+var encounter: Node3D
+
+func _clear_encounter() -> void:
+    if encounter:
+        encounter.dispose()
+        encounter = null
+
+func finish_encounter() -> void:
+    # Use the existing GO path (including held-input latches) exactly once.
+    ready_remaining = 0.00001
+    _physics_process(0.001)
+    ready_label.hide()
 
 func _build_story_panel(layer: CanvasLayer) -> void:
     story_panel = Control.new()
@@ -993,6 +1013,10 @@ func _layout_result(compact: bool) -> void:
 
 func _reset_match() -> void:
     if preparing: return
+    if encounter:
+        _clear_encounter()
+        prepare_match(active_slots, teams_enabled)
+        return
     if story_state.begins_with("challenger"):
         return
     if story_state == "bag_done":
@@ -1206,5 +1230,6 @@ func prepare_match(slots: Array, teams: bool) -> void:
     for fighter in fighters: fighter.process_mode = Node.PROCESS_MODE_INHERIT
     preparing = false
     preparation_cover.hide()
-    _finish_construction(false)
+    var cut = preload("res://encounter/router.gd").select(frozen, teams, level)
+    _finish_construction(false, cut)
     _web_phase("construction_finished")
