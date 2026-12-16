@@ -105,7 +105,7 @@ Useful reports:
 
 ## 🛠️ Code / build notes
 
-The sanitized v0.6.9.2 source is in `current_game/`; the hosted `build.json` identifies its exact source commit and package hash. Original artwork/full local projects are not replaced by the reduced browser export. The configured source contracts and rendered Don contact matrix are in `tools/release_v06_runner.py` and `tools/don_rko_matrix.py`. Historical build notes remain in:
+The `current_game/` source now targets **v0.6.9.3**. To see the six new skippable introductions, choose Local Match with a human Teknium in P1, any other fighter in P2, P3 and P4 empty, teams off, and Fortress. Press Enter or Esc to skip. These matches open at closer spacing with a detailed Fortress backdrop. Source updates and browser deployments are separate; the hosted `build.json` identifies its exact source commit and package hash. Original artwork/full local projects are not replaced by the reduced browser export. The configured source contracts and rendered Don contact matrix are in `tools/release_v06_runner.py` and `tools/don_rko_matrix.py`. Historical build notes remain in:
 
 - [TESTING.md](TESTING.md)
 - [WEB_BUILD.md](WEB_BUILD.md)
