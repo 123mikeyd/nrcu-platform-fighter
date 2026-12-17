@@ -1,0 +1,10 @@
+{
+  "_note": "Cosmetic looks for the merged Flownium/Bobo fighter (character id 'bobo'). Looks never change contacts, reach, speed or jump. 'emitters' is optional: hand-bone-local points [x,y,z] in the look skeleton's units, either {LeftHand,RightHand} or per mode {up,side,neutral}{LeftHand,RightHand}. When absent the fist centre is measured from the mesh at load.",
+  "order": ["flownium", "suit", "jacket", "01"],
+  "looks": {
+    "flownium": {"name": "Flownium", "scene": "res://assets/flownium/flownium_default.glb", "own_walk": true},
+    "suit": {"name": "Armoured Suit", "scene": "res://assets/flownium/flownium_suit.glb", "own_walk": true},
+    "jacket": {"name": "Jacket + Gauntlet", "scene": "res://assets/flownium/flownium_jacket.glb", "own_walk": true},
+    "01": {"name": "Bobo", "scene": "", "own_walk": false}
+  }
+}

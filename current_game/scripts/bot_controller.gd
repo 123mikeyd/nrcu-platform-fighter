@@ -52,7 +52,7 @@ func read(fighter: Node3D, delta: float) -> Dictionary:
                 intent.special = sequence % 6 == 0 and fighter.attack_cooldown <= 0
         elif nearest < 7.0:
             intent.special = sequence % (5 if fighter.bot_difficulty == "easy" else 3) == 0
-
+    # Missed RKO waits for a fresh movement edge, not held pursuit.
     if fighter.character_id == "don_piedro" and fighter.don_selected_kit and fighter.don_selected_kit.prone:
         intent.down = not fighter.don_selected_kit.move_held.get("down", false)
     return intent

@@ -11,7 +11,10 @@ var help_page: Control
 var rows: Array = []
 var mode: OptionButton
 var level: OptionButton
-const LEVEL_IDS = ["debug", "toy_room", "weaver", "hall", "meadow"]
+# 2026-12-13 (Mike): Music Hall and Flower Meadow are not fully built, so they are off the stage list; Rain Street is on it.
+# 2026-12-14: Music Hall and Flower Meadow are back, rebuilt as stage scripts (music_hall_stage.gd, office_field_stage.gd).
+const LEVEL_IDS = ["debug", "toy_room", "weaver", "street", "hall", "meadow"]
+const LEVEL_NAMES = ["Fortress", "Toy Room", "Hermes Weaver", "Rain Street", "Music Hall", "Flower Meadow"]
 var error_label: Label
 
 func _ready() -> void:
@@ -58,7 +61,7 @@ func _ready() -> void:
     var level_label := Label.new()
     level_label.text = "    LEVEL    "
     mode_row.add_child(level_label)
-    level = _choice(mode_row, ["Fortress", "Toy Shelf / Bedroom", "Hermes Weaver", "Music Hall", "Flower Meadow"], 300)
+    level = _choice(mode_row, LEVEL_NAMES, 300)
     level.name = "LevelSelect"
     var stages := HBoxContainer.new()
     stages.add_theme_constant_override("separation", 18)
@@ -72,14 +75,14 @@ func _ready() -> void:
         var picture := TextureRect.new()
         picture.name = "StageThumbnail" + str(i)
         picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-        picture.texture = load("res://assets/menu/stage_" + LEVEL_IDS[i] + ".png")
+        picture.texture = load("res://assets/select_identity/stage_" + LEVEL_IDS[i] + ".png")
         picture.position = Vector2(5,5)
         picture.size = Vector2(250,96)
         picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
         picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
         card.add_child(picture)
         var caption := Label.new()
-        caption.text = ["Fortress", "Toy Shelf", "Hermes Weaver", "Music Hall", "Flower Meadow"][i]
+        caption.text = LEVEL_NAMES[i]
         caption.position = Vector2(5,100)
         caption.size.x = 250
         caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

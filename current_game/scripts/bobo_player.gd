@@ -10,15 +10,36 @@ func ground_speed_multiplier() -> float:
         var v = _visual_root.get_node_or_null("BoboVisual")
         if v and (v.landing >= 0 or v.airborne): return 0.0
 
-    return inherited * 0.4925375339290258 / MOVE_SPEED
+    return inherited * WALK_SPEED / MOVE_SPEED
+const WALK_SPEED := 2.0 # Mike 12-12: about 4x the old 0.49/s; still the slowest walk in the roster
+var ground_attacks
+var bomb_drop
+var cannon_airs
+var look # cosmetic model following the shared skeleton (null = Bobo look). Never read by contacts.
 func _ready() -> void:
     character_id = "bobo"
-    fighter_name = "BOBO (PROTOTYPE)"
+    fighter_name = "FLOWNIUM"
     super._ready()
+    # Match the shared movement capsule to the new player rig, not the boss.
+    for node in get_children():
+        if node is CollisionShape3D and node.shape is CapsuleShape3D:
+            node.shape.radius = .48
+            node.shape.height = 1.76
+            node.position.y = .88
+            break
 
     down_air = load("res://scripts/bobo_down_air.gd").new()
     down_air.name = "BoboDownAir"
     add_child(down_air)
+    ground_attacks = load("res://scripts/bobo_ground_attacks.gd").new()
+    ground_attacks.name = "BoboGroundAttacks"
+    add_child(ground_attacks)
+    bomb_drop = load("res://scripts/bobo_bomb_drop.gd").new()
+    bomb_drop.name = "BoboBombDrop"
+    add_child(bomb_drop)
+    cannon_airs = load("res://scripts/bobo_cannon_airs.gd").new()
+    cannon_airs.name = "BoboCannonAirs"
+    add_child(cannon_airs)
 func _build_visuals() -> void:
     super._build_visuals()
     for child in _visual_root.get_children():
@@ -26,9 +47,18 @@ func _build_visuals() -> void:
         child.queue_free()
     var visual = load("res://scripts/bobo_player_visual.gd").new()
     visual.name = "BoboVisual"
-    visual.costume_id = costume_id
+    # v0.7 merged fighter: the costume slot picks one of four looks. Only "01" (Bobo) uses Bobo's own mesh and textures.
+    var Look = load("res://scripts/flownium_look.gd")
+    visual.costume_id = costume_id if not Look.has_model(costume_id) else "01"
     _visual_root.add_child(visual)
-    get_node("PlayerLabel").position.y = 3.2
+    look = null
+    if Look.has_model(costume_id):
+        var node = Look.new()
+        node.name = "FlowniumLook"
+        visual.add_child(node)
+        if node.setup(visual, costume_id): look = node
+        else: node.queue_free()
+    get_node("PlayerLabel").position.y = 2.26
 func _update_move_visuals(delta := 0.0, interrupted := false) -> void:
     super._update_move_visuals(delta, interrupted)
     if accepted_taunt and accepted_taunt.active: return
@@ -59,6 +89,15 @@ func _update_move_visuals(delta := 0.0, interrupted := false) -> void:
     if down_air and down_air.active:
         down_air.present()
         return
+    if ground_attacks and ground_attacks.active:
+        ground_attacks.present()
+        return
+    if bomb_drop and bomb_drop.active:
+        bomb_drop.present()
+        return
+    if cannon_airs and cannon_airs.active:
+        cannon_airs.present()
+        return
     if not special_move.is_empty():
         present_bobo_special()
         return
@@ -73,6 +112,7 @@ func _update_move_visuals(delta := 0.0, interrupted := false) -> void:
     visual.locomotion(self, delta)
 
 var special_move := ""
+var thruster_steer := 0.0
 var special_time := 0.0
 var special_facing := 1.0
 var special_power := 0.0
@@ -89,8 +129,10 @@ func special_allowed() -> bool:
     return controls_enabled and stocks > 0 and hitstun <= 0 and freeze_remaining <= 0 and not magic_locked() and not (tumble and tumble.active) and (not revival or revival.phase == "idle")
 func start_special(aim: Vector2) -> void:
     cancel_presentation_taunt("special")
-    if not special_allowed() or not special_move.is_empty() or thrust_active or down_a_active or attack_cooldown > 0 or landing_lag > 0 or counter_hitstop > 0: return
-    if aim.y > 0.1: return # No invented Down-B.
+    if not special_allowed() or not special_move.is_empty() or thrust_active or down_a_active or (ground_attacks and ground_attacks.active) or (bomb_drop and bomb_drop.active) or (cannon_airs and cannon_airs.active) or attack_cooldown > 0 or landing_lag > 0 or counter_hitstop > 0: return
+    if aim.y > 0.1:
+        bomb_drop.begin() # REVIEW CANDIDATE: Flownium's bomb drop
+        return
     if aim.y < -0.1:
         if recovery_spent: return
         recovery_spent = true
@@ -101,6 +143,9 @@ func start_special(aim: Vector2) -> void:
         facing = signf(aim.x)
     else: special_move = "neutral_charge"
     special_time = 0
+    # Trim only the lead-in, not the clip speed or the powered contact frames.
+    if look and special_move in ["up", "side"]:
+        special_time = (17.0/30.0 if special_move == "up" else 18.0/30.0) - 0.20
     special_facing = facing
     special_fired = false
     special_serial += 1
@@ -142,8 +187,12 @@ func _tick_character_move(delta: float) -> void:
     facing = special_facing
     velocity.x = 0
     attack_cooldown = 0.05
-    if special_move == "up" and special_time >= 17.0/30.0 and special_time < 63.0/30.0:
-        velocity.y = 3.7
+    if special_move == "up":
+        if special_time < 17.0/30.0:
+            velocity.y = maxf(0.0, velocity.y) # Brake during ignition.
+        elif special_time < 63.0/30.0:
+            velocity.y = 3.7
+            velocity.x = 2.0 * thruster_steer
     if special_move == "side" and special_time >= 18.0/30.0 and special_time < 41.0/30.0:
         velocity.x = special_facing * 7.0
     if special_move == "neutral_charge": special_time = minf(special_time,48.0/30.0)
@@ -157,13 +206,26 @@ func _tick_character_move(delta: float) -> void:
         get_parent().add_child(shot)
         shot.global_position = special_hand_world("LeftHand")
         special_shots.append(shot)
-    if special_time >= (77.0/30.0 if special_move == "side" else 95.0/30.0): cancel_bobo_special(false)
+    var end_time := 77.0/30.0 if special_move == "side" else 95.0/30.0
+    if look and special_move in ["up", "side"]:
+        end_time = (63.0/30.0 if special_move == "up" else 41.0/30.0) + 0.30
+    if special_time + (0.000001 if look and special_move in ["up", "side"] else 0.0) >= end_time: cancel_bobo_special(false)
+## Shared gameplay point on the shared skeleton: identical for every look.
 func special_hand_world(bone: String) -> Vector3:
+    return shared_hand_point(bone, special_move if special_move in ["up","side"] else "neutral")
+func shared_hand_point(bone: String, mode: String) -> Vector3:
     var v = _visual_root.get_node("BoboVisual")
     var sk: Skeleton3D = v.model.find_children("*","Skeleton3D",true,false)[0]
-    var mode:String=special_move if special_move in ["up","side"] else "neutral"
     var point:Array=special_nozzles[mode][bone]
     return sk.global_transform * sk.get_bone_global_pose(sk.find_bone(bone)) * Vector3(point[0],point[1],point[2])
+## Where effects are DRAWN for the current look (fist / nozzle of the visible model). Visual only.
+func visual_emitter(bone: String, mode: String) -> Vector3:
+    if look and is_instance_valid(look): return look.emitter_world(bone, mode)
+    return shared_hand_point(bone, mode)
+## Called by the look after it has posed its model each frame, so drawn effects sit on the visible hands.
+func place_look_effects() -> void:
+    if special_effect and special_effect.visible: special_effect.place_visuals(self)
+    if cannon_airs and cannon_airs.active: cannon_airs.place_glows()
 func present_bobo_special() -> void:
     var v = _visual_root.get_node("BoboVisual")
     v.model.rotation.y = special_facing * PI/2
@@ -173,11 +235,13 @@ func present_bobo_special() -> void:
     if special_effect: special_effect.present(self)
 
 
+const SWEEP_RATE := 6.0
 const DOWN_A_DURATION := 89.0/30.0
 var down_a_manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/bobo/down_a_v003.json"))
 var down_a_active := false
 var down_a_elapsed := 0.0
 var down_a_facing := 1.0
+var sweep_guard := {}
 var down_a_serial := 0
 var down_a_targets: Array = []
 func down_a_allowed() -> bool:
@@ -187,6 +251,14 @@ func begin_down_a() -> bool:
     var v = _visual_root.get_node("BoboVisual")
 
     var entry: float = maxf(0,37.0/30.0-v.crouch_time)
+    sweep_guard.clear()
+    if look:
+        v.pose_at("TuckedCrouch",37.0/30.0)
+        var sk:Skeleton3D=v.contact.sk
+        for side in ["Left","Right"]:
+            for part in ["Shoulder","Arm","ForeArm","Hand"]:
+                var bone := sk.find_bone(side+part)
+                if bone>=0:sweep_guard[bone]=sk.get_bone_pose(bone)
     v.cancel_locomotion()
     down_a_elapsed = -entry
     down_a_active = true
@@ -194,8 +266,8 @@ func begin_down_a() -> bool:
     down_a_serial += 1
     down_a_targets.clear()
     velocity.x = 0
-    attack_cooldown = DOWN_A_DURATION + entry
-    last_move = "LOW CLAW"
+    attack_cooldown = (DOWN_A_DURATION + entry) / SWEEP_RATE
+    last_move = "HYDRAULIC SWEEP"
     present_down_a()
     return true
 func present_down_a() -> void:
@@ -206,6 +278,18 @@ func present_down_a() -> void:
         v.pose_at("TuckedCrouch",37.0/30.0+down_a_elapsed)
     else:
         v.pose_at("DownA",minf(down_a_elapsed,DOWN_A_DURATION))
+        var sk:Skeleton3D=v.contact.sk
+        var weight:=smoothstep(.1,.75,down_a_elapsed)*(1.-smoothstep(1.22,2.58,down_a_elapsed))
+        var arc:=smoothstep(.54,1.22,down_a_elapsed)
+        if look:
+            for bone in sweep_guard: sk.set_bone_pose(bone,sweep_guard[bone])
+        else:
+            ground_attacks.guide(sk,"LeftArm","LeftForeArm",Vector3(.5,-.6,-.4),weight)
+            ground_attacks.guide(sk,"LeftForeArm","LeftHand",Vector3(-.35,.28,1),weight)
+        ground_attacks.guide(sk,"LeftUpLeg","LeftLeg",Vector3(.72-arc,-.35,1),weight)
+        ground_attacks.guide(sk,"LeftLeg","LeftFoot",Vector3(.56-arc,-.42,1),weight)
+        ground_attacks.guide(sk,"LeftFoot","LeftToeBase",Vector3(.55-arc,.04,1),weight)
+        sk.force_update_all_bone_transforms()
 func cancel_down_a() -> void:
     if not down_a_active: return
     down_a_active = false
@@ -219,7 +303,8 @@ func tick_down_a(delta: float) -> void:
         return
     if counter_hitstop > 0: return
     var start := down_a_elapsed
-    var end := start+delta
+    var end := start+delta*SWEEP_RATE
+    if look and start<0: end += minf(-start*.5,delta*SWEEP_RATE)
     var lo := maxf(start,float(down_a_manifest.active_start))
     var hi := minf(end,float(down_a_manifest.active_end))
     if hi >= lo:
@@ -234,17 +319,19 @@ func tick_down_a(delta: float) -> void:
     if end >= DOWN_A_DURATION:
         cancel_down_a()
         var v = _visual_root.get_node("BoboVisual")
-        v.crouch_time = 37.0/30.0
-        v.crouch_exit = -1.0
-        v.present_crouch(self,0)
+        v.cancel_locomotion()
 func query_down_a_contact() -> void:
     if not down_a_active or not down_a_allowed() or counter_hitstop > 0: return
     if down_a_elapsed < float(down_a_manifest.active_start)-0.000001 or down_a_elapsed > float(down_a_manifest.active_end)+0.000001: return
     var v = _visual_root.get_node("BoboVisual")
     var sk: Skeleton3D = v.model.find_children("*","Skeleton3D",true,false)[0]
-    var transform: Transform3D = sk.global_transform*sk.get_bone_global_pose(sk.find_bone(str(down_a_manifest.bone)))
+    # Sample the visible shin and boot on the shared combat plane.
     var points := PackedVector3Array()
-    for p in down_a_manifest.hull_points: points.append(transform*Vector3(p[0],p[1],p[2])-global_position)
+    for bone in ["LeftLeg","LeftFoot","LeftToeBase"]:
+        var center:Vector3=sk.global_transform*ground_attacks.point(sk,bone)-global_position
+        center.z=0
+        for axis in [Vector3.UP,Vector3.RIGHT,Vector3.BACK]:
+            points.append(center+axis*.13);points.append(center-axis*.13)
     var shape := ConvexPolygonShape3D.new()
     shape.points = points
     var query := PhysicsShapeQueryParameters3D.new()
@@ -265,7 +352,7 @@ func query_down_a_contact() -> void:
         if (target.global_position.x-global_position.x)*down_a_facing <= 0: continue
         down_a_targets.append(target)
         var contact = hurt.shape_contact(space,query,result,hits)
-        hurt.deliver(target,float(down_a_manifest.damage),Vector3(down_a_facing,0,0),float(down_a_manifest.knockback),contact,self)
+        hurt.deliver(target,float(down_a_manifest.damage),Vector3(down_a_facing*.58,.82,0),4.5,contact,self)
 
 
 
@@ -317,6 +404,9 @@ func _cancel_locomotion_episode() -> void:
         if v: v.cancel_locomotion()
 func cancel_magic() -> void:
     if down_air: down_air.cancel()
+    if ground_attacks: ground_attacks.cancel()
+    if bomb_drop: bomb_drop.cancel()
+    if cannon_airs: cannon_airs.cancel()
     cancel_bobo_special()
     cancel_down_a()
     _cancel_locomotion_episode()
@@ -324,6 +414,9 @@ func cancel_magic() -> void:
     super.cancel_magic()
 func cancel_for_grab() -> void:
     if down_air: down_air.cancel()
+    if ground_attacks: ground_attacks.cancel()
+    if bomb_drop: bomb_drop.cancel()
+    if cannon_airs: cannon_airs.cancel()
     cancel_bobo_special()
     cancel_down_a()
     _cancel_locomotion_episode()
@@ -415,7 +508,7 @@ func _query_thrust_pose_contacts() -> void:
                 if target.tumble: target.tumble.clear()
 func basic_attack(aim: Vector2, airborne: bool) -> void:
     cancel_presentation_taunt("attack")
-    if not special_move.is_empty(): return
+    if not special_move.is_empty() or (bomb_drop and bomb_drop.active) or (cannon_airs and cannon_airs.active): return
     if down_air and down_air.active: return # flip and settle are not attack-cancelable
     if airborne and aim.y > 0.5:
         down_air.start()
@@ -423,28 +516,59 @@ func basic_attack(aim: Vector2, airborne: bool) -> void:
     if not airborne and aim.y > 0.5:
         begin_down_a()
         return
-    if down_a_active: return
-    if airborne or absf(aim.x) < 0.5 or absf(aim.y) > 0.5: return
-    begin_thrust_slash(aim.x)
+    if airborne:
+        # Mike 12-15 kit merger: Flownium's cannon air attacks fill the three open air slots.
+        if aim.y < -0.5: cannon_airs.begin("up_air")
+        elif absf(aim.x) > 0.5 and absf(aim.y) <= 0.5:
+            if not cannon_airs.active: facing = signf(aim.x)
+            cannon_airs.begin("side_air")
+        elif aim.length() < 0.1: cannon_airs.begin("neutral_air")
+        return
+    if down_a_active or thrust_active: return
+    # Mike 12-12: up = sky poke, side = overhead chop, neutral = quick jab then backhand (one press each).
+    # The old 2.2 s two-hit claws (begin_thrust_slash) are no longer on an input.
+    if aim.y < -0.5:
+        ground_attacks.start("sky_poke")
+    elif absf(aim.x) >= 0.5:
+        if not ground_attacks.active: facing = signf(aim.x)
+        ground_attacks.start("shoulder" if run_time >= .20 and velocity.x * facing > 1.6 else "chop")
+    else:
+        ground_attacks.neutral_press()
 
+func _short_eligible(action: String) -> bool:
+    # A quick tap during the jab must reach basic_attack to queue the backhand; the shared rule drops
+    # attack taps while attack_cooldown is running unless the fighter is in a known combo.
+    if action == "attack" and ground_attacks and ground_attacks.active and ground_attacks.move == "jab":
+        var saved := attack_cooldown
+        attack_cooldown = 0.0
+        var eligible := super._short_eligible(action)
+        attack_cooldown = saved
+        return eligible
+    return super._short_eligible(action)
 func read_controls(delta: float) -> Dictionary:
-    var input = super.read_controls(delta)
-    if thrust_active or down_a_active or not special_move.is_empty():
+    var input = super.read_controls(delta).duplicate() # Never mask the bot's cached intent in place.
+    thruster_steer = float(int(input.right) - int(input.left))
+    if thrust_active or down_a_active or (ground_attacks and ground_attacks.active) or (bomb_drop and bomb_drop.active and not bomb_drop.airborne) or (cannon_airs and cannon_airs.active) or not special_move.is_empty():
 
         for action in ["left", "right", "up", "down", "jump"]:
             input[action] = false
     return input
 func try_jump() -> bool:
-    if thrust_active or down_a_active or not special_move.is_empty(): return false
+    if thrust_active or down_a_active or (ground_attacks and ground_attacks.active) or (bomb_drop and bomb_drop.active) or (cannon_airs and cannon_airs.active) or not special_move.is_empty(): return false
     if down_air and down_air.active: return false
     var accepted := super.try_jump()
     if accepted and velocity.y > 0: _visual_root.get_node("BoboVisual").begin_jump(velocity.y)
     return accepted
+var run_time := 0.0
 func _physics_process(delta: float) -> void:
+    if is_grounded() and absf(velocity.x)>1.6 and attack_cooldown<=0 and controls_enabled and hitstun<=0:
+        run_time += delta
+    else: run_time = 0.0
     if not special_allowed(): cancel_bobo_special()
     var paused_down_a := counter_hitstop > 0
     if down_a_active and not down_a_allowed(): cancel_down_a()
     if down_air and down_air.active and not down_air.allowed(): down_air.cancel()
+    if ground_attacks and ground_attacks.active and not ground_attacks.allowed(): ground_attacks.cancel()
     motion_origin=global_position
     if is_grounded() and not thrust_active and hitstun<=0 and freeze_remaining<=0:
         var v = _visual_root.get_node_or_null("BoboVisual") if _visual_root else null
@@ -454,8 +578,13 @@ func _physics_process(delta: float) -> void:
         _attack_was_down = raw.attack
         _special_was_down = raw.special
         _jump_was_down = raw.jump or raw.up
-    if thrust_active or down_a_active: velocity.x = 0
+    if thrust_active or down_a_active or (ground_attacks and ground_attacks.active): velocity.x = 0
+    if ground_attacks and ground_attacks.active: velocity.x = ground_attacks.step_velocity()
     super._physics_process(delta)
+    if ground_attacks and controls_enabled: ground_attacks.watch(_read_raw_controls(0).attack)
+    if ground_attacks and not paused_down_a: ground_attacks.tick(delta)
+    if bomb_drop and not paused_down_a: bomb_drop.tick(delta)
+    if cannon_airs and not paused_down_a: cannon_airs.tick(delta)
     if not special_move.is_empty() and special_effect and not paused_down_a:
         special_effect.contact(self)
     if down_a_active and not paused_down_a:

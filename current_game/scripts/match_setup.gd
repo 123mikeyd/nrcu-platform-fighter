@@ -1,1 +1,1 @@
-extends "res://scripts/identity_match_setup.gd"
+extends "res://scripts/temple_match_setup.gd"

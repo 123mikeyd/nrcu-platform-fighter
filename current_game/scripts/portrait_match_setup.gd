@@ -79,7 +79,7 @@ func _ready():
   rows.append({"kind":kind,"character":character,"costume":costume,"difficulty":difficulty,"team":team,"device":device});cards.append({"box":box,"tab":tab,"full":full,"name":title})
   kind.item_selected.connect(func(_x):_refresh());character.item_selected.connect(func(_x):_refresh())
  mode=option(canvas,["Free-for-all","Teams"],Rect2(44,624,202,43))
- level=option(canvas,["Fortress","Toy Room","Hermes Weaver","Music Hall","Flower Meadow"],Rect2(260,624,228,43));level.name="LevelSelect"
+ level=option(canvas,LEVEL_NAMES,Rect2(260,624,228,43));level.name="LevelSelect"
  mode.item_selected.connect(func(_x):_refresh())
  var devices=button(canvas,"CONTROLLERS",Rect2(502,624,190,43));devices.pressed.connect(func():settings.visible=true;glove.visible=false)
  var help_button=button(canvas,"HOW TO PLAY",Rect2(706,624,190,43));help_button.name="SetupHelp";help_button.pressed.connect(func():help_page=Style.help(self,func():help_button.grab_focus()))
@@ -95,7 +95,7 @@ func _ready():
 
  glove=picture(canvas,tex("res://assets/character_select/glove_curled.svg"),Rect2(0,0,96,102));glove.name="SelectionGlove";glove.z_index=100
  ready_ui=true;resized.connect(fit_canvas);visibility_changed.connect(update_cursor);fit_canvas();_refresh();update_cursor()
-func display_name(id:String)->String:return "Bobo" if id=="bobo" else Config.NAMES[Config.CHARACTERS.find(id)]
+func display_name(id:String)->String:return Config.NAMES[Config.CHARACTERS.find(id)]
 func fit_canvas():
  if not is_instance_valid(canvas):return
  var s=minf(size.x/1280,size.y/720);canvas.scale=Vector2.ONE*s;canvas.position=(size-Vector2(1280,720)*s)*.5

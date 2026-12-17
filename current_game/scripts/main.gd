@@ -77,7 +77,7 @@ var challenger_id := ""
 var challenger_hero := "teknium"
 var _challenger_serial := 0
 
-const FREEPLAY_WORLDS := ["hall", "meadow"]
+const FREEPLAY_WORLDS := []   # 2026-12-14: hall and meadow are ordinary stages now (music_hall_stage.gd, office_field_stage.gd); the old character_world path is unused
 var _special_mode_start := false
 var world: Node3D
 var world_environment: Dictionary = {}
@@ -280,7 +280,7 @@ func start_match(slots: Array, teams: bool, bobo_encounter := false, heavy_bag :
         setup.error_label.text = error
         return false
     var level: String = setup.selected_level()
-    if (_special_mode_start or bobo_encounter or heavy_bag) and level in FREEPLAY_WORLDS: level = "debug"
+    if (_special_mode_start or bobo_encounter or heavy_bag) and level in ["hall", "meadow"]: level = "debug"   # Story and special modes keep playing on Fortress, as before
     _cancel_preparation()
     _reset_construction(slots, teams, level)
     var palette_counts: Dictionary = {}
@@ -526,6 +526,15 @@ func apply_level(id: String) -> void:
     for visual in debug_visuals: visual.visible = id == "debug"
     if id == "weaver":
         stage_theme = preload("res://scripts/weaver_match_stage.gd").new()
+        add_child(stage_theme)
+    elif id == "street":
+        stage_theme = preload("res://scripts/rain_street_match_stage.gd").new()
+        add_child(stage_theme)
+    elif id == "hall":
+        stage_theme = preload("res://scripts/music_hall_stage.gd").new()
+        add_child(stage_theme)
+    elif id == "meadow":
+        stage_theme = preload("res://scripts/office_field_stage.gd").new()
         add_child(stage_theme)
     elif id != "debug":
         stage_theme = preload("res://scripts/stage_theme.gd").new()

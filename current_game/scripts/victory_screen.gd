@@ -314,7 +314,11 @@ func clear() -> void:
 	_serial += 1
 	actors.clear()
 	if container:
-		container.queue_free()   # frees the whole 3D world with its actors
+		# Unbind instance overrides while their materials and the world are still live.
+		for mesh in stage.find_children("*", "MeshInstance3D", true, false):
+			for i in mesh.get_surface_override_material_count():
+				mesh.set_surface_override_material(i, null)
+		container.queue_free()
 		container = null
 		viewport = null
 		world_root = null

@@ -109,10 +109,12 @@ func _ready():
  actor=get_parent();view=actor.get_node("VisualRoot/GGBVisual")
  cues=preload("res://scripts/ggb_cues.gd").new();actor.add_child(cues)
  gust=preload("res://scripts/ggb_wing_gust.gd").new();gust.actor=actor;gust.view=view;add_child(gust)
+const CHOMP_TIME = .68
+const STING_TIME = .52
 func start_basic(aim):
  cancel();phase="chomp" if absf(aim.x)<=.1 else "sting"
  if absf(aim.x)>.1:actor.facing=signf(aim.x)
- facing=actor.facing;actor.attack_cooldown=1.24 if phase=="chomp" else .72
+ facing=actor.facing;actor.attack_cooldown=CHOMP_TIME if phase=="chomp" else STING_TIME
  actor.last_move="DOUBLE CHOMP" if phase=="chomp" else "SHORT STING"
  actor.attack_flash_time=0
 func cancel():
@@ -134,32 +136,45 @@ func tick(delta):
  if phase.is_empty():return
  if committed():special_tick(delta);return
  elapsed+=delta
- if elapsed>=(1.24 if phase=="chomp" else .72):cancel();return
+ if elapsed>=(CHOMP_TIME if phase=="chomp" else STING_TIME):cancel();return
  cues.hide_all()
 
  var center=actor.global_position+Vector3(0,.77,.30)
  if phase=="chomp":
-  if elapsed>=.12 and elapsed<.92:
-   var local=fmod(elapsed-.12,.40)
-   var gap=.50-.31*clampf(local/.13,0,1) if local<.18 else .19+.31*clampf((local-.18)/.18,0,1)
-   var pulse=sin(clampf(local/.24,0,1)*PI)
-   view.scale=Vector3(1+.10*pulse,1-.12*pulse,1)*view.PRESENTATION_SCALE
-   view.position=Vector3(facing*.10*pulse,view.NORMAL_HOVER-.055*pulse,0)
+  var bite=0 if elapsed<.26 else 1
+  var clock=elapsed-.26*bite
+  var reach=smoothstep(.025,.12,clock)*(1.0-smoothstep(.15,.25,clock))
+  var recoil=sin(PI*smoothstep(.15,.26,clock))
+  var stretch=(.20+.07*bite)*reach-.13*recoil
+  view.scale=Vector3(1+stretch,1-.64*stretch,1)*view.PRESENTATION_SCALE
+  view.position=Vector3(facing*stretch,view.NORMAL_HOVER-.12*stretch,0)
+  if clock<.25:
+   var gap=.49-.30*reach
    for j in 2:
-    cues.jaws[j].visible=true;cues.jaws[j].global_position=center+Vector3(facing*.90,(1 if j==0 else -1)*gap,0)
-   if local>=.12 and local<=.19:
-    cues.spark.visible=true;cues.spark.global_position=center+Vector3(facing*.90,0,.15);cues.spark.scale=Vector3.ONE*.32
+    cues.jaws[j].visible=true
+    cues.jaws[j].global_position=center+Vector3(facing*(.73+.17*reach),(1 if j==0 else -1)*gap,0)
+   if clock>=.115 and clock<=.17:
+    var point=center+Vector3(facing*.90,0,0)
+    cues.spark.visible=true;cues.spark.global_position=point+Vector3(0,0,.15);cues.spark.scale=Vector3.ONE*.32
     var shape=BoxShape3D.new();shape.size=Vector3(.96,.14,.20)
-    query(shape,center+Vector3(facing*.90,0,0),4.0,1.4,str(int((elapsed-.12)/.40)))
+    point.z=actor.global_position.z
+    query(shape,point,4.0,1.4,str(bite))
  elif phase=="sting":
-  if elapsed>=.14 and elapsed<.44:
-   var extension=smoothstep(.14,.27,elapsed) if elapsed<.27 else 1-smoothstep(.31,.44,elapsed)
-   var point=center+Vector3(facing*lerpf(.64,1.12,extension),.06,0)
+  var extension=smoothstep(.075,.21,elapsed)*(1.0-smoothstep(.24,.34,elapsed))
+  var rebound=sin(PI*smoothstep(.25,.41,elapsed))
+  var stretch=.34*extension-.17*rebound-.16*sin(PI*smoothstep(0,.11,elapsed))
+  view.scale=Vector3(1+stretch,1-.62*stretch,1)*view.PRESENTATION_SCALE
+  view.position=Vector3(facing*.85*stretch,view.NORMAL_HOVER-.1*stretch,0)
+  if elapsed>=.075 and elapsed<.34:
+   var point=center+Vector3(facing*lerpf(.58,1.22,extension),.06,0)
    cues.needle.visible=true;cues.needle.global_position=point;cues.needle.rotation.z=0 if facing>0 else PI
-   var shape=BoxShape3D.new();shape.size=Vector3(.48,.09,.06)
-   query(shape,point,7.0,3.2,"sting")
-  if elapsed>=.27 and elapsed<.34:
-   cues.spark.visible=true;cues.spark.global_position=center+Vector3(facing*1.36,.06,0);cues.spark.scale=Vector3.ONE*.28
+   if extension>.80:
+    cues.spark.visible=true;cues.spark.global_position=point+Vector3(facing*.24,0,0);cues.spark.scale=Vector3.ONE*.28
+   if extension>.5:
+    var shape=BoxShape3D.new();shape.size=Vector3(.48,.09,.06)
+    # Render the needle in front, but strike on the gameplay plane.
+    point.z=actor.global_position.z
+    query(shape,point,7.0,3.2,"sting")
 func query(shape,point,damage,push,strike,basis=Basis.IDENTITY):
  var cv:Array=preload("res://scripts/ssb_clank.gd").shape_volume(shape,point,basis)
  preload("res://scripts/ssb_clank.gd").strike(actor,"ggb:"+str(phase)+":"+str(strike),cv[0],cv[1],cv[2],float(damage)) # SSB clank volume

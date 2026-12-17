@@ -106,7 +106,7 @@ func world_regions()->Array:
  for g in geometry:
   var xf:Transform3D=skeleton.global_transform*skeleton.get_bone_global_pose(skeleton.find_bone(g.bone))
   regions.append({"a":xf*vector(g.a),"b":xf*vector(g.b),"radius":float(g.radius)*maxf(xf.basis.x.length(),maxf(xf.basis.y.length(),xf.basis.z.length())),"bone":g.bone})
-
+ # Source hand sphere encloses the posed fist; place the badge center just past its leading edge.
  var tip=regions[0];tip.a+=Vector3.RIGHT*direction*(tip.radius+.035);tip.b=tip.a
  tip.power=1.5;tip.region="tip";regions[1].power=.5;regions[1].region="arm"
  return regions

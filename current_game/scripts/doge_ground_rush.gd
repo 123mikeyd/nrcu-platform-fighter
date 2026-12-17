@@ -15,6 +15,20 @@ var rush_duration := 0.3
 var brake_overflow := 0.0
 var active_distance := 0.0
 func _ready() -> void: actor = get_parent()
+func shoulder_check() -> void:
+    if phase != "idle" or not actor.is_grounded(): return
+    rush_facing = actor.facing
+    power = .3
+    elapsed = 0
+    active_distance = 0
+    brake_overflow = 0
+    brake_after_move = false
+    rush_duration = .235
+    targets.clear()
+    phase = "rush"
+    actor.attack_cooldown = rush_duration + RECOVERY_TIME
+    actor.last_move = "SHOULDER CHECK"
+
 func start() -> void:
     if not actor.is_grounded() or actor.velocity.y > 0: return
     phase = "charge"

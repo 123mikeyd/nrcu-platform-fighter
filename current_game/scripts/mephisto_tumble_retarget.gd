@@ -1,6 +1,6 @@
 extends RefCounted
-
-
+# Absolute anatomical frame transfer. Source joints, not rest deltas alone,
+# determine the posed axes; recipient segment lengths and skin stay native.
 var data={}
 const MAP={"Hips":"DEF-spine","Spine02":"DEF-spine.001","Spine01":"DEF-spine.002","Spine":"DEF-spine.003","neck":"DEF-spine.004","Head":"DEF-spine.005","LeftShoulder":"DEF-shoulder.L","RightShoulder":"DEF-shoulder.R","LeftArm":"DEF-upper_arm.L","LeftForeArm":"DEF-forearm.L","LeftHand":"DEF-hand.L","RightArm":"DEF-upper_arm.R","RightForeArm":"DEF-forearm.R","RightHand":"DEF-hand.R","LeftUpLeg":"DEF-thigh.L","LeftLeg":"DEF-shin.L","LeftFoot":"DEF-foot.L","RightUpLeg":"DEF-thigh.R","RightLeg":"DEF-shin.R","RightFoot":"DEF-foot.R"}
 const END={"Hips":"Spine02","Spine02":"Spine01","Spine01":"Spine","Spine":"neck","neck":"Head","Head":"head_end","LeftShoulder":"LeftArm","RightShoulder":"RightArm","LeftArm":"LeftForeArm","RightArm":"RightForeArm","LeftForeArm":"LeftHand","RightForeArm":"RightHand","LeftUpLeg":"LeftLeg","RightUpLeg":"RightLeg","LeftLeg":"LeftFoot","RightLeg":"RightFoot","LeftFoot":"LeftToeBase","RightFoot":"RightToeBase"}
@@ -26,7 +26,7 @@ func paint(sk:Skeleton3D,time:float,weight:float):
  var source={};var rests={}
  for n in data.rest:
   source[n]=unpack(lo[n]).interpolate_with(unpack(hi[n]),f-floorf(f));rests[n]=unpack(data.rest[n])
-
+ # Source-to-anatomy calibration only. Facing belongs to the visual model.
  var alignment=Basis.IDENTITY
  var rotations={}
  for n in MAP:
@@ -36,8 +36,8 @@ func paint(sk:Skeleton3D,time:float,weight:float):
   var pd=source[END[n]].origin-sp.origin if END.has(n) else sp.basis.y
   var sf=frame(sd,Vector3.BACK)
   var tf=frame(target_end(sk,n)-r.origin,Vector3.BACK)
-
-
+  # Full source rotation carries axial twist. Swing corrects any animated
+  # endpoint translation without throwing that twist away.
   var posed=sp.basis*sr.basis.inverse()*sf
   posed=Basis(Quaternion(posed.y.normalized(),pd.normalized()))*posed
   rotations[i]=alignment*posed*tf.inverse()*r.basis.orthonormalized()
@@ -66,7 +66,7 @@ func blend_chain(sk,i,before,solved,weight,blended):
   start=before[p].affine_inverse()*start
   end=solved[p].affine_inverse()*end
  var local=start.interpolate_with(end,weight)
-
+ # Translation direction interpolation must not shorten anatomical spans.
  if p>=0 and start.origin.length()>0.000001 and end.origin.length()>0.000001:
   local.origin=start.origin.normalized().slerp(end.origin.normalized(),weight)*lerpf(start.origin.length(),end.origin.length(),weight)
  if p>=0:local=blend_chain(sk,p,before,solved,weight,blended)*local
@@ -91,7 +91,7 @@ func girl(view):
  var a=view.actor();var t=a.tumble.clock
  var weight=smoothstep(0,.065,t)
  var hip=view.girl_point("Hips")
-
+ # Match Tek's opposite-launch visual orientation; never change actor facing.
  var direction=-signf(a.velocity.x) if absf(a.velocity.x)>.01 else a.facing
  var start=view.native_model.quaternion
  var target=Quaternion(Vector3.UP,direction*PI/2)

@@ -38,7 +38,7 @@ func scalar(name:String,default:float=0)->float:
 func buffer(tex:Texture2D)->PackedByteArray:
  var id:int=tex.get_instance_id()
  if not buffers.has(id):
-
+  # WebGL readback can clamp float positions; sample the atlas source instead.
   var image:Image=tex.get_meta("web_source_image") if OS.has_feature("web") and tex.has_meta("web_source_image") else tex.get_image()
   buffers[id]=image.get_data()
  return buffers[id]

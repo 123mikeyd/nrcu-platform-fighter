@@ -31,7 +31,7 @@ func _ready():
     current = true
     _place()
 func _place():
-    position = focus + look_offset + offset_axis * distance
+    position = focus + look_offset + offset_axis * distance * preload("res://scripts/stage_bounds.gd").push_factor()
     look_at(focus + look_offset)
 
 func add_shake(amount: float, seconds: float) -> void:
@@ -56,12 +56,13 @@ func _tick_shake(delta: float, dist: float) -> void:
     shake_offset = Vector3(sin(_shake_clock * 71.0), sin(_shake_clock * 53.0 + 1.3) * 0.8, 0) * a
     position += global_basis.x * shake_offset.x + global_basis.y * shake_offset.y
 func _process(delta):
-    if arena.active_level != "debug" and not P.CAMERA_DYNAMIC_ON_THEMED_STAGES:
+    if arena.active_level not in ["debug", "street"] and not P.CAMERA_DYNAMIC_ON_THEMED_STAGES:   # Rain Street was built around the shared follow camera
         position = Vector3(0,5.8,19.5)
         look_at(Vector3(0,2,0))
         snap_pending = true
         _tick_shake(delta, 19.9)
         return
+    var lim: Dictionary = preload("res://scripts/stage_bounds.gd").cam_for(arena.active_level)   # per-stage zoom and travel limits
     var points: Array[Vector3] = []
     var ids: Array = []
     tracked_count = 0
@@ -71,7 +72,7 @@ func _process(delta):
         if actor.has_meta("ssb_ko"): continue   # KO beat (star / screen KO) is not framed
         var p: Vector3 = actor.global_position
 
-        if not p.is_finite() or absf(p.x)>16 or p.y < -8 or p.y > 15: continue
+        if not p.is_finite() or preload("res://scripts/stage_bounds.gd").out(p): continue
         ids.append(actor.get_instance_id())
         actors.append(actor)
         tracked_count += 1
@@ -111,8 +112,8 @@ func _process(delta):
         low = low.min(p)
         high = high.max(p)
     var target := (low+high)*0.5
-    target.x = clampf(target.x,-6,6)
-    target.y = clampf(target.y,2.0,8.0)
+    target.x = clampf(target.x,-lim.x,lim.x)
+    target.y = clampf(target.y,lim.y_min,lim.y_max)
     target.z = 0
     if target.distance_to(focus) > 0.18:
         focus = focus.lerp(target,1.0-exp(-delta*3.5))
@@ -121,11 +122,11 @@ func _process(delta):
     var look_x := 0.0
     if not lead_points.is_empty():
         look_x = (lead_points.min() + lead_points.max()) * 0.5 - (low.x + high.x) * 0.5
-    look_offset = Vector3(clampf(focus.x + look_x, -6, 6) - focus.x, 0, 0)
+    look_offset = Vector3(clampf(focus.x + look_x, -lim.x, lim.x) - focus.x, 0, 0)
     var view_focus := focus + look_offset
     var aspect := get_viewport().get_visible_rect().size.aspect()
     var tangent := tan(deg_to_rad(fov*0.5))
-    desired_distance = MIN_DISTANCE
+    desired_distance = lim.min
 
     for p in points:
         var relative := p-view_focus
@@ -133,10 +134,10 @@ func _process(delta):
         var vertical := absf(relative.dot(global_basis.y))
         var depth := relative.dot(offset_axis)
         desired_distance = maxf(desired_distance,depth+maxf(horizontal/(tangent*aspect*0.87),vertical/(tangent*0.66))+1.0)
-    desired_distance = clampf(desired_distance,MIN_DISTANCE,MAX_DISTANCE)
+    desired_distance = clampf(desired_distance,lim.min,lim.max)
     if snap_pending or (ids != last_ids and last_ids.is_empty()):
         focus = target
-        look_offset = Vector3(clampf(focus.x + look_x, -6, 6) - focus.x, 0, 0)
+        look_offset = Vector3(clampf(focus.x + look_x, -lim.x, lim.x) - focus.x, 0, 0)
         distance = desired_distance
         snap_pending = false
     else:

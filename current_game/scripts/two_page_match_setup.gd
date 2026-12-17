@@ -25,10 +25,10 @@ func _ready():
  text(stage_page,"NOUS RESEARCH  /  HERMES AGENT",Rect2(44,19,820,25),15,GOLD)
  text(stage_page,"CHOOSE YOUR STAGE",Rect2(40,54,1100,55),38)
  text(stage_page,"YOUR LINEUP IS READY",Rect2(44,123,800,26),15,Color("9bafa8"))
- var ids=["debug","toy_room","weaver","hall","meadow"];var names=["FORTRESS","TOY ROOM","HERMES WEAVER","MUSIC HALL","FLOWER MEADOW"]
+ var ids=LEVEL_IDS;var names=stage_names()
  for i in ids.size():
   var card=button(stage_page,"",Rect2(44+i*240,205,232,277));card.name="Stage_"+ids[i]
-  picture(card,tex("res://assets/menu/stage_"+ids[i]+".png"),Rect2(10,10,212,205))
+  picture(card,tex("res://assets/select_identity/stage_"+ids[i]+".png"),Rect2(10,10,212,205))
   var caption=text(card,names[i],Rect2(10,227,212,32),18);caption.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
   stage_cards.append(card);card.pressed.connect(choose_stage.bind(i))
  stage_caption=text(stage_page,"",Rect2(44,513,1192,44),22,GOLD);stage_caption.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
@@ -37,13 +37,17 @@ func _ready():
  choose_stage(2)
  _refresh()
 func sixty():return 60
+func stage_names()->Array:
+ var names=[]
+ for n in LEVEL_NAMES:names.append(n.to_upper())
+ return names
 func red(b):
  b.add_theme_stylebox_override("normal",style(Color("6a3437"),Color("a45d59")));b.add_theme_stylebox_override("hover",style(Color("874046"),Color("ca8074")));b.add_theme_color_override("font_color",Color("f5d7cc"));b.add_theme_font_size_override("font_size",16)
 func choose_stage(i):
  level.select(i)
  for j in stage_cards.size():
   stage_cards[j].add_theme_stylebox_override("normal",style(Color("304742") if i==j else Color("172f33"),GOLD if i==j else Color("476160"),3 if i==j else 1))
- stage_caption.text="SELECTED  /  "+["FORTRESS","TOY ROOM","HERMES WEAVER","MUSIC HALL","FLOWER MEADOW"][i]
+ stage_caption.text="SELECTED  /  "+stage_names()[i]
  if stage_page.visible:_prime_selected()
 func _lineup_error()->String:
  var slots=[]

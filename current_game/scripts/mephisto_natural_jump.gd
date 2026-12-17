@@ -1,5 +1,5 @@
 extends RefCounted
-
+# Woman only. Base sampler stays on its native idle/run clock for the partner.
 var phase=""
 var since=0
 var air_offset=0.
@@ -32,8 +32,8 @@ func paint(v,ground,motion,outgoing):
  if lane=="load":
   press=[.041,.105,.079][mini(int(t),2)];trunk=-press*57.;arm=-press*158.;elbow=press*50.
  elif lane=="air":
-
-
+  # Brief extension off the floor, then both knees gather below the body.
+  # A velocity envelope opens the legs on the way down; no apex hold.
   var rising=smoothstep(-13.,4.,motion.y);var ease=1.-exp(-maxf(0,t-32.)/14.);var gather=smoothstep(1.,13.,t)
   bend=gather*(.27+.73*rising)*(1.-.39*ease);trunk=-2.-stride*3.*rising+1.8*ease
   arm=-7.+gather*(29.+5.*stride)-17.*ease;elbow=4.+gather*24.-17.*ease;wrist=4.*sin(minf(t/60.,1.)*PI*2.)
@@ -48,7 +48,7 @@ func paint(v,ground,motion,outgoing):
    var lift= (46.+stride*8. if r else 15.-stride*3.)*bend;var fold=-(64.+stride*6. if r else 47.+stride*7.)*bend
    thigh=rot(axis,h,lift);shin=thigh*rot(axis,k,fold);shoe=shin*rot(axis,foot,toe-lift-fold)
   else:
-
+   # Lower hips with the ankle fixed: solve a knee in the native bend plane.
    var ha=h+drop;var line=(foot-ha).normalized();var reach=foot.distance_to(ha);var l1=k.distance_to(h);var l2=foot.distance_to(k);var along=clampf((l1*l1-l2*l2+reach*reach)/(2.*maxf(.001,reach)),-l1,l1)
    var plane=(k-h)-line*(k-h).dot(line);if plane.dot(fwd)<0. or plane.length()<.03:plane=fwd-line*fwd.dot(line)
    var kn=ha+line*along+plane.normalized()*sqrt(maxf(0.,l1*l1-along*along));thigh=translate*aim(h,k-h,kn-ha);shin=Transform3D(Basis.IDENTITY,kn-k)*aim(k,foot-k,foot-kn);shoe=Transform3D.IDENTITY

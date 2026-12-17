@@ -23,8 +23,8 @@ func _ready():
  var arrays:=[];arrays.resize(Mesh.ARRAY_MAX)
  var vs:=PackedVector3Array();var uv:=PackedVector2Array();var colors:=PackedVector2Array()
  for vertex in d.receiver_ids.size():
-
-
+  # Blender triangles are counter-clockwise; Godot front faces are clockwise.
+  # Reverse corners together with UV and VAT IDs, never flip baked normals.
   var i:int=(vertex/3)*3+[0,2,1][vertex%3]
   var a:Array=d.receiver_vertices[i];vs.append(Vector3(a[0],a[1],a[2]));a=d.receiver_uv[i];uv.append(Vector2(a[0],1.0-float(a[1])));colors.append(Vector2(int(d.receiver_ids[i])%2048,int(d.receiver_ids[i])/2048))
  arrays[Mesh.ARRAY_VERTEX]=vs;arrays[Mesh.ARRAY_TEX_UV]=uv;arrays[Mesh.ARRAY_TEX_UV2]=colors

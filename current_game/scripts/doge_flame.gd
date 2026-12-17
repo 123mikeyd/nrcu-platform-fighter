@@ -86,7 +86,7 @@ func after_tick(delta:float):
    if OS.get_environment("OBSERVE")=="1":
     if observed_tick!=Engine.get_physics_frames():observed_queries.clear();observed_tick=Engine.get_physics_frames()
     observed_queries.append({"tick":observed_tick,"source":t,"region":region,"shape":shape,"transform":q.transform,"mask":q.collision_mask,"margin":q.margin})
-   preload("res://scripts/combat_lab_observer.gd").hull(actor,q)
+   preload("res://scripts/combat_lab_observer.gd").hull(actor,q) # LAB_OBSERVER_ONLY
    var hits=preload("res://scripts/scoped_planar_contacts.gd").sample(actor,q,64)
    for hit in hits:
     var point:Vector3=hit.position

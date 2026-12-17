@@ -1,8 +1,8 @@
 extends RefCounted
-
-
-
-
+## Doge grounded flash kick (Up + Basic). Authored side-plane choreography solved on Doge's own limb lengths:
+## crouch -> forward drive -> rear-foot check kick -> body turns over that leg -> front leg whips through (main hit) -> land.
+## Keys are in metres in the start ("anchor") frame, facing +X, designed for the full forward drive DRIVE.
+## [t, hip x, hip y, body turn deg (+ = backward), spine arch deg (+ = arch back), R foot x, y, L foot x, y, hand fwd, hand up]
 const KEYS:=[
  [0.00, 0.00,1.12,   0,  0, -0.44,0.24, 0.44,0.24, 0.30,-0.05],
  [0.16,-0.02,0.80, -16,-18, -0.44,0.24, 0.44,0.24, 0.02,-0.32],
@@ -32,7 +32,7 @@ static func drive_speed(t:float)->float:
  var u:float=(t-DRIVE_START)/(DRIVE_END-DRIVE_START)
  return DRIVE*6.0*u*(1.0-u)/(DRIVE_END-DRIVE_START)
 
-
+## Monotone cubic through the keys: continuous velocity, no overshoot, planted feet stay planted.
 static func channel(c:int,t:float)->float:
  var n:=KEYS.size()
  if t<=KEYS[0][0]:return KEYS[0][c]
@@ -81,7 +81,7 @@ static func _bend(sk:Skeleton3D,n:String,axis:Vector3,angle:float)->void:
  var cur:Transform3D=sk.global_transform*sk.get_bone_global_pose(sk.find_bone(n))
  _put(sk,n,Transform3D(Basis(axis,angle)*cur.basis,cur.origin))
 
-
+## origin: fighter position now. anchor_x: fighter x when the move began. dir: facing (+1/-1).
 static func pose(sk:Skeleton3D,origin:Vector3,anchor_x:float,dir:float,t:float)->void:
  sk.reset_bone_poses();sk.force_update_all_bone_transforms()
  var advanced:float=(origin.x-anchor_x)*dir

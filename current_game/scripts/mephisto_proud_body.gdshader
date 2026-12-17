@@ -5,6 +5,7 @@ uniform float emergence_presence=1.0;
 uniform vec4 tint : source_color = vec4(1.0);
 uniform float fade_bottom = -0.19;
 uniform float fade_top = 0.14;
+uniform float backhand_light=0.0;
 uniform float proud_amount=0.0;
 uniform float proud_floor=0.0;
 varying float world_height;
@@ -15,7 +16,7 @@ void fragment(){
  vec4 c=texture(albedo_tex,UV)*tint;
  float edge=0.025*sin(UV.x*41.0+TIME*1.5)*sin(UV.y*37.0-TIME);
  float soft_light=0.55+0.35*abs(dot(normalize(soft_normal),normalize(vec3(0.3,1.0,0.6))));
- ALBEDO=c.rgb*soft_light;ROUGHNESS=0.86;METALLIC=0.0;
+ ALBEDO=c.rgb*soft_light + vec3(.32,.13,.045)*backhand_light*(.25+.75*pow(1.0-abs(dot(normalize(NORMAL),VIEW)),2.0));ROUGHNESS=0.86;METALLIC=0.0;
  ALPHA=c.a*smoothstep(fade_bottom,fade_top,native_height+edge)*(1.0-smoothstep(mix(.45,2.7,emergence_presence)-.15,mix(.45,2.7,emergence_presence),native_height));
  ALPHA*=smoothstep(proud_floor-.3+3.8*proud_amount-.13,proud_floor-.3+3.8*proud_amount+.13,world_height+edge)*(1.0-smoothstep(.55,.8,proud_amount));
 }

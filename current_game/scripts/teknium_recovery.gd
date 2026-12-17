@@ -77,6 +77,33 @@ const SNAKE_ACTIVE := [Vector2(18.6,22.1),Vector2(37.0,45.0)]  # straight, scoop
 const SNAKE_DAMAGE := [8.0,4.0,7.0]
 const SNAKE_HOLD_PUSH := .3                  # string keeps the target in reach once the next hit starts
 const JAB_BUFFER_OPEN := .05
+var palm_buffered := false
+const PALMS := ["parry","palm","reversal"]
+func palm_ready()->bool:
+ return lab_move=="jab" and jab_step==1 and not jab_buffered and lab_time<.235
+
+func enter_palm(move:String):
+ lab_move=move;lab_time=0;lab_targets.clear();palm_buffered=false
+ actor.attack_cooldown=lab_duration()
+ actor.last_move={"parry":"STILL WATER","palm":"FALLING PALM","reversal":"PALM REVERSAL"}[move]
+ actor.velocity.x=0
+
+func intercept_palm(source,damage:float)->bool:
+ if lab_move!="parry" or lab_time>.18 or damage<=0:return false
+ if not actor.is_grounded() or actor.hitstun>0 or actor.freeze_remaining>0 or actor.magic_locked() or not actor.controls_enabled:return false
+ if not actor.can_hit(source):return false
+ var offset:Vector3=source.global_position-actor.global_position
+ if offset.x*lab_facing<=0 or offset.length()>1.85:return false
+ enter_palm("reversal")
+ return true
+
+func palm_inputs():
+ if actor._sample_short.has("parry") and lab_move=="" and not actor.charging and actor.teknium_specials.phase=="idle" and not actor.recovery_spent:
+  if lab_start("parry"):enter_palm("parry")
+ if palm_ready() and actor._sample_short.has("special"):
+  palm_buffered=true;jab_hold_targets()
+ if lab_move in PALMS or (lab_move=="jab" and palm_buffered):actor._sample_short.clear()
+
 var jab_step := 0
 var jab_buffered := false
 var jab_attack_held := false
@@ -110,11 +137,12 @@ func filter_controls(input):
   else:input[k]=false
  if not knockdown_phase.is_empty():
   for k in input:input[k]=false
- if lab_move=="side_basic":
+ if lab_move=="side_basic" or lab_move in PALMS or (lab_move=="jab" and palm_buffered):
   for k in input:
    if k!="shield":input[k]=false
  return input
 func before_tick(delta):
+ palm_inputs()
  star_clock+=delta
  tick_knockdown(delta)
  if side_chain_remaining>0:
@@ -128,7 +156,7 @@ func before_tick(delta):
   var direction_ok: bool = (absf(aim.y)<=.1 and aim.x*lab_facing>=-.1) if tapped else (not raw.up and not raw.down and not (raw.left and lab_facing>0) and not (raw.right and lab_facing<0))
   if ((raw.attack and not side_attack_held) or tapped) and side_step<2 and lab_time>=SIDE_BUFFER_OPEN and direction_ok and not raw.shield and not raw.special and not raw.jump:side_buffered=true
   side_attack_held=raw.attack
- if lab_move=="jab":
+ if lab_move=="jab" and not palm_buffered:
   var raw=actor._read_raw_controls(0)
   var tapped: bool = actor._sample_short.has("attack")
   var aim: Vector2 = actor._sample_short.get("attack", Vector2(int(raw.right)-int(raw.left),int(raw.down)-int(raw.up)))
@@ -277,6 +305,8 @@ func side_forward(t: float) -> float:
  return lerpf(samples[i][1],samples[mini(i+1,samples.size()-1)][1],f-i)
 
 func before_move(delta: float) -> void:
+ if lab_move in PALMS:
+  actor.facing=lab_facing;actor.velocity.x=0
  if lab_move in ["air_up"]:actor.facing=lab_facing
  if lab_move!="side_basic":return
 
@@ -290,11 +320,12 @@ func side_hand(t: float) -> String:
 
 func lab_start(move: String) -> bool:
  if not knockdown_phase.is_empty():return false
- if actor.character_id!="teknium" or move not in ["uppercut","side_basic","jab","air_up"] or not actor.controls_enabled or (actor.is_grounded() if move in ["air_up"] else not actor.is_grounded()) or actor.hitstun>0 or actor.freeze_remaining>0 or actor.magic_locked() or actor.shielding or actor.attack_cooldown>0: return false
+ if actor.character_id!="teknium" or move not in ["uppercut","side_basic","jab","air_up","parry"] or not actor.controls_enabled or (actor.is_grounded() if move in ["air_up"] else not actor.is_grounded()) or actor.hitstun>0 or actor.freeze_remaining>0 or actor.magic_locked() or actor.shielding or actor.attack_cooldown>0: return false
  restore_lab_pose()
  reaction_time=-1
  side_reset()
  lab_move=move;lab_time=0;lab_facing=actor.facing;lab_targets.clear();lab_contacts.clear()
+ palm_buffered=false
  jab_step=0;jab_buffered=false;jab_attack_held=actor._read_raw_controls(0).attack
  actor.attack_cooldown=lab_duration()
  if move in ["side_basic","jab"]:actor.last_move="SIDE STRIKE"
@@ -334,6 +365,7 @@ func air_up_sample_next(t: float,end: float) -> float:
 func lab_present(t: float) -> Vector3:
  restore_lab_pose()
  var view=actor._visual_root.get_node("TekniumVisual")
+ if lab_move in PALMS:return view.palm_pose(lab_move,t,lab_facing)
  if lab_move=="air_up":
   view.magic_pose("air_up/Backflip33_73",air_up_source_time(t),lab_facing)
   return lab_bone_point("LeftFoot")
@@ -361,6 +393,7 @@ func lab_bone_point(name:String)->Vector3:
  return lab_skeleton.global_transform*lab_skeleton.get_bone_global_pose(lab_skeleton.find_bone(name)).origin
 
 func lab_duration()->float:
+ if lab_move in PALMS:return .52 if lab_move=="parry" else (.54 if lab_move=="reversal" else .68)
  if lab_move=="air_up":return (AIR_UP_HALF_TIME+AIR_UP_HALF_SOURCE)/AIR_UP_SPEED
  if lab_move=="jab":
   if jab_step==1:return (SNAKE_LONE_END-SNAKE_STARTS[1])/30.0/SNAKE_RATE
@@ -370,6 +403,9 @@ func lab_duration()->float:
  return .68 if lab_move=="crouch_kick" else (.6733333333 if lab_move=="uppercut" else .58)
 
 func lab_active(t:float)->bool:
+ if lab_move=="parry":return false
+ if lab_move=="palm":return t>=.215 and t<=.31
+ if lab_move=="reversal":return t>=.115 and t<=.21
  if lab_move=="air_up":return air_up_source_time(t)>=(51.5-33.0)/30.0 and air_up_source_time(t)<=(60.75-33.0)/30.0
  if lab_move=="jab":
   if jab_step==0:return t*JAB_SPEED>=JAB_ACTIVE_START and t*JAB_SPEED<=JAB_ACTIVE_END
@@ -381,6 +417,7 @@ func lab_active(t:float)->bool:
  if lab_move=="uppercut":return t>=.08+1.0/30.0 and t<=.08+4.0/30.0
  return t>=.16 and t<=.30 if lab_move=="crouch_kick" else t>=.18 and t<=.27
 func lab_clank_damage()->float:
+ if lab_move in PALMS:return 16.0 if lab_move=="palm" else 13.0
  if lab_move=="side_basic":return [2.5,2.5,3.0][side_step]
  if lab_move=="air_up":return 8.0
  if lab_move=="jab" and jab_step>0:return float(SNAKE_DAMAGE[jab_step])
@@ -399,7 +436,9 @@ func lab_query(point: Vector3, sample_time: float) -> void:
     lab_contacts[-1].merge({"source_time":(sample_time*JAB_SPEED if jab_step==0 else jab_frame(sample_time)/30.0) if lab_move=="jab" else air_up_source_time(sample_time),"radius":shape.radius,"target_origin":str(target.global_position),"collider":str(hit.collider.name),"shape":hit.shape,"receiver":"fitted anatomy" if hit.collider.has_meta("hurtbox_actor") else "existing movement capsule"})
    var reaction_allowed=lab_move=="uppercut" and target.character_id=="teknium" and not target.shielding
    hit.position=point # Actual sampled hand/forearm query, not target-origin aim.
-   if lab_move=="side_basic":
+   if lab_move in PALMS:
+    HURT.deliver(target,lab_clank_damage(),Vector3(lab_facing,.46,0).normalized(),8.4 if lab_move=="palm" else 6.4,hit,actor)
+   elif lab_move=="side_basic":
 
     HURT.deliver(target,[2.5,2.5,3.0][side_step],Vector3(lab_facing,0,0),3.8,hit, actor)
    elif lab_move in ["air_up"]:
@@ -409,7 +448,7 @@ func lab_query(point: Vector3, sample_time: float) -> void:
     HURT.deliver(target,SNAKE_DAMAGE[jab_step],Vector3(lab_facing,0,0) if jab_step==1 else Vector3(lab_facing,.55,0).normalized(),3.8 if jab_step==1 else 5.5,hit, actor)
    else:
     HURT.deliver(target,10.0 if lab_move=="uppercut" else 8.0,Vector3(lab_facing*.2,1,0) if lab_move=="uppercut" else Vector3(lab_facing,0 if lab_move=="jab" else .12,0),6.0 if lab_move=="uppercut" else (3.8 if lab_move in ["crouch_kick","jab"] else 2.0),hit, actor)
-   if lab_move=="jab" and jab_step<2 and jab_buffered:jab_hold_targets()
+   if lab_move=="jab" and jab_step<2 and (jab_buffered or palm_buffered):jab_hold_targets()
    if reaction_allowed and target.has_method("begin_uppercut_reaction"):target.begin_uppercut_reaction()
 
 func lab_tick(delta: float) -> void:
@@ -422,6 +461,8 @@ func lab_tick(delta: float) -> void:
  var t=lab_time
  while t<end-.000001:
   t=air_up_sample_next(t,end) if lab_move=="air_up" else minf(t+1.0/240.0,end)
+  if lab_move=="jab" and palm_buffered and t>=.186:
+   jab_hold_targets();enter_palm("palm");lab_present(0);return
   if lab_move=="jab" and jab_buffered and jab_step<2 and t>=jab_decide_time():
    jab_begin_next();lab_present(0);return
   var point=lab_present(t)
@@ -432,6 +473,9 @@ func lab_tick(delta: float) -> void:
    for fraction in [0.0,.25,.5,.75,1.0]:
     lab_query(knee.lerp(ankle,fraction),t);lab_query(ankle.lerp(toe,fraction),t)
    lab_sample_radius=.14
+  elif lab_active(t) and lab_move in PALMS:
+   lab_sample_radius=.14
+   for f in [.25,.65,1.0]:lab_query(lab_bone_point("RightHand").lerp(point,f),t)
   elif lab_active(t) and lab_move=="air_up":
 
    var hips=lab_bone_point("Hips")
@@ -457,7 +501,7 @@ func lab_tick(delta: float) -> void:
  lab_time=end
  lab_present(end)
  if lab_time>=duration:
-  if lab_move in ["jab","air_up"]:
+  if lab_move in ["jab","air_up"] or lab_move in PALMS:
    actor.attack_cooldown=0;lab_targets.clear();latch_recovery_controls()
   if lab_move=="side_basic":
    actor.velocity.x=0;actor.attack_cooldown=0;lab_targets.clear()

@@ -25,7 +25,9 @@ static var CAMERA_LOOK_AHEAD := true        # more room in front of each fighter
 static var CAMERA_PLAYER_PADDING := true    # 1.5 / 1.32 / 1.16 / 1.0 framing for 1-4 fighters
 
 
-static var CAMERA_DYNAMIC_ON_THEMED_STAGES := false
+static var CAMERA_PUSH_IN := true            # heavy hit with two fighters left -> short camera push-in (follows the shake setting)
+const PUSH_IN_STRENGTH := 12.0               # knockback strength that counts as heavy
+static var CAMERA_DYNAMIC_ON_THEMED_STAGES := true   # 2026-12-14 (Mike): the follow camera runs on every stage that uses the shared camera
 
 
 static var FORCE_TOP_KO := ""
@@ -132,8 +134,9 @@ static func uses_stock_ko(f) -> bool:
 
 static func ko_kind(pos: Vector3) -> String:
 
-    if pos.y < -8.0: return "bottom"
-    if absf(pos.x) > 16.0: return "side"
+    var bounds := preload("res://scripts/stage_bounds.gd")
+    if pos.y < bounds.bottom: return "bottom"
+    if absf(pos.x) > bounds.side: return "side"
     return "top"
 
 static func in_ko(f) -> bool:
@@ -179,12 +182,26 @@ static func ko_rumble(victim) -> void:
 
 
 
+static func _push_in(victim, damage: float, base_knockback: float) -> void:
+    if not CAMERA_PUSH_IN: return
+    if float(KnockbackMath.knockback_strength(victim.damage_percent, damage, base_knockback)) < PUSH_IN_STRENGTH: return
+    var settings = victim.get_node_or_null("/root/GameSettings")
+    if settings and not settings.values.shake: return
+    var arena = victim.get_parent()
+    var list = arena.get("fighters") if arena else null
+    if not list is Array: return
+    var left := 0
+    for f in list:
+        if is_instance_valid(f) and f.stocks > 0 and f.is_visible_in_tree(): left += 1
+    if left == 2: preload("res://scripts/stage_bounds.gd").push()
+
 static func on_hit(victim, source, damage: float, base_knockback: float) -> void:
     if damage <= 0.0 or not is_instance_valid(victim) or not victim.is_inside_tree(): return
     preload("res://scripts/local_audio_polish.gd").shared_hit(victim, source, damage, base_knockback)
     rumble(victim, 0.7, 0.85, victim_rumble_seconds(damage))
     if is_instance_valid(source) and source != victim and source.get("input_device") != null:
         rumble(source, 0.5, 0.0, attacker_rumble_seconds(damage))
+    _push_in(victim, damage, base_knockback)
     if not HIT_SPARK_ENABLED: return
 
 

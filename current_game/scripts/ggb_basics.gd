@@ -1,7 +1,7 @@
 extends Node
 
 const HURT=preload("res://scripts/body_hurtboxes.gd")
-const DURATION=0.32
+const DURATION=0.42
 var actor
 var view
 var cue:Node3D
@@ -36,7 +36,7 @@ func start(aim:Vector2,air:bool):
   kind="up" if aim.y<0 else "down"
   direction=Vector3.UP if aim.y<0 else Vector3.DOWN
  actor.attack_cooldown=DURATION;actor.last_move="BITE [REVIEW]";actor.attack_flash_time=0
- if kind!="side":actor.last_move=kind.to_upper()+" RAM [REVIEW]"
+ if kind!="side":actor.last_move="GUMMY UPPERCUT" if kind=="up" else "JELLY SWEEP"
  if actor._attack_flash:actor._attack_flash.visible=false
  present()
 func invalid()->bool:
@@ -46,17 +46,24 @@ func before_tick():
 func cancel():
  active=false;elapsed=0;offset=Vector3.ZERO;targets.clear()
  cue.visible=false
+ view.scale=Vector3.ONE*view.PRESENTATION_SCALE
  view.position=Vector3(0,0 if actor.drop_committed else view.NORMAL_HOVER,0)
 func present():
  var drive=clampf((elapsed-.06)/.055,0,1) if elapsed<.17 else clampf((DURATION-elapsed)/.15,0,1)
  offset=direction*.18*drive
- if kind=="up":offset=Vector3.UP*.28*drive
- if kind=="down":
-  offset=Vector3.DOWN*(.28 if airborne else .08)*drive
-  if not airborne and elapsed<.09:offset=Vector3.UP*.14*sin(clampf(elapsed/.09,0,1)*PI)
-
-
- if kind!="side":offset.x=attack_facing*.38*drive
+ var scale_pose=Vector3.ONE
+ var windup=sin(PI*smoothstep(0,.12,elapsed))
+ var snap=smoothstep(.07,.15,elapsed)*(1.0-smoothstep(.19,.30,elapsed))
+ var wobble=sin(TAU*smoothstep(.23,DURATION,elapsed))*(1.0-smoothstep(.23,DURATION,elapsed))
+ if kind=="up":
+  var lift=.50*snap-.32*windup-.22*wobble
+  scale_pose=Vector3(1-.50*lift,1+lift,1)
+  offset=Vector3(attack_facing*.45*snap,.35*snap-.14*windup-.10*wobble,0)
+ elif kind=="down":
+  var flatten=.49*snap+.10*windup-.20*wobble
+  scale_pose=Vector3(1+1.45*flatten,1-flatten,1)
+  offset=Vector3(attack_facing*(.55*snap-.15*windup-.13*wobble),-.30*snap,0)
+ view.scale=Vector3.ONE*view.PRESENTATION_SCALE
  view.rotation.y=attack_facing*.48
  view.position=Vector3(0,view.NORMAL_HOVER,0)
  base_center=view.body_center_world()
@@ -65,6 +72,7 @@ func present():
  var fractions=actor.get_world_3d().direct_space_state.cast_motion(sweep)
  if not fractions.is_empty():offset*=fractions[0]
  view.position=Vector3(0,view.NORMAL_HOVER,0)+offset
+ view.scale=scale_pose*view.PRESENTATION_SCALE
  cue.visible=active and kind=="side"
  cue.position=view.body_center_world()-actor.global_position+Vector3(0,0,.12)
  cue.scale.x=attack_facing
@@ -76,9 +84,17 @@ func tick(delta:float):
  elapsed+=delta
  if elapsed>=DURATION:cancel();return
  present()
- if elapsed>=.09 and elapsed<=.18:
+ if elapsed>=.12 and elapsed<=.21:
   if kind=="side":query(cue.to_global(Vector3(.64,0,0)),.12)
-  else:query(view.body_center_world()+direction*.16,.27)
+  else:
+   var point=view.body_center_world()
+   point.z=actor.global_position.z
+   if kind=="up":
+    point+=Vector3(.22*attack_facing,.32,0)
+   else:
+    point.x+=.48*attack_facing
+    point.y=actor.global_position.y+.29
+   query(point,.32)
 func query(point:Vector3,radius:float):
  preload("res://scripts/ssb_clank.gd").strike(actor,"ggb_basic:"+str(kind),point,point,radius,8.0) # SSB clank volume
  var origin=base_center
@@ -93,4 +109,5 @@ func query(point:Vector3,radius:float):
    targets.append(target);contacts.append({"time":elapsed,"point":str(point),"radius":radius,"target":str(target.name)})
    var launch=direction
    if kind=="side":launch.y=.35
+   elif kind=="down":launch=Vector3(attack_facing,.16,0)
    hit.position=point;HURT.deliver(target,8,launch,3.8,hit,actor)

@@ -134,7 +134,7 @@ func tick(delta: float) -> bool:
   if actor.fitted_reaction:actor.fitted_reaction.clear()
   actor._update_move_visuals(0)
   if actor.is_grounded():actor.reset_air_resources()
- if actor.global_position.y < -8 or absf(actor.global_position.x)>16 or actor.global_position.y>15:
+ if preload("res://scripts/stage_bounds.gd").out(actor.global_position):
   if not preload("res://scripts/ssb_presentation.gd").begin_ko(actor): actor._handle_blast_zone()
  return true
 
