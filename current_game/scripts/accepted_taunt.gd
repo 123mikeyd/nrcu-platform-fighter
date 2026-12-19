@@ -22,7 +22,7 @@ func event(e:InputEvent):
  if e is InputEventKey:
   matches=actor.input_device<0 and ((actor.player_index==1 and e.keycode==KEY_E) or (actor.player_index==2 and e.keycode==KEY_SEMICOLON))
   if e.echo:return
- elif e is InputEventJoypadButton:matches=e.device==actor.input_device and e.button_index==JOY_BUTTON_Y
+ elif e is InputEventJoypadButton:matches=e.device==actor.input_device and e.button_index==JOY_BUTTON_RIGHT_SHOULDER
  if not matches:return
  if e.pressed:
   if not held:pending=actor.controls_enabled and actor.stocks>0

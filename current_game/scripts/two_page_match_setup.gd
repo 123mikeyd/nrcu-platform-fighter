@@ -110,7 +110,7 @@ func _input(event):
  if not ready_ui or not is_visible_in_tree():return
  if settings.visible or is_instance_valid(help_page):
   super._input(event);return
- if event is InputEventMouseMotion:using_pointer=true
+ if event is InputEventMouseMotion or event is InputEventMouseButton:using_pointer=true
  if event is InputEventJoypadButton and event.button_index==JOY_BUTTON_A:
 
 
@@ -152,6 +152,7 @@ func _input(event):
   get_viewport().set_input_as_handled();return
  if stage_page.visible:
   if event is InputEventKey and event.pressed and not event.echo:
+   if event.keycode in [KEY_LEFT,KEY_RIGHT,KEY_DOWN,KEY_UP]:using_pointer=false
    match event.keycode:
     KEY_LEFT:_navigate(SIDE_LEFT)
     KEY_RIGHT:_navigate(SIDE_RIGHT)
@@ -167,10 +168,11 @@ func cycle_costume(slot:int,step:int):
 func _process(delta):
  if not ready_ui or not is_visible_in_tree():return
  pad_wait=maxf(0,pad_wait-delta)
- glove.visible=not _popup_open()
- Input.set_mouse_mode(Input.MOUSE_MODE_HIDDEN if glove.visible else Input.MOUSE_MODE_VISIBLE)
- if using_pointer:glove.position=canvas.get_local_mouse_position()-Vector2(29.4,3)
- else:
+ # Keep the hardware pointer aligned with hit testing, even on slow frames.
+ glove.visible=not using_pointer and not _popup_open()
+ var mode_wanted=Input.MOUSE_MODE_HIDDEN if glove.visible else Input.MOUSE_MODE_VISIBLE
+ if Input.mouse_mode!=mode_wanted:Input.mouse_mode=mode_wanted
+ if glove.visible:
   var focus=get_viewport().gui_get_focus_owner()
   if is_instance_valid(focus) and focus.is_visible_in_tree():
    glove.position=canvas.get_global_transform().affine_inverse()*focus.get_global_rect().get_center()-Vector2(29.4,3)

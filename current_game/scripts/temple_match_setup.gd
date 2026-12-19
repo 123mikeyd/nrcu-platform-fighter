@@ -38,6 +38,10 @@ func _ready():
 	_fonts()
 	_build_fighter_page()
 	_build_stage_page()
+	for btn in tiles.values() + stage_cards + [go, stage_page.get_node("StageGo")]:
+		btn.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
+	for btn in canvas.find_children("*", "BaseButton", true, false):
+		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	temple_built = true
 	choose_stage(level.selected)
 	_refresh()
@@ -128,6 +132,14 @@ func crop(t: Texture2D) -> Texture2D:
 	var key := t.get_instance_id()
 	if crop_cache.has(key): return crop_cache[key]
 	var out: Texture2D = t
+	# Baked normalized alpha bounds avoid GPU readbacks on first hover.
+	if PORTRAIT_BOUNDS.has(t.resource_path):
+		var b: Rect2 = PORTRAIT_BOUNDS[t.resource_path]
+		var atlas := AtlasTexture.new()
+		atlas.atlas = t
+		atlas.region = Rect2((b.position*t.get_size()).floor(), (b.size*t.get_size()).ceil())
+		crop_cache[key] = atlas
+		return atlas
 	var img := t.get_image()
 	if img != null:
 		if img.is_compressed(): img.decompress()
@@ -399,9 +411,9 @@ func _apply_cards() -> void:
 		# costume row
 		var cy := 288.0 if two else 319.0
 		c.foot.position = Vector2(0, cy); c.foot.size = Vector2(w, 33)
-		box.get_node("CostumePrevious").position = Vector2(8, cy + 4); box.get_node("CostumePrevious").size = Vector2(26, 24)
-		box.get_node("CostumeNext").position = Vector2(w - 34, cy + 4); box.get_node("CostumeNext").size = Vector2(26, 24)
-		rows[i].costume.position = Vector2(40, cy + 4); rows[i].costume.size = Vector2(w - 80, 25)
+		box.get_node("CostumePrevious").position = Vector2(1, cy); box.get_node("CostumePrevious").size = Vector2(39, 33)
+		box.get_node("CostumeNext").position = Vector2(w - 40, cy); box.get_node("CostumeNext").size = Vector2(39, 33)
+		rows[i].costume.position = Vector2(40, cy); rows[i].costume.size = Vector2(w - 80, 33)
 		# human/cpu, device or difficulty, team
 		var human: bool = rows[i].kind.selected == 0
 		c.kind.text = "HUMAN" if human else "CPU"
@@ -417,10 +429,10 @@ func _apply_cards() -> void:
 			var sel_w := minf(98.0, w - 16.0 - kind_w - 6.0 - ((6.0 + team_w) if teams else 0.0))
 			var row_w := kind_w + 6 + sel_w + ((6 + team_w) if teams else 0.0)
 			var rx := (w - row_w) * 0.5
-			c.kind.position = Vector2(rx, 325); c.kind.size = Vector2(kind_w, 23)
+			c.kind.position = Vector2(rx, 321); c.kind.size = Vector2(kind_w, 31)
 			for sel in [rows[i].device, rows[i].difficulty]:
-				sel.position = Vector2(rx + kind_w + 6, 325); sel.size = Vector2(sel_w, 23)
-			c.team.position = Vector2(rx + kind_w + 6 + sel_w + 6, 325); c.team.size = Vector2(team_w, 23)
+				sel.position = Vector2(rx + kind_w + 6, 321); sel.size = Vector2(sel_w, 31)
+			c.team.position = Vector2(rx + kind_w + 6 + sel_w + 6, 321); c.team.size = Vector2(team_w, 31)
 		else:
 			c.kind.position = Vector2(8, 82); c.kind.size = Vector2(74, 25)
 			for sel in [rows[i].device, rows[i].difficulty]:
@@ -439,10 +451,10 @@ func _update_ready(message := "") -> void:
 	go.mouse_filter = Control.MOUSE_FILTER_STOP if ok else Control.MOUSE_FILTER_IGNORE
 	if ok and not ready_valid:
 		if go_tween: go_tween.kill()
-		go.modulate.a = 0.0; go.position.x = 640.0
+		go.modulate.a = 0.65; go.position.x = 560.0
 		go_tween = create_tween().set_parallel(true)
 		go_tween.tween_property(go, "modulate:a", 1.0, 0.18)
-		go_tween.tween_property(go, "position:x", 560.0, 0.3).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
 	elif not ok:
 		if go_tween: go_tween.kill()
 		go.modulate.a = 0.0; go.position.x = 560.0
@@ -548,3 +560,44 @@ func _build_squad() -> void:
 		who += "   " + Config.costume_name(id, costume)
 		var small := text(row, who, Rect2(tx, (h * 0.5 + 1.0) if big else (h * 0.5 + 2.0), 440 - tx - 10, 20), 12, Color("f6efdc"))
 		small.add_theme_font_override("font", f_pal); small.clip_text = true
+
+const PORTRAIT_BOUNDS := {
+	"res://assets/character_select/bobo_full.png":Rect2(0.11875000,0.15755208,0.76718750,0.68489583),
+	"res://assets/character_select/doge_man_full.png":Rect2(0.21562500,0.08072917,0.54218750,0.83984375),
+	"res://assets/character_select/don_piedro_full.png":Rect2(0.16250000,0.05859375,0.67500000,0.88151042),
+	"res://assets/character_select/ggb_full.png":Rect2(0.12500000,0.22005208,0.75000000,0.55989583),
+	"res://assets/character_select/mephisto_full.png":Rect2(0.32343750,0.07942708,0.35156250,0.84114583),
+	"res://assets/character_select/teknium_full.png":Rect2(0.23828125,0.05078125,0.52343750,0.89843750),
+	"res://assets/character_select/turbofit_full.png":Rect2(0.31054688,0.05078125,0.37890625,0.89843750),
+	"res://assets/character_select/witcheer_full.png":Rect2(0.21875000,0.05078125,0.56054688,0.89843750),
+	"res://assets/costume_previews/bobo_01.png":Rect2(0.15429688,0.05078125,0.69140625,0.89843750),
+	"res://assets/costume_previews/bobo_01_icon.png":Rect2(0.16562500,0.04000000,0.66875000,0.92000000),
+	"res://assets/costume_previews/bobo_02.png":Rect2(0.15429688,0.05078125,0.69140625,0.89843750),
+	"res://assets/costume_previews/bobo_03.png":Rect2(0.15429688,0.05078125,0.69140625,0.89843750),
+	"res://assets/costume_previews/bobo_04.png":Rect2(0.15429688,0.05078125,0.69140625,0.89843750),
+	"res://assets/costume_previews/bobo_flownium.png":Rect2(0.00000000,0.00000000,1.00000000,1.00000000),
+	"res://assets/costume_previews/bobo_jacket.png":Rect2(0.00000000,0.00000000,1.00000000,1.00000000),
+	"res://assets/costume_previews/bobo_suit.png":Rect2(0.00000000,0.00000000,1.00000000,1.00000000),
+	"res://assets/costume_previews/doge_man_01.png":Rect2(0.25585938,0.05078125,0.48828125,0.89843750),
+	"res://assets/costume_previews/doge_man_02.png":Rect2(0.25585938,0.05078125,0.48828125,0.89843750),
+	"res://assets/costume_previews/doge_man_04.png":Rect2(0.25585938,0.05078125,0.48828125,0.89843750),
+	"res://assets/costume_previews/doge_man_07.png":Rect2(0.25585938,0.05078125,0.48828125,0.89843750),
+	"res://assets/costume_previews/ggb_01.png":Rect2(0.05078125,0.22656250,0.89843750,0.54492188),
+	"res://assets/costume_previews/ggb_02.png":Rect2(0.05078125,0.22656250,0.89843750,0.54492188),
+	"res://assets/costume_previews/ggb_03.png":Rect2(0.05078125,0.22656250,0.89843750,0.54492188),
+	"res://assets/costume_previews/ggb_05.png":Rect2(0.08984375,0.16032609,0.82031250,0.67934783),
+	"res://assets/costume_previews/ggb_06.png":Rect2(0.05078125,0.22656250,0.89843750,0.54492188),
+	"res://assets/costume_previews/ggb_07.png":Rect2(0.05078125,0.22656250,0.89843750,0.54492188),
+	"res://assets/costume_previews/teknium_01.png":Rect2(0.23828125,0.05078125,0.52343750,0.89843750),
+	"res://assets/costume_previews/teknium_02.png":Rect2(0.23828125,0.05078125,0.52343750,0.89843750),
+	"res://assets/costume_previews/teknium_03.png":Rect2(0.23828125,0.05078125,0.52343750,0.89843750),
+	"res://assets/costume_previews/teknium_04.png":Rect2(0.23828125,0.05078125,0.52343750,0.89843750),
+	"res://assets/costume_previews/turbofit_01.png":Rect2(0.31054688,0.05078125,0.37890625,0.89843750),
+	"res://assets/costume_previews/turbofit_02.png":Rect2(0.31054688,0.05078125,0.37890625,0.89843750),
+	"res://assets/costume_previews/turbofit_03.png":Rect2(0.31054688,0.05078125,0.37890625,0.89843750),
+	"res://assets/costume_previews/turbofit_04.png":Rect2(0.31054688,0.05078125,0.37890625,0.89843750),
+	"res://assets/costume_previews/witcheer_01.png":Rect2(0.21875000,0.05078125,0.56054688,0.89843750),
+	"res://assets/costume_previews/witcheer_02.png":Rect2(0.21875000,0.05078125,0.56054688,0.89843750),
+	"res://assets/costume_previews/witcheer_03.png":Rect2(0.21875000,0.05078125,0.56054688,0.89843750),
+	"res://assets/costume_previews/witcheer_04.png":Rect2(0.21875000,0.05078125,0.56054688,0.89843750),
+}
