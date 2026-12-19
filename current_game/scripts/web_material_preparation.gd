@@ -2,6 +2,75 @@ extends RefCounted
 
 
 static var warmed_groups:Dictionary={}
+
+# Render through the active arena camera, with the same lighting and skinning
+# as combat. No gameplay projectiles, timers or collisions are started here.
+static func prepare_actions(host: Node, fighters: Array, ticket: int) -> void:
+ var previews := Node3D.new()
+ previews.process_mode = Node.PROCESS_MODE_DISABLED
+ host.add_child(previews)
+ previews.global_position = Vector3(0,2,0.8)
+ var spark := preload("res://scripts/ssb_fx.gd").new()
+ spark.setup_spark(Color.WHITE,0.3,true)
+ previews.add_child(spark)
+ # Draw both billboard passes and respawn meshes once, not on a first hit or KO.
+ var respawn := preload("res://scripts/return_to_sender.gd").new()
+ previews.add_child(respawn)
+ respawn.build()
+ respawn.label.text = "RETURN TO SENDER"
+ var flames := preload("res://scripts/burn_status.gd").new()
+ previews.add_child(flames)
+ flames.show()
+ for node in flames.get_children():node.show()
+ const Weaver = preload("res://scripts/weaver_match_stage.gd")
+ if host.stage_theme is Weaver:
+  var art = host.stage_theme.art
+  if art and not art.puffs.is_empty():
+   var puff := MeshInstance3D.new()
+   puff.mesh = art.puffs[0].mesh
+   puff.material_override = art.puffs[0].material_override
+   puff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+   previews.add_child(puff)
+ var prepared: Array = []
+ var flame_kits: Array = []
+ for fighter in fighters:
+  # The uppercut swaps the entire body to a vertex-texture shader. Warm
+  # that actual material without invoking the attack or moving the fighter.
+  var flame = fighter.get_node_or_null("DogeFlame")
+  if flame:
+   flame.view.display(flame.upper,0.0)
+   flame.fx.show()
+   if fighter.doge_super_punch:
+    fighter.doge_super_punch.show_pow(previews.global_position+Vector3.UP,0.45)
+   var hero = fighter.get_node_or_null("HeroMotion")
+   if hero:hero._drape()
+   var punch := preload("res://scripts/doge_punch_vfx.gd").new()
+   punch.impact = true
+   previews.add_child(punch)
+   flame_kits.append(flame)
+  var kit = fighter.get_node_or_null("TekniumSpecials")
+  if kit:
+   kit.warm_effects(previews.global_position,previews)
+   prepared.append(kit)
+ host._web_phase("actions_begin")
+ await RenderingServer.frame_post_draw
+ await host.get_tree().process_frame
+ for kit in prepared:
+  if is_instance_valid(kit):kit.finish_warmup()
+ for flame in flame_kits:
+  if is_instance_valid(flame):
+   flame.view.hide()
+   flame.fx.hide()
+   if is_instance_valid(flame.actor.doge_super_punch) and is_instance_valid(flame.actor.doge_super_punch.pow_badge):
+    flame.actor.doge_super_punch.pow_badge.hide()
+ if is_instance_valid(previews):
+  # Retain shader references until the match ends. Otherwise Godot can
+  # release the final variant and link it again on the next hit.
+  if ticket==host.preparation_serial and not fighters.is_empty() and is_instance_valid(fighters[0]):
+   previews.hide()
+   previews.reparent(fighters[0])
+  else:previews.free()
+ if ticket == host.preparation_serial:host._web_phase("actions_ready")
 static func key_for(node:GeometryInstance3D)->String:
  var parts=[node.get_class()]
  if node is MeshInstance3D and node.mesh:
@@ -31,20 +100,19 @@ static func run(host:Node,scope:Node,ticket:int,label:String)->void:
  host._web_phase("warm_"+label+"_hidden")
  await RenderingServer.frame_post_draw
  await host.get_tree().process_frame
- var index=0
- for key in groups:
+ var keys=groups.keys()
+ # Draw small batches behind the loading cover rather than waiting two frames per material.
+ for start in range(0,keys.size(),8):
   if ticket!=host.preparation_serial:break
-  index+=1
-  host._web_phase("warm_"+label+"_draw_"+str(index)+"_"+str(groups.size()))
-
+  var batch=keys.slice(start,mini(start+8,keys.size()))
+  for key in batch:
+   for node in groups[key]:
+    if is_instance_valid(node):node.show()
+  host._web_phase("warm_"+label+"_draw_"+str(start+batch.size())+"_"+str(groups.size()))
   await RenderingServer.frame_post_draw
   await host.get_tree().process_frame
-  if ticket!=host.preparation_serial:break
-  for node in groups[key]:
-   if is_instance_valid(node):node.show()
-  await RenderingServer.frame_post_draw
-  await host.get_tree().process_frame
-  if ticket==host.preparation_serial:warmed_groups[key]=true
+  if ticket==host.preparation_serial:
+   for key in batch:warmed_groups[key]=true
  for node in visible_nodes:
   if is_instance_valid(node):
    node.show()

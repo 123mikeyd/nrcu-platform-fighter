@@ -69,6 +69,8 @@ var squat_short := false
 var fast_falling := false
 var _takeoff_now := false
 var _short_takeoff := false
+var _release_window := 0
+var _own_rise := false
 var _authored_flight := false
 var _ff_age := 0
 var _ff_prev_vy := 0.0
@@ -157,6 +159,14 @@ func step(delta: float, input: Dictionary) -> void:
 	var interrupted: bool = a.hitstun > 0 or (a.tumble and a.tumble.active) or not a.controls_enabled
 
 
+	if grounded or interrupted or a.velocity.y <= 0 or not _free_air_state():
+		_release_window = 0
+		_own_rise = false
+	elif _release_window > 0:
+		_release_window -= 1
+		if not input.jump:
+			a.velocity.y *= SHORT_HOP_RATIO
+			_release_window = 0
 	if continuous and _was_airborne and grounded and a.velocity.y <= 0.0:
 		_on_landed()
 	if grounded and a.velocity.y <= 0.0:
@@ -173,7 +183,7 @@ func step(delta: float, input: Dictionary) -> void:
 			var aim := Vector2(float(int(input.right) - int(input.left)), float(int(input.down) - int(input.up)))
 			if attack_edge: _buffered = {"kind": "attack", "aim": a._sample_short.get("attack", aim)}
 			elif special_edge: _buffered = {"kind": "special", "aim": a._sample_short.get("special", aim)}
-			elif edge.jump or edge.up or a._sample_short.has("jump"): _buffered = {"kind": "jump"}
+			elif a.control_type != "human" and (edge.jump or edge.up or a._sample_short.has("jump")): _buffered = {"kind": "jump"}
 		else:
 			_lag_owned = false
 			if not _buffered.is_empty() and not interrupted:
@@ -258,7 +268,7 @@ func _replay(b: Dictionary) -> void:
 
 
 func intercept_jump() -> bool:
-	if _takeoff_now: return false
+	if actor.control_type == "human" or _takeoff_now: return false
 	if squat_left >= 0: return false  # already squatting: no second jump
 	if not JUMP_SQUAT_ENABLED: return false
 	var a = actor
@@ -276,12 +286,25 @@ func intercept_jump() -> bool:
 	return true
 
 
-func on_takeoff() -> void:
+func on_takeoff(previous_y := 0.0) -> void:
 	var a = actor
 	fast_falling = false  # [FACT] any jump ends a fast fall
 	_authored_flight = false
 	if JUMP_ARC_ENABLED:
 		a.velocity.y *= arc_scale(a.jumps_used == 0)
+	if a.control_type == "human":
+		_release_window = 0
+		if a.jumps_used == 0:
+			_own_rise = true
+			if SHORT_HOP_ENABLED and not a._jump_presses.is_empty() and not _input.get("up", false) and not a._sample_short.has("up"):
+				if _input.get("jump", false): _release_window = SHORT_HOP_WINDOW_FRAMES
+				else: a.velocity.y *= SHORT_HOP_RATIO
+		elif _own_rise and previous_y > 0 and a.character_id not in ARC_HEIGHT_PRESERVING_AIR_JUMPS:
+			# Retain the unused ascent of a quick first jump. A second tap
+			# should never slow the fighter down or amplify knockback.
+			var carry := minf(previous_y, arc_full_hop_speed())
+			a.velocity.y = sqrt(a.velocity.y * a.velocity.y + carry * carry)
+		return
 	if _short_takeoff and SHORT_HOP_ENABLED:
 		a.velocity.y *= SHORT_HOP_RATIO
 
@@ -304,6 +327,8 @@ func begin_authored_flight() -> void:
 	fast_falling = false
 
 func reset() -> void:
+	_release_window = 0
+	_own_rise = false
 	_cancel_squat()
 	fast_falling = false
 	_authored_flight = false

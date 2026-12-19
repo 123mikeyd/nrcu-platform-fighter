@@ -96,20 +96,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func raw_controls(f) -> Dictionary:
 	var r := {"left": false, "right": false, "up": false, "down": false, "jump": false, "attack": false, "special": false}
 	if f.control_type != "human": return r
-	if f.input_device >= 0:
-		var x := Input.get_joy_axis(f.input_device, JOY_AXIS_LEFT_X)
-		var y := Input.get_joy_axis(f.input_device, JOY_AXIS_LEFT_Y)
-		r.left = x < -0.35 or Input.is_joy_button_pressed(f.input_device, JOY_BUTTON_DPAD_LEFT)
-		r.right = x > 0.35 or Input.is_joy_button_pressed(f.input_device, JOY_BUTTON_DPAD_RIGHT)
-		r.up = y < -0.35 or Input.is_joy_button_pressed(f.input_device, JOY_BUTTON_DPAD_UP)
-		r.down = y > 0.35 or Input.is_joy_button_pressed(f.input_device, JOY_BUTTON_DPAD_DOWN)
-		r.jump = Input.is_joy_button_pressed(f.input_device, JOY_BUTTON_A)
-		r.attack = Input.is_joy_button_pressed(f.input_device, JOY_BUTTON_X)
-		r.special = Input.is_joy_button_pressed(f.input_device, JOY_BUTTON_B)
-	elif f.player_index in [1, 2]:
-		var keys := [KEY_A, KEY_D, KEY_W, KEY_S, KEY_SPACE, KEY_F, KEY_G] if f.player_index == 1 else [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_ENTER, KEY_K, KEY_L]
-		var names := ["left", "right", "up", "down", "jump", "attack", "special"]
-		for i in keys.size(): r[names[i]] = Input.is_key_pressed(keys[i])
+	preload("res://scripts/arcade_input.gd").sample(r, f.player_index, f.input_device)
 	return r
 
 static func input_text(r: Dictionary) -> String:

@@ -100,14 +100,14 @@ func fit_canvas():
  if not is_instance_valid(canvas):return
  var s=minf(size.x/1280,size.y/720);canvas.scale=Vector2.ONE*s;canvas.position=(size-Vector2(1280,720)*s)*.5
 func update_cursor():
- if ready_ui:Input.set_mouse_mode(Input.MOUSE_MODE_HIDDEN if is_visible_in_tree() else Input.MOUSE_MODE_VISIBLE)
+ if ready_ui:Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 func _exit_tree():Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 func activate_slot(i:int):
  if settings.visible or is_instance_valid(help_page):return
  active_slot=clampi(i,0,3);_refresh()
 func focus_portrait(i:int,keyboard:bool):
  hover_index=i
- if keyboard:using_pointer=false
+ if keyboard and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):using_pointer=false
  refresh_tiles()
 func select_fighter(id:String):
  if settings.visible or is_instance_valid(help_page):return

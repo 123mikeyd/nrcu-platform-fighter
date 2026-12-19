@@ -82,7 +82,51 @@ var _special_mode_start := false
 var world: Node3D
 var world_environment: Dictionary = {}
 
+var _frame_window := 0.0
+var _frame_count := 0
+var _headroom := 0
+
+# Only scale the world; UI and text stay at display resolution.
+func _adapt_web(delta: float) -> void:
+    if not OS.has_feature("web") or fighters.is_empty() or delta > 0.2: return
+    _frame_window += delta
+    _frame_count += 1
+    if _frame_window < 2.0: return
+    var fps := _frame_count / _frame_window
+    var view := get_viewport()
+    _headroom = _headroom + 1 if fps > 57 else 0
+    if fps < 49:
+        view.scaling_3d_scale = maxf(0.65,view.scaling_3d_scale - 0.1)
+    elif _headroom >= 4 and view.scaling_3d_scale < 1.0:
+        view.scaling_3d_scale = minf(1.0,view.scaling_3d_scale + 0.05)
+        _headroom = 0
+    _frame_window = 0.0
+    _frame_count = 0
+
+const KeyboardLayout = preload("res://scripts/arcade_input.gd")
+var _layout_hook: JavaScriptObject
+
+func _apply_layout(args: Array) -> void:
+    KeyboardLayout.preset = clampi(int(args[0]), 0, 2)
+    for fighter in fighters:
+        if is_instance_valid(fighter) and fighter.input_device < 0 and fighter.control_type == "human":
+            fighter._clear_short_input()
+    if is_instance_valid(hud_controls):
+        hud_controls.text = _layout_hint()
+        freeplay_controls = hud_controls.text
+
+func _layout_hint() -> String:
+    var hints := ["WASD · J/F hit · K/G special · Space jump", "WASD · J hit · K special · L/Space jump", "Arrows · Z hit · X special · C/Space jump"]
+    var partner := "WASD · F/G" if KeyboardLayout.preset == 2 else "Arrows · ,/."
+    return "P1: %s   |   P2: %s · Enter jump\nF4 layout · Esc pause · Pad: X/Y jump · A hit · B special" % [hints[KeyboardLayout.preset], partner]
+
 func _ready() -> void:
+    if OS.has_feature("web"):
+        var browser = JavaScriptBridge.get_interface("window")
+        _layout_hook = JavaScriptBridge.create_callback(_apply_layout)
+        browser.nrcuLayout = _layout_hook
+        if browser.nrcuPreset != null: _apply_layout([browser.nrcuPreset])
+    Input.use_accumulated_input = false
     DisplayServer.window_set_title("The Legends of Nous Research: Hermes, Breaking Containment")
     if not OS.has_feature("web"): get_window().min_size = Vector2i(800,450)
     _build_environment()
@@ -160,6 +204,7 @@ func _ready() -> void:
         reveal.tween_callback(curtain.queue_free)
 
 func _process(_delta: float) -> void:
+    _adapt_web(_delta)
     var mobile = get_node_or_null("/root/MobileTouch")
     var touch_hud: bool = mobile != null and mobile.touch_mode
 
@@ -340,7 +385,7 @@ func _finish_construction(bobo_encounter: bool, cut = null) -> void:
     player_two = fighters[1]
     setup.hide()
     result_panel.hide()
-    if victory_screen: victory_screen.clear()
+    if victory_screen and not victory_screen.primed: victory_screen.clear()
     bobo_health_bar.visible = bobo_encounter
     if active_level in FREEPLAY_WORLDS:
 
@@ -573,7 +618,7 @@ func open_story() -> void:
 func _story_controls_text() -> String:
     if get_node_or_null("/root/MobileTouch") and get_node("/root/MobileTouch").touch_mode:
         return "Left pad: move / aim · Up: jump · Down: drop\nRight thumb: Attack / Special (hold to charge) · Setup: back"
-    return "A / D move · Space jump · F basic · G special\nAim with WASD · Esc back to setup"
+    return "A / D move · Space jump · J basic · K special\nAim with WASD · Esc back to setup"
 
 func _story_playable_ids() -> Array[String]:
 
@@ -650,7 +695,7 @@ func start_story() -> void:
     if started:
         story_state = "playing"
         hud_title.text = "STORY %02d — %s VS %s" % [story_encounter + 1, player_one.fighter_name, _story_name(opponent)]
-        hud_controls.text = "YOU / P1: WASD move & aim · Space jump · F basic · G special\n%s · Esc: pause" % ("Bobo: 400 HP · slow two-hit claws · punish his recovery!" if opponent == "bobo" else "%s: Normal bot · three stocks" % _story_display(opponent))
+        hud_controls.text = "YOU / P1: WASD move & aim · Space jump · J basic · K special\n%s · Esc: pause" % ("Bobo: 400 HP · slow two-hit claws · punish his recovery!" if opponent == "bobo" else "%s: Normal bot · three stocks" % _story_display(opponent))
         player_one.reset_fighter(p1_spawn, true)
 
         player_two.reset_fighter(Vector3(0.6, 1.0, 0.0) if opponent == "bobo" else p2_spawn, true)
@@ -750,7 +795,7 @@ func _build_environment() -> void:
     key.rotation_degrees = Vector3(-42.0, -28.0, 0.0)
     key.light_color = Color(0.72, 0.82, 1.0)
     key.light_energy = 1.5
-    key.shadow_enabled = true
+    key.shadow_enabled = not OS.has_feature("web")
     add_child(key)
 
 
@@ -865,7 +910,7 @@ func _build_hud() -> void:
     layer.add_child(bobo_health_bar)
 
     var controls := Label.new()
-    controls.text = "P1: WASD / Space jump / F basic / G special    |    P2: Arrows / Enter jump / K basic / L special\nPad: stick aim / A jump / X basic / B special    ·    Down: drop through    ·    Esc: pause"
+    controls.text = _layout_hint()
     controls.name = "MatchControls"
     hud_controls = controls
     freeplay_controls = controls.text
@@ -1212,6 +1257,10 @@ func prepare_match(slots: Array, teams: bool) -> void:
     if ticket != preparation_serial: return
     _web_phase("stage_begin")
     _reset_construction(frozen, teams, level)
+    if OS.has_feature("web"):
+        # Themed stages install their own lights after the main key light.
+        for light in find_children("*", "Light3D", true, false):
+            light.shadow_enabled = false
     _web_phase("stage_built")
     if OS.has_feature("web"):
         await preload("res://scripts/web_material_preparation.gd").run(self,self,ticket,"stage")
@@ -1232,6 +1281,13 @@ func prepare_match(slots: Array, teams: bool) -> void:
         if OS.has_feature("web"):
             await preload("res://scripts/web_material_preparation.gd").run(self,fighters[-1],ticket,"fighter_"+str(i))
             if ticket != preparation_serial:return
+    if OS.has_feature("web"):
+        preparation_text.text = "PREPARING MATCH\nPreparing combat effects…"
+        if victory_screen:
+            await victory_screen.prime_results(fighters)
+            if ticket != preparation_serial: return
+        await preload("res://scripts/web_material_preparation.gd").prepare_actions(self,fighters,ticket)
+        if ticket != preparation_serial: return
     preparation_text.text = "PREPARING MATCH\nFinishing first render…"
     if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw
     await get_tree().process_frame

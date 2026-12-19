@@ -1,7 +1,7 @@
 extends "res://scripts/weaver_gap_base.gd"
 
-const KO_Y = -8.0 # native fighter.gd lower blast-zone root threshold
-const START_Y = -9.25
+const KO_Y = preload("res://scripts/stage_bounds.gd").DEFAULT_BOTTOM # native fighter.gd lower blast-zone root threshold
+const START_Y = KO_Y - 1.25
 const ENTRY_END_Y = -4.0
 const ENTRY_SPEED = 18.0
 const LIFT_SPEED = 0.75
@@ -41,7 +41,7 @@ func _ready():
         mat.albedo_color=Color("d4b374")
         mat.emission_enabled=true; mat.emission=Color("896335"); mat.emission_energy_multiplier=0.22
     configured=true
-    help_panel.text="HERMES WEAVER P2 - SINGLE GAP FLOOR\nP1 Tek: WASD / Space / F basic / G special\nP2 Doge: Arrows / Enter / K basic / L special\nC cycle   T repeat   R reset   Esc pause   F1 help\nFast entry has NO collision or damage in recoverable space.\nOnly existing lower blast-zone victims can be KO'd.\nOne weave rises to deck height, stays centered, and seals the gap.\nDown drops through the rising weave; joined-height weave is solid."
+    help_panel.text="HERMES WEAVER P2 - SINGLE GAP FLOOR\nP1 Tek: WASD / Space / J basic / K special\nP2 Doge: Arrows / Enter / , basic / . special\nC cycle   T repeat   R reset   Esc pause   F1 help\nFast entry has NO collision or damage in recoverable space.\nOnly existing lower blast-zone victims can be KO'd.\nOne weave rises to deck height, stays centered, and seals the gap.\nDown drops through the rising weave; joined-height weave is solid."
     sync_surfaces()
     print("P2_READY single_floor=true lower_ko_root=",KO_Y)
 
