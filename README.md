@@ -4,9 +4,9 @@
 
 **A local platform fighter set in the Nous Research Cinematic Universe.** Pick a fighter, build damage, and knock your opponent offstage. The fighters and arenas are 3D; the fight stays on a 2D plane.
 
-<a href="https://legends.123mikeyd.com/lite-v070/"><img src="images/play_browser_button.svg" width="900" alt="Play v0.7 Lite in your browser"></a>
+<a href="https://legends.123mikeyd.com/lite-v070-stage-20261219/"><img src="images/play_browser_button.svg" width="900" alt="Play the v0.7 Lite stage update in your browser"></a>
 
-**Live now: v0.7 Lite** · 8 playable fighters · 6 arenas · 1.11 GB download · Desktop browser with WebGL 2 recommended
+**Live now: v0.7 Lite stage update** · 8 playable fighters · 6 arenas · 1.14 GB download · Desktop browser with WebGL 2 recommended
 
 <a href="https://github.com/123mikeyd/nrcu-platform-fighter/releases/tag/v0.6.1"><img src="images/download_windows_button.svg" width="680" alt="Download the separate Windows v0.6.1 tester"></a>
 
@@ -18,7 +18,8 @@
 
 | Edition | What you get |
 | --- | --- |
-| **[Play now: v0.7 Lite](https://legends.123mikeyd.com/lite-v070/)** | Eight fighters, six arenas, updated character select and six skippable Teknium intros. About **1.11 GB** transferred. [Release source](https://github.com/123mikeyd/nrcu-platform-fighter/tree/ceaea18c1f25c9c14c9a19d5e1df8fa515a6dbee/current_game). |
+| **[Play now: v0.7 Lite stage update](https://legends.123mikeyd.com/lite-v070-stage-20261219/)** | Flower Meadow's original hill now blocks fighters all the way down. Toy Shelf has its figurine backdrop. Includes stage music, cane and counter sounds, and six skippable Fortress intros. About **1.14 GB** transferred. [Release source](https://github.com/123mikeyd/nrcu-platform-fighter/tree/6da27cf242910fb8adc906a5c97280c1ddc4b142/current_game). |
+| **[Previous Lite build](https://legends.123mikeyd.com/lite-v070/)** | The previous eight-fighter browser build remains playable. |
 | **[Previous browser alpha](https://legends.123mikeyd.com/)** | v0.6.9.3, seven fighters. The large download and loading-screen fighter cards belong to this older launcher. |
 | **[Windows tester](https://github.com/123mikeyd/nrcu-platform-fighter/releases/tag/v0.6.1)** | The separate **v0.6.1** PC download, not a Windows port of Lite. |
 
@@ -49,8 +50,8 @@ On a gamepad, use **X** for basic and **B** for special. **Esc** pauses during c
 
 [Report a playtest issue](https://github.com/123mikeyd/nrcu-platform-fighter/issues/new/choose). Include the edition, browser/device, fighter, opponent, arena, and the input that triggered the problem. Desktop browser matches have been tested; physical-phone performance and long-session stability are not certified. A smaller download does not guarantee a higher frame rate.
 
-- [Current game source](current_game/) · [Testing](TESTING.md) · [Web build notes](WEB_BUILD.md)
-- [Live build identity](https://legends.123mikeyd.com/lite-v070/build.json) · [Past releases](https://github.com/123mikeyd/nrcu-platform-fighter/releases)
+- [Live game source](https://github.com/123mikeyd/nrcu-platform-fighter/tree/6da27cf242910fb8adc906a5c97280c1ddc4b142/current_game) · [Testing](TESTING.md) · [Web build notes](WEB_BUILD.md)
+- [Live build identity](https://legends.123mikeyd.com/lite-v070-stage-20261219/build.json) · [Past releases](https://github.com/123mikeyd/nrcu-platform-fighter/releases)
 
 ## Credits
 
