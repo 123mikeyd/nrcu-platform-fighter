@@ -1,4 +1,15 @@
-# v0.2 alpha playtest: Doge, Bobo, and the current fighters
+# Playtest the v0.7 Lite browser update
+
+1. Open the [live game](https://legends.123mikeyd.com/lite-v070-stage-20261219/) on a desktop browser with WebGL 2. Click **Play Now**. Switch between two fighter cards while it downloads; the cards should change without choosing a fighter for the match.
+2. In **Local Match**, pick a fighter and a CPU opponent. On **Flower Meadow**, approach the hill from below each ledge. You should be able to fall beside the hill, but not cross through the dirt. Check that you can still land on top from either side.
+3. Start another match on **Toy Room (Toy Shelf)**. Look for the figurines behind the fighters during combat, not just on the stage card. Check that both fighters stand out against the backdrop.
+4. Try Witcheer against Doge Man. Listen for the cane leaving and returning on a miss, a hit sound on contact, and a counter cue on a successful counter. Can you tell them apart over the stage music?
+
+[Report an issue](https://github.com/123mikeyd/nrcu-platform-fighter/issues/new/choose) with your browser/device, the stage, both fighters, the input and what happened. Include the [build identity](https://legends.123mikeyd.com/lite-v070-stage-20261219/build.json) if possible. Physical-phone performance is not certified.
+
+---
+
+## Archive: v0.2 alpha playtest
 
 > **Historical v0.2 guide — not current controls.** The original checklist below is retained as release history. For the v0.6.1 alpha, use [CONTROLS.md](CONTROLS.md) and the [current playtest checklist in the patch notes](PATCH_NOTES_v0.6.1.md#please-test-and-report). In the candidate, grounded Doge Down+basic is the cape attack, there is no universal E/shield input, and Story Mode is directly on Home. Other old encounter/menu descriptions below are not current acceptance criteria.
 

@@ -1,6 +1,16 @@
 # NRCU browser build
 
-## Current tester prerelease: v0.3-web.4
+## Live browser build: v0.7 Lite stage update
+
+[Play in your browser](https://legends.123mikeyd.com/lite-v070-stage-20261219/) · [Release notes](https://github.com/123mikeyd/nrcu-platform-fighter/releases/tag/v0.7-lite-stage) · [Build identity](https://legends.123mikeyd.com/lite-v070-stage-20261219/build.json)
+
+The hosted build uses the Godot project in [`current_game` at `6da27cf`](https://github.com/123mikeyd/nrcu-platform-fighter/tree/6da27cf242910fb8adc906a5c97280c1ddc4b142/current_game). The launcher downloads **1,138,974,131 compressed bytes** (about **1.14 GB**) after you click Play; this is transfer size, not a memory estimate. Use a desktop browser with WebGL 2. Physical phones and long sessions are not certified.
+
+This is a browser prerelease, not a Windows update. The [previous Lite build](https://legends.123mikeyd.com/lite-v070/) and [v0.6.1 Windows tester](https://github.com/123mikeyd/nrcu-platform-fighter/releases/tag/v0.6.1) remain available.
+
+---
+
+## Archived tester prerelease: v0.3-web.4
 
 [Current changes and limits](RELEASE_NOTES_v0.3-web.4.md). Both Windows and Web packages use the same source commit. Use each package's `build.json`, `manifest.json` and release SHA256SUMS for exact sizes and hashes. The pinned Pages archive retains member/type/path/hash validation. Physical phones are not certified.
 
