@@ -895,9 +895,9 @@ var _sound_orb_visual: Node3D
 
 const BODY_PILL_DEFAULT := Vector2(0.55, 1.8)
 const BODY_PILL := {"ggb": Vector2(0.55, 1.55), "bobo": Vector2(0.85, 2.6)}
-const MOVE_SPEED := 7.5
-const GROUND_ACCELERATION := 42.0
-const AIR_ACCELERATION := 22.0
+const MOVE_SPEED := 8.5
+const GROUND_ACCELERATION := 65.0
+const AIR_ACCELERATION := 32.0
 const JUMP_SPEED := 10.5
 const GRAVITY := 25.0
 const MAX_FALL_SPEED := 18.0
@@ -928,6 +928,7 @@ func _ready() -> void:
     tumble.name = "LaunchTumble"
     add_child(tumble)
     ssb_movement = preload("res://scripts/ssb_movement.gd").new()
+    if AIR_CUSHION_STYLE.has(character_id): _prepare_air_cushion()
     ssb_movement.name = "SSBMovement"
     add_child(ssb_movement)
     if character_id in preload("res://scripts/ledge_grab.gd").CONFIG:
@@ -1065,6 +1066,18 @@ func coordinate_state():
     return state_coordinator
 
 
+# A single, latest-wins command, not an auto-combo. Expire on both
+# simulation and real time so tab suspension cannot play stale inputs.
+const INTENT_MS := 120
+# Each physical press gets its own slot. Even two taps between simulations
+# must produce two takeoffs, never two impulses on one tick.
+var _jump_presses: Array[int] = []
+var _up_taps := 0
+var _up_until := 0
+var _intent := ""
+var _intent_aim := Vector2.ZERO
+var _intent_until := 0
+var _intent_tick := 0
 var _pending_short: Dictionary = {}
 var _sample_short: Dictionary = {}
 var _short_down: Dictionary = {}
@@ -1072,15 +1085,10 @@ var _short_suppressed: Dictionary = {}
 
 func _short_action(event: InputEvent) -> String:
     if control_type != "human": return ""
-    if input_device >= 0:
-        if event is InputEventJoypadButton and event.device == input_device:
-            if reaction_recovery and event.button_index == JOY_BUTTON_LEFT_SHOULDER: return "parry"
-            return {JOY_BUTTON_X: "attack", JOY_BUTTON_B: "special", JOY_BUTTON_A: "jump", JOY_BUTTON_DPAD_UP: "up", JOY_BUTTON_DPAD_LEFT: "left", JOY_BUTTON_DPAD_RIGHT: "right", JOY_BUTTON_DPAD_DOWN: "down"}.get(event.button_index, "")
-        return ""
-    if player_index not in [1, 2] or not event is InputEventKey: return ""
-    var bindings := {KEY_F: "attack", KEY_G: "special", KEY_SPACE: "jump", KEY_W: "up", KEY_A: "left", KEY_D: "right", KEY_S: "down"} if player_index == 1 else {KEY_K: "attack", KEY_L: "special", KEY_ENTER: "jump", KEY_UP: "up", KEY_LEFT: "left", KEY_RIGHT: "right", KEY_DOWN: "down"}
-    if reaction_recovery and event.keycode == (KEY_H if player_index == 1 else KEY_J): return "parry"
-    return bindings.get(event.keycode, "")
+    if reaction_recovery:
+        if input_device >= 0 and event is InputEventJoypadButton and event.device == input_device and event.button_index == JOY_BUTTON_LEFT_SHOULDER: return "parry"
+        if input_device < 0 and player_index in [1,2] and event is InputEventKey and event.keycode == (KEY_H if player_index == 1 else KEY_SLASH): return "parry"
+    return preload("res://scripts/arcade_input.gd").action(event, player_index, input_device)
 
 func _input(event: InputEvent) -> void:
     if accepted_taunt: accepted_taunt.event(event)
@@ -1129,14 +1137,57 @@ func _unhandled_input(event: InputEvent) -> void:
     if revival and revival.phase != "idle" and controls_enabled:
         _short_suppressed.erase(action)
         return
+    if action == "jump" and not charging:
+        if controls_enabled and stocks > 0 and not get_tree().paused:
+            _short_suppressed.erase(action)
+            _queue_jump()
+        return
+    if action in ["attack", "special"]:
+        _up_taps = 0
+        _intent = ""
+        if controls_enabled and stocks > 0 and not get_tree().paused and not charging and not (ssb_movement and ssb_movement.owns_landing_lag()):
+            if not _short_eligible(action):
+                var keys := _read_raw_controls(0)
+                _intent = action
+                _intent_aim = Vector2(int(keys.right)-int(keys.left), int(keys.down)-int(keys.up))
+                _intent_until = Time.get_ticks_msec() + INTENT_MS
+                _intent_tick = Engine.get_physics_frames() + 7
+                return
+    if action == "up" and not _aim_only() and controls_enabled and stocks > 0 and not get_tree().paused and not charging:
+        # Capture tap-up separately so a short press during landing recovery
+        # survives. Directional attacks consume it before the jump queue.
+        _short_suppressed.erase(action)
+        _up_taps = mini(2, _up_taps + 1)
+        _up_until = Time.get_ticks_msec() + 150
+        return
     if not _short_eligible(action): return
     _short_suppressed.erase(action)
-    if action in ["left", "right", "down"] and not charging: return
     if not _pending_short.has(action):
         var held := _read_raw_controls(0)
         _pending_short[action] = Vector2(int(held.right)-int(held.left), int(held.down)-int(held.up))
 
+func _replay_intent() -> void:
+    if _intent.is_empty(): return
+    if Time.get_ticks_msec() > _intent_until or Engine.get_physics_frames() > _intent_tick or not controls_enabled or stocks <= 0 or charging:
+        _intent = ""
+        return
+    if landing_lag > 0 or not _short_eligible(_intent) or coordinate_state().control_lane() != "input": return
+    _sample_short[_intent] = _intent_aim
+    _short_suppressed.erase(_intent)
+    _intent = ""
+
+func _aim_only() -> bool:
+    return player_index == 1 and input_device < 0 and control_type == "human" and preload("res://scripts/arcade_input.gd").preset != 0
+
+func _queue_jump() -> void:
+    var now := Time.get_ticks_msec()
+    while not _jump_presses.is_empty() and _jump_presses[0] < now: _jump_presses.pop_front()
+    if _jump_presses.size() < 2: _jump_presses.append(now + 150)
+
 func _clear_short_input() -> void:
+    _jump_presses.clear()
+    _up_taps = 0
+    _intent = ""
     _pending_short.clear()
     _sample_short.clear()
     _short_down.clear()
@@ -1234,15 +1285,29 @@ func _physics_process(delta: float) -> void:
         return
 
     if accepted_taunt and accepted_taunt.tick(delta): return
+    _replay_intent()
     var input: Dictionary = revival_input if not revival_input.is_empty() else read_controls(delta)
     if don_selected_kit and don_selected_kit.has_method("filter_input"): input = don_selected_kit.filter_input(input)
     var left_down: bool = input.left
     var right_down: bool = input.right
+    if not left_down and not right_down:
+        left_down = _sample_short.has("left")
+        right_down = _sample_short.has("right")
     var up_down: bool = input.up
     var down_down: bool = input.down
-    var jump_down: bool = input.jump or (up_down and not _short_suppressed.has("up"))
+    var jump_down: bool = input.jump or (up_down and not _aim_only() and not _short_suppressed.has("up"))
+    if control_type == "human" and not charging:
+        while not _jump_presses.is_empty() and _jump_presses[0] < Time.get_ticks_msec(): _jump_presses.pop_front()
+        # Touch and stick inputs can arrive as held states without a key event.
+        if input.jump and not _jump_was_down and _jump_presses.is_empty(): _queue_jump()
     var attack_down: bool = input.attack
     var special_down: bool = input.special
+    if _up_taps > 0:
+        if _up_until >= Time.get_ticks_msec() and _intent.is_empty() and not (attack_down or special_down or _sample_short.has("attack") or _sample_short.has("special") or charging or input.jump or doge_attack_clip == "TysonTwoPiece"):
+            if _jump_presses.is_empty():
+                for i in _up_taps: _jump_presses.append(_up_until)
+                _sample_short["up"] = Vector2.UP
+        _up_taps = 0
     if don_selected_kit and don_selected_kit.active and don_selected_kit.move == "neutral":
         if _sample_short.has("attack") or (attack_down and not _attack_was_down): don_selected_kit.press_combo()
     if character_id == "turbofit" and _visual_root:
@@ -1310,6 +1375,11 @@ func _physics_process(delta: float) -> void:
         var attack_aim: Vector2 = _sample_short.get("attack", aim)
         var witcheer_turn_edge := character_id == "witcheer" and (_sample_short.has("attack") or (attack_down and not _attack_was_down)) and attack_aim.x * facing < -0.1 and absf(attack_aim.y) <= 0.1
         var acceleration := GROUND_ACCELERATION if is_grounded() else AIR_ACCELERATION
+        if control_type == "human" and decision.movement_allowed() and not charging:
+            if is_grounded():
+                acceleration = 185.0 if velocity.x * move_axis < 0.0 else 130.0
+            elif move_axis != 0.0:
+                acceleration = 46.0
         velocity.x = move_toward(velocity.x, (move_axis * MOVE_SPEED * ground_speed_multiplier() if decision.movement_allowed() else 0.0), acceleration * delta)
         if absf(move_axis) > 0.1 and not charging and not _torpedo_committed() and not drop_committed and not witcheer_turn_edge and witcheer_clip != "TurnaroundKick":
             facing = signf(move_axis)
@@ -1332,18 +1402,26 @@ func _physics_process(delta: float) -> void:
                     release_special()
         elif not shielding and not (doge_ground_rush and doge_ground_rush.phase != "idle"):
 
-            if down_down and not _down_was_down:
+            if down_down and not _down_was_down and not (attack_down or special_down or _sample_short.has("attack") or _sample_short.has("special")):
                 try_drop_through()
 
+            # Resolve same-tick chords even when the button arrived first.
+            for cmd in _sample_short:
+                if (cmd == "special" or cmd == "attack") and _sample_short[cmd] == Vector2.ZERO and aim != Vector2.ZERO:
+                    _sample_short[cmd] = aim
             if _sample_short.has("attack") or (attack_down and not _attack_was_down):
                 basic_attack(_sample_short.get("attack", aim), not is_grounded())
             elif _sample_short.has("special") or (special_down and not _special_was_down):
                 start_special(_sample_short.get("special", aim))
-            elif (_sample_short.has("jump") or _sample_short.has("up") or (jump_down and not _jump_was_down)) and not attack_down and not special_down:
-
-
-                if input.jump or _sample_short.has("jump") or doge_attack_clip != "TysonTwoPiece":
-                    try_jump()
+            elif control_type == "human":
+                # Up stays an aim modifier for attacks. A dedicated jump is
+                # independent of held attack buttons and the attack queue.
+                if _jump_presses.is_empty() and _intent.is_empty() and not attack_down and not special_down and doge_attack_clip != "TysonTwoPiece":
+                    if not _aim_only() and (_sample_short.has("up") or (jump_down and not _jump_was_down)): _queue_jump()
+                if not _jump_presses.is_empty() and landing_lag <= 0 and _short_eligible("jump"):
+                    if try_jump() and not _jump_presses.is_empty(): _jump_presses.pop_front()
+            elif jump_down and not _jump_was_down and not attack_down and not special_down:
+                if input.jump or doge_attack_clip != "TysonTwoPiece": try_jump()
 
     for direction in ["left", "right", "up", "down", "jump"]:
         _charge_store_held[direction] = input[direction]
@@ -1475,22 +1553,7 @@ func _read_raw_controls(delta: float) -> Dictionary:
     if control_type == "bot":
         return _bot.read(self, delta)
     var result := {"left": false, "right": false, "up": false, "down": false, "jump": false, "attack": false, "special": false, "shield": false}
-    if input_device >= 0:
-        var x := Input.get_joy_axis(input_device, JOY_AXIS_LEFT_X)
-        var y := Input.get_joy_axis(input_device, JOY_AXIS_LEFT_Y)
-        result.left = x < -0.35 or Input.is_joy_button_pressed(input_device, JOY_BUTTON_DPAD_LEFT)
-        result.right = x > 0.35 or Input.is_joy_button_pressed(input_device, JOY_BUTTON_DPAD_RIGHT)
-        result.up = y < -0.35 or Input.is_joy_button_pressed(input_device, JOY_BUTTON_DPAD_UP)
-        result.down = y > 0.35 or Input.is_joy_button_pressed(input_device, JOY_BUTTON_DPAD_DOWN)
-        result.jump = Input.is_joy_button_pressed(input_device, JOY_BUTTON_A)
-        result.attack = Input.is_joy_button_pressed(input_device, JOY_BUTTON_X)
-        result.special = Input.is_joy_button_pressed(input_device, JOY_BUTTON_B)
-
-    elif player_index in [1, 2]:
-        var keys := [KEY_A, KEY_D, KEY_W, KEY_S, KEY_SPACE, KEY_F, KEY_G] if player_index == 1 else [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_ENTER, KEY_K, KEY_L]
-        var names := ["left", "right", "up", "down", "jump", "attack", "special"]
-        for i in keys.size():
-            result[names[i]] = Input.is_key_pressed(keys[i])
+    preload("res://scripts/arcade_input.gd").sample(result, player_index, input_device)
     for action in _short_suppressed:
         if action in ["attack", "special", "jump"]: result[action] = false
 
@@ -1780,8 +1843,9 @@ func try_jump() -> bool:
     _cancel_witcheer()
     _cancel_ice_attack()
     torpedo_phase = "idle"
+    var previous_y := velocity.y
     velocity.y = JUMP_SPEED * pow(0.84, jumps_used) if character_id == "ggb" else JUMP_SPEED
-    if ssb_movement: ssb_movement.on_takeoff()
+    if ssb_movement: ssb_movement.on_takeoff(previous_y)
     _cancel_turbofit_attack()
     _cancel_doge_attack()
     jumps_used += 1
@@ -1799,12 +1863,14 @@ func try_jump() -> bool:
 
 const AIR_CUSHION_STYLE := {"teknium": "ring", "doge_man": "puff", "turbofit": "whoosh"}
 var air_cushion_fx: Node3D
-func _fire_air_cushion() -> void:
-
+func _prepare_air_cushion() -> void:
     if not air_cushion_fx:
         air_cushion_fx = preload("res://scripts/air_cushion_fx.gd").new()
         air_cushion_fx.name = "AirCushionFX"
         add_child(air_cushion_fx)
+
+func _fire_air_cushion() -> void:
+    _prepare_air_cushion()
     air_cushion_fx.fire(global_position, AIR_CUSHION_STYLE[character_id])
 
 func start_special(aim: Vector2) -> void:
@@ -2207,19 +2273,25 @@ func _update_move_visuals(delta := 0.0, interrupted := false) -> void:
         return
     if not _move_status:
         return
-    _move_status.text = "LAND TO RESET" if recovery_spent else ""
-    _move_status.modulate = Color(1.0, 0.8, 0.35) if recovery_spent else Color.WHITE
+    # A hidden Label3D still builds glyph meshes and shader variants. Compose
+    # once only when the debug overlay is actually in use.
+    if _move_status.visible:
+        var status := "LAND TO RESET" if recovery_spent else ""
+        if charging:
+            status += "\nCHARGE %d%%" % roundi(charge_time / (doge_ground_rush.MAX_CHARGE if doge_ground_rush and doge_ground_rush.phase == "charge" else MAX_CHARGE_TIME) * 100)
+        if teknium_specials:
+            if teknium_specials.stored_charge > 0 and not charging:
+                status += "\nSTORED %d%%" % roundi(teknium_specials.stored_charge / MAX_CHARGE_TIME * 100)
+            if is_instance_valid(teknium_specials.grenade): status += "\nREMOTE READY"
+        if _move_status.text != status: _move_status.text = status
+        _move_status.modulate = Color(1.0, 0.8, 0.35) if recovery_spent else Color.WHITE
     if charging:
-        _move_status.text += "\nCHARGE %d%%" % roundi(charge_time / (doge_ground_rush.MAX_CHARGE if doge_ground_rush and doge_ground_rush.phase == "charge" else MAX_CHARGE_TIME) * 100)
         _attack_flash.visible = not (doge_ground_rush and doge_ground_rush.phase == "charge")
         _attack_flash.position = Vector3(facing * 0.9, 1.2, 0)
         _attack_flash.scale = Vector3.ONE * lerpf(0.3, 1.2, charge_time / MAX_CHARGE_TIME)
     if mephisto_moves:
         if _attack_flash: _attack_flash.visible = false
-    if teknium_specials:
-        if teknium_specials.stored_charge > 0 and not charging:
-            _move_status.text += "\nSTORED %d%%" % roundi(teknium_specials.stored_charge / MAX_CHARGE_TIME * 100)
-        if is_instance_valid(teknium_specials.grenade): _move_status.text += "\nREMOTE READY"
+
 
     if character_id == "turbofit" and (charging or last_move == "POWER CHORD") and _attack_flash:
         _attack_flash.visible = false

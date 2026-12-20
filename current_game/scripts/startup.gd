@@ -53,7 +53,7 @@ func _ready() -> void:
 	skip.pressed.connect(request_skip)
 	add_child(skip)
 	video.finished.connect(_video_finished)
-	if get_tree().has_meta("nous_intro_seen"):
+	if OS.has_feature("web") or get_tree().has_meta("nous_intro_seen"):
 		finished = true
 		skip_requested = true
 	else:

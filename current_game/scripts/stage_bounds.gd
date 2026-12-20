@@ -1,10 +1,10 @@
 extends RefCounted
 # Where a fighter is out (2026-12-14, Mike). These were fixed numbers in five scripts; a stage can now widen them or
 # switch on wall bounce while it is loaded. A stage that changes them calls reset() when it leaves.
-# Defaults are the old numbers, so every existing stage behaves as before.
-const DEFAULT_SIDE := 16.0
-const DEFAULT_BOTTOM := -8.0
-const DEFAULT_TOP := 15.0
+# Allow room for a second jump and recovery below the stage.
+const DEFAULT_SIDE := 24.0
+const DEFAULT_BOTTOM := -13.0
+const DEFAULT_TOP := 20.0
 static var side := DEFAULT_SIDE
 static var bottom := DEFAULT_BOTTOM
 static var top := DEFAULT_TOP
@@ -13,7 +13,7 @@ static var bounce_keep := 0.8       # share of speed kept on a rebound
 
 # Follow-camera limits. A stage script may set these while it is loaded; stages without a script of their own are listed in LEVEL_CAM.
 # 2026-12-14 (Mike: improve the action camera): closest distance 21 -> 15, so a close fight fills more of the screen.
-const DEFAULT_CAM := {"min": 15.0, "max": 46.0, "x": 6.0, "y_min": 2.0, "y_max": 8.0}
+const DEFAULT_CAM := {"min": 15.0, "max": 59.0, "x": 8.0, "y_min": -3.0, "y_max": 10.0}
 const LEVEL_CAM := {}
 static var cam := DEFAULT_CAM.duplicate()
 

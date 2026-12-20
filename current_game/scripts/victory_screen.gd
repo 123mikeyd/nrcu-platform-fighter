@@ -97,7 +97,7 @@ func _ensure_view() -> void:
 	viewport.name = "VictoryViewport"
 	viewport.own_world_3d = true
 	viewport.size = Vector2i(1280, 720)
-	viewport.msaa_3d = Viewport.MSAA_4X
+	viewport.msaa_3d = Viewport.MSAA_DISABLED if OS.has_feature("web") else Viewport.MSAA_4X
 	container.add_child(viewport)
 	world_root = Node3D.new()
 	world_root.name = "VictoryWorld"
@@ -122,7 +122,7 @@ func _build_world() -> void:
 	key.name = "Key"
 	key.rotation = Vector3(deg_to_rad(-38), deg_to_rad(-28), 0)
 	key.light_energy = 1.35
-	key.shadow_enabled = true
+	key.shadow_enabled = not OS.has_feature("web")
 	world_root.add_child(key)
 	var rim := OmniLight3D.new()
 	rim.name = "WarmRim"
@@ -178,8 +178,53 @@ func _build_world() -> void:
 	world_root.add_child(stage)
 
 
-func show_results(winners: Array, losers: Array, headline: String) -> void:
+var primed := false
+var _prepared: Array[Dictionary] = []
+
+# Render one offscreen frame with the results world's own lighting. Never
+# advance a dance, create a fighter, or draw this viewport during combat.
+func prime_results(fighters: Array) -> void:
 	clear()
+	_ensure_view()
+	primed = true
+	var samples := Node3D.new()
+	world_root.add_child(samples)
+	var marker := MeshInstance3D.new()
+	marker.mesh = BoxMesh.new()
+	marker.position.y = 1.2
+	samples.add_child(marker)
+	for fighter in fighters:
+		var id: String = fighter.character_id
+		# Reuse a single rig per slot for either result. Don has separate winner
+		# and loser scripts, so do not guess which one he will need.
+		if not LIBS.has(id): continue
+		var entry := {"id": id, "color": fighter.body_color, "costume": fighter.costume_id}
+		var holder := Node3D.new()
+		stage.add_child(holder)
+		holder.position = Vector3(_prepared.size()-1, 0.16, 1)
+		var visual := _make_visual(entry, holder, VISUALS[id])
+		var player: AnimationPlayer = visual.get("animation_player")
+		if player and not player.has_animation_library("victory"):
+			player.add_animation_library("victory", load(LIBS[id]))
+		holder.process_mode = Node.PROCESS_MODE_DISABLED
+		_prepared.append({"entry":entry, "holder":holder})
+	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	await RenderingServer.frame_post_draw
+	if is_instance_valid(samples): samples.queue_free()
+	for saved in _prepared: saved.holder.hide()
+
+func _make_visual(entry: Dictionary, parent: Node3D, path: String) -> Node3D:
+	var visual: Node3D = load(path).new()
+	if "palette" in visual and entry.has("color"): visual.set("palette", entry.color)
+	if "costume_id" in visual: visual.set("costume_id", str(entry.get("costume", "01")))
+	parent.add_child(visual)
+	visual.set_process(false)
+	visual.set_physics_process(false)
+	return visual
+
+func show_results(winners: Array, losers: Array, headline: String) -> void:
+	if not primed: clear()
+	primed = false
 	_serial += 1
 	_ensure_view()
 	show()
@@ -197,21 +242,23 @@ func show_results(winners: Array, losers: Array, headline: String) -> void:
 func _spawn(entry: Dictionary, at: Vector3, role: String, index: int) -> void:
 	var id: String = entry.get("id", "")
 	if not VISUALS.has(id): return
-	var holder := Node3D.new()
+	var holder: Node3D
+	for i in _prepared.size():
+		if _prepared[i].entry == entry:
+			holder = _prepared.pop_at(i).holder
+			break
+	if not holder: holder = Node3D.new()
 	holder.name = "%s_%s_%d" % [role, id, index]
 	holder.position = at
 	var turn := WINNER_TURN if role == "winner" else LOSER_TURN
 	if at.x > 0.01: turn = -turn
 	holder.rotation.y = FACE_CAMERA + turn + float(YAW_FIX.get(id, 0.0))
-	stage.add_child(holder)
+	if not holder.is_inside_tree(): stage.add_child(holder)
+	holder.process_mode = Node.PROCESS_MODE_INHERIT
+	holder.show()
 	var don_dance: bool = id == "don_piedro" and role == "winner"
 	var visual_path: String = "res://scripts/don_victory_visual.gd" if don_dance else VISUALS[id]
-	var visual: Node3D = load(visual_path).new()
-	if "palette" in visual and entry.has("color"): visual.set("palette", entry.color)
-	if "costume_id" in visual: visual.set("costume_id", str(entry.get("costume", "01")))
-	holder.add_child(visual)
-	visual.set_process(false)       # presentation only; no fighter owner here
-	visual.set_physics_process(false)
+	var visual: Node3D = holder.get_child(0) if holder.get_child_count() else _make_visual(entry, holder, visual_path)
 	if role == "loser":
 		holder.scale = Vector3.ONE * 0.9
 	var player: AnimationPlayer = visual.get("animation_player")
@@ -311,6 +358,8 @@ func winner_frozen() -> bool:
 	return not actors.is_empty()
 
 func clear() -> void:
+	primed = false
+	_prepared.clear()
 	_serial += 1
 	actors.clear()
 	if container:
