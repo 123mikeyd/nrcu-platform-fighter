@@ -39,14 +39,13 @@ func rko_voice(file:String):
  voice.play()
 func rko_launch():
  rko_hit_played=false
- rko_voice("rko_takeoff_APPROVED_0.91-2.65.wav")
+ # Public mix: no sampled commentary at takeoff.
  counts["rko_takeoff"]=int(counts.get("rko_takeoff",0))+1
 func rko_success():
  if rko_hit_played:return
  rko_hit_played=true
  cue("slam",0.2)
- rko_voice("rko_hit_APPROVED_2.67-4.33.wav")
- counts["rko_voice"]=int(counts.get("rko_voice",0))+1
+ # The original slam cue above confirms impact.
 func stop_move():
  if voice:voice.stop()
  if effects and effects.stream and effects.stream.resource_path.get_file() in ["slam.wav","beam.wav"]:effects.stop()

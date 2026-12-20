@@ -1,0 +1,3 @@
+Stage update audio
+
+Original game music and Don chop vocals by 123mikeyd, created with Suno. Music in this edition: Arctic Watch, Cabinet Battle (two versions), Dorian Waltz, Fragile Pulse (two versions), Nagado Daiko Rave, and Pursuit Alert. The cane and counter cues are original procedural sound effects; see tools/render_match_cues.py.

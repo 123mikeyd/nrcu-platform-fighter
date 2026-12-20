@@ -19,6 +19,8 @@ config/features=PackedStringArray("4.7")
 
 [autoload]
 
+MusicDirector="*res://scripts/music_director.gd"
+
 MatchPreparation="*res://scripts/match_preparation.gd"
 
 FrontendCache="*res://scripts/frontend_cache.gd"
