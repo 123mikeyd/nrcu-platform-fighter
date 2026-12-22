@@ -25,10 +25,10 @@ func _ready():
  text(stage_page,"NOUS RESEARCH  /  HERMES AGENT",Rect2(44,19,820,25),15,GOLD)
  text(stage_page,"CHOOSE YOUR STAGE",Rect2(40,54,1100,55),38)
  text(stage_page,"YOUR LINEUP IS READY",Rect2(44,123,800,26),15,Color("9bafa8"))
- var ids=["debug","toy_room","weaver","hall","meadow"];var names=["FORTRESS","TOY ROOM","HERMES WEAVER","MUSIC HALL","FLOWER MEADOW"]
+ var ids=LEVEL_IDS;var names=stage_names()
  for i in ids.size():
   var card=button(stage_page,"",Rect2(44+i*240,205,232,277));card.name="Stage_"+ids[i]
-  picture(card,tex("res://assets/menu/stage_"+ids[i]+".png"),Rect2(10,10,212,205))
+  picture(card,tex("res://assets/select_identity/stage_"+ids[i]+".png"),Rect2(10,10,212,205))
   var caption=text(card,names[i],Rect2(10,227,212,32),18);caption.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
   stage_cards.append(card);card.pressed.connect(choose_stage.bind(i))
  stage_caption=text(stage_page,"",Rect2(44,513,1192,44),22,GOLD);stage_caption.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
@@ -37,13 +37,17 @@ func _ready():
  choose_stage(2)
  _refresh()
 func sixty():return 60
+func stage_names()->Array:
+ var names=[]
+ for n in LEVEL_NAMES:names.append(n.to_upper())
+ return names
 func red(b):
  b.add_theme_stylebox_override("normal",style(Color("6a3437"),Color("a45d59")));b.add_theme_stylebox_override("hover",style(Color("874046"),Color("ca8074")));b.add_theme_color_override("font_color",Color("f5d7cc"));b.add_theme_font_size_override("font_size",16)
 func choose_stage(i):
  level.select(i)
  for j in stage_cards.size():
   stage_cards[j].add_theme_stylebox_override("normal",style(Color("304742") if i==j else Color("172f33"),GOLD if i==j else Color("476160"),3 if i==j else 1))
- stage_caption.text="SELECTED  /  "+["FORTRESS","TOY ROOM","HERMES WEAVER","MUSIC HALL","FLOWER MEADOW"][i]
+ stage_caption.text="SELECTED  /  "+stage_names()[i]
  if stage_page.visible:_prime_selected()
 func _lineup_error()->String:
  var slots=[]
@@ -106,7 +110,7 @@ func _input(event):
  if not ready_ui or not is_visible_in_tree():return
  if settings.visible or is_instance_valid(help_page):
   super._input(event);return
- if event is InputEventMouseMotion:using_pointer=true
+ if event is InputEventMouseMotion or event is InputEventMouseButton:using_pointer=true
  if event is InputEventJoypadButton and event.button_index==JOY_BUTTON_A:
 
 
@@ -148,6 +152,7 @@ func _input(event):
   get_viewport().set_input_as_handled();return
  if stage_page.visible:
   if event is InputEventKey and event.pressed and not event.echo:
+   if event.keycode in [KEY_LEFT,KEY_RIGHT,KEY_DOWN,KEY_UP]:using_pointer=false
    match event.keycode:
     KEY_LEFT:_navigate(SIDE_LEFT)
     KEY_RIGHT:_navigate(SIDE_RIGHT)
@@ -163,10 +168,11 @@ func cycle_costume(slot:int,step:int):
 func _process(delta):
  if not ready_ui or not is_visible_in_tree():return
  pad_wait=maxf(0,pad_wait-delta)
- glove.visible=not _popup_open()
- Input.set_mouse_mode(Input.MOUSE_MODE_HIDDEN if glove.visible else Input.MOUSE_MODE_VISIBLE)
- if using_pointer:glove.position=canvas.get_local_mouse_position()-Vector2(29.4,3)
- else:
+ # Keep the hardware pointer aligned with hit testing, even on slow frames.
+ glove.visible=not using_pointer and not _popup_open()
+ var mode_wanted=Input.MOUSE_MODE_HIDDEN if glove.visible else Input.MOUSE_MODE_VISIBLE
+ if Input.mouse_mode!=mode_wanted:Input.mouse_mode=mode_wanted
+ if glove.visible:
   var focus=get_viewport().gui_get_focus_owner()
   if is_instance_valid(focus) and focus.is_visible_in_tree():
    glove.position=canvas.get_global_transform().affine_inverse()*focus.get_global_rect().get_center()-Vector2(29.4,3)

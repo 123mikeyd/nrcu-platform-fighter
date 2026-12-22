@@ -51,6 +51,21 @@ func _exit_tree():
 func build_room():
     box(Vector3(0,5,-9),Vector3(80,25,0.3),Color(0.41,0.59,0.58))
     if preload("res://scripts/browser_scope.gd").active():
+        # The full room uses live figurines. Keep its identity in the light build
+        # with a single matte print behind the shelf, not extra fighter rigs.
+        var print_mat := StandardMaterial3D.new()
+        print_mat.albedo_texture = preload("res://assets/menu/shelf_background.png")
+        print_mat.albedo_color = Color(0.73, 0.76, 0.78)
+        print_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+        var picture := MeshInstance3D.new()
+        picture.name = "ShelfCollection"
+        var panel := QuadMesh.new()
+        panel.size = Vector2(32, 18)
+        picture.mesh = panel
+        picture.material_override = print_mat
+        picture.position = Vector3(0, 4, -8.8)
+        picture.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        add_child(picture)
         box(Vector3(0,-2,-5),Vector3(40,0.3,18),Color(0.43,0.24,0.12))
         return
     for x in range(-39,40,2):
@@ -94,7 +109,12 @@ func figurine(id: String, pos: Vector3):
     var figure := Node3D.new()
     figure.name = "Figure_"+id
     add_child(figure)
-    var model: Node3D = load("res://assets/bobo/bobo.glb").instantiate() if id == "bobo" else MODELS[id].instantiate()
+    var scene: PackedScene
+    match id:
+        "flownium": scene = load("res://assets/flownium/flownium_default.glb")
+        "bobo": scene = load("res://assets/bobo/bobo.glb")
+        _: scene = MODELS[id]
+    var model: Node3D = scene.instantiate()
     figure.add_child(model)
     for player in model.find_children("*","AnimationPlayer",true,false):
         var pose_clip := "Run" if id == "witcheer" else "Idle"

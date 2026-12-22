@@ -12,14 +12,18 @@ var woo_player:AudioStreamPlayer
 var woo_count := 0
 var woo_events:Array=[]
 var woo_beats:Array=[]
+const WOO_CLIPS:=["res://assets/don_chop_audio/don_woo_a.mp3","res://assets/don_chop_audio/don_woo_b.mp3"]
+var woo_next := 0
 func confirmed_chop_woo():
     if not active or move!="neutral" or combo_beat in woo_beats:return
     woo_beats.append(combo_beat)
     if woo_player==null:
         woo_player=AudioStreamPlayer.new();woo_player.name="DonChopWoo"
-        woo_player.stream=load("res://assets/don_chop_audio/don_woo.mp3")
         woo_player.bus="SFX";woo_player.volume_db=-6;woo_player.max_polyphony=1
         actor.add_child(woo_player)
+    # Owned Suno woos (see steam/CREDITS_AND_LICENSES.md); alternate A, B, A, B...
+    woo_player.stream=load(WOO_CLIPS[woo_next])
+    woo_next=(woo_next+1)%WOO_CLIPS.size()
     woo_player.play()
     woo_count+=1
     woo_events.append({"serial":serial,"beat":combo_beat,"source_time":elapsed,"tick":Engine.get_physics_frames()})

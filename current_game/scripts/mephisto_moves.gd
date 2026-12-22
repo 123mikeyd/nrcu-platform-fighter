@@ -3,6 +3,8 @@ extends Node
 const Kit=preload("res://scripts/mephisto_kit.gd")
 const ArmTiming=preload("res://scripts/mephisto_arm_timing.gd")
 const Playable=preload("res://scripts/mephisto_playable_basics.gd")
+const Night=preload("res://scripts/mephisto_night.gd")
+var night=Night.new()
 var playable
 func basics():
  if not playable:playable=Playable.new();playable.moves=self
@@ -46,6 +48,12 @@ const BASIC={
  "RisingForearm":{"start":205.0,"end":300.0,"hit":244.0,"duration":.86,"bone":"DEF-forearm.R","damage":9.0,"kb":4.2},
  "GroundPalmSlam":{"start":1.0,"end":76.0,"hit":34.0,"active_start":33.0,"active_end":38.0,"duration":1.29,"bone":"DEF-hand.R","damage":10.0,"kb":3.8}}
 func _ready():actor=get_parent()
+# The fighter pauses its move clock during hitstop. Still buffer neutral taps.
+func _unhandled_input(event):
+ if move not in [Night.SLAP,Night.SWIPE] or not actor.controls_enabled:return
+ if actor._short_action(event)!="attack" or event.is_echo() or not event.pressed:return
+ var raw=actor._read_raw_controls(0)
+ if not (raw.left or raw.right or raw.up or raw.down):night.queued=true
 func _exit_tree():
  if is_instance_valid(actor):cancel()
 func view():return actor.get_node_or_null("VisualRoot/MephistoVisual")
@@ -58,7 +66,7 @@ func route(aim:Vector2,air:bool,special:bool)->String:
   if aim.y>.1:return "GroundPalmSlam"
   return "ForwardBackhand" if absf(aim.x)>.1 else "RightSwipe"
  if special:return "PairTeleport" if aim.y<-.1 else ("EmberHold" if absf(aim.x)>.1 else "Barrier")
- return Playable.route(aim,air)
+ return Playable.route(aim,true) if air else Night.route(aim)
 func start_kit(id:String,direction:float):
  if id.begins_with("Switch"):return
  demon_form=false
@@ -66,6 +74,7 @@ func start_kit(id:String,direction:float):
  if id.begins_with("Switch") and not actor.is_grounded():return
  cancel();move=id;facing=direction;actor.facing=direction;serial+=1
  actor.last_move="Dream Hand" if id=="DreamGrasp" else id;elapsed=0;contacts.clear();impulse_done=false
+ if Night.DATA.has(id):night.begin(self)
  if Playable.DATA.has(id):basics().begin()
  if id=="AnkleRake":kick().begin()
  if id=="DreamGrasp":grasp().begin()
@@ -76,6 +85,7 @@ func start_kit(id:String,direction:float):
  if id=="ShadowChain":
   shadow_chain=preload("res://scripts/mephisto_shadow_chain.gd").new();shadow_chain.moves=self;actor.get_parent().add_child(shadow_chain)
 func duration()->float:
+ if Night.DATA.has(move):return Night.DATA[move].end/60.0
  if Playable.DATA.has(move):return Playable.DATA[move].end
  if move=="CompanionPalm":return view().companion.attack_duration()
  if move=="DreamGrasp":return grasp().duration()
@@ -96,6 +106,7 @@ func duration()->float:
 func present():
  if not view():return
  view().shadow_move=move
+ if Night.DATA.has(move):night.present(self);return
  if Playable.DATA.has(move):basics().present(elapsed);return
  if move=="CompanionPalm":
   view().pose_frame(704,facing);view().show_native_girl(facing);view().native_pose("Idle",elapsed,true)
@@ -142,7 +153,9 @@ func tick(delta:float):
  elapsed+=delta;present()
  if move in ["ShadowChain","ShadowRecover"] and is_instance_valid(shadow_chain):shadow_chain.tick(delta)
  if move in ["Barrier","EmberHold","EmberRelease","PairTeleport","PairVanish"]:magic().tick(delta)
- if Playable.DATA.has(move):
+ if Night.DATA.has(move):
+  night.tick(self)
+ elif Playable.DATA.has(move):
   basics().tick(previous,elapsed)
   if move.is_empty():return
  elif move=="DreamGrasp":

@@ -93,7 +93,7 @@ func _star_target() -> Vector3:
     var tangent := tan(deg_to_rad(cam.fov * 0.5))
     var size: Vector2 = actor.get_viewport().get_visible_rect().size
     var aspect: float = size.aspect() if size.y > 1 else 16.0 / 9.0
-    var side := clampf(exit_point.x / 16.0, -1.0, 1.0)
+    var side := clampf(exit_point.x / preload("res://scripts/stage_bounds.gd").side, -1.0, 1.0)
     var ray := -cam.global_basis.z + cam.global_basis.y * (tangent * 0.62) + cam.global_basis.x * (tangent * aspect * 0.45 * side)
     if ray.z > -0.01: return Vector3(exit_point.x * 0.4, 9.0, STAR_DEPTH_Z)
     var t := (STAR_DEPTH_Z - cam.global_position.z) / ray.z

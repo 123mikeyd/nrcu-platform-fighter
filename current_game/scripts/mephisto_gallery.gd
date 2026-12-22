@@ -9,7 +9,7 @@ func _ready():
  panel=PanelContainer.new();add_child(panel);panel.position=Vector2(12,110)
  var box=VBoxContainer.new();panel.add_child(box)
  var title=Label.new();title.text="MEPHISTO — PROVISIONAL KIT v001";box.add_child(title)
- var keys=Label.new();keys.text="F basic / G special + W/S/A/D\nSpace jump | E guard | Esc setup\nP2 passive human: physics + damage intact";box.add_child(keys)
+ var keys=Label.new();keys.text="J basic / K special + W/S/A/D\nSpace jump | E guard | Esc setup\nP2 passive human: physics + damage intact";box.add_child(keys)
  choice=OptionButton.new();box.add_child(choice)
  for id in Kit.MOVES:choice.add_item(id)
  var row=HBoxContainer.new();box.add_child(row)

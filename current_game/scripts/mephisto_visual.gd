@@ -33,7 +33,7 @@ var native_model:Node3D
 var native_player:AnimationPlayer
 var native_skeleton:Skeleton3D
 var native_clock=0.0
-
+# Impact-relative, physics-clocked playback; never sample a random idle phase.
 var audition=preload("res://scripts/mephisto_tumble_retarget.gd").new()
 var reaction_clock=0.0
 var reaction_tick=0

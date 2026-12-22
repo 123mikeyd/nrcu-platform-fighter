@@ -1,4 +1,5 @@
 extends Node
+const Cues = preload("res://scripts/match_cues.gd")
 
 
 
@@ -68,7 +69,8 @@ func intercept(amount: float, source: Node) -> bool:
     actor.attack_cooldown = HOOK_TOTAL
     actor.last_move = "COUNTER HOOK"
     whoosh_count += 1
-    sound(false)
+    if actor.character_id == "doge_man": Cues.play(actor, Cues.COUNTER, -10.0)
+    else: sound(false) # Don inherits this controller; keep his existing cue.
     present()
     return true
 func cancel():

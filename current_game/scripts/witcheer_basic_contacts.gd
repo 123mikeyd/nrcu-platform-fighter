@@ -17,7 +17,8 @@ static func sample(actor,from_time:float,to_time:float)->void:
   var bone=sk.global_transform*sk.get_bone_global_pose(bone_index)
   var center=bone*Vector3(spec.center[0],spec.center[1],spec.center[2])
   var shape=SphereShape3D.new();shape.radius=float(spec.radius)*maxf(bone.basis.x.length(),maxf(bone.basis.y.length(),bone.basis.z.length()))
-  preload("res://scripts/ssb_clank.gd").strike(actor,"wit:"+str(actor.witcheer_clip),center,center,shape.radius,float(move.damage)) # SSB clank volume
+  var power:float = float(move.damage) if actor.witcheer_style.name.is_empty() else actor.witcheer_style.damage()
+  preload("res://scripts/ssb_clank.gd").strike(actor,"wit:"+str(actor.witcheer_clip),center,center,shape.radius,power)
   var query=PhysicsShapeQueryParameters3D.new();query.shape=shape;query.transform=Transform3D(Basis.IDENTITY,center);query.collision_mask=7
   HURT.prepare(actor,query)
   var space=actor.get_world_3d().direct_space_state;var hits=space.intersect_shape(query,64)
@@ -27,6 +28,7 @@ static func sample(actor,from_time:float,to_time:float)->void:
    actor.witcheer_basic_targets.append(target);actor.witcheer_struck=true
    var contact=HURT.shape_contact(space,query,hit,hits)
    var direction:float=-actor.witcheer_facing if actor.witcheer_clip=="TurnaroundKick" else actor.witcheer_facing
-   HURT.deliver(target,float(move.damage),Vector3(direction,.35,0),3.8,contact, actor)
+   if not actor.witcheer_style.name.is_empty(): actor.witcheer_style.contact(actor,target,contact)
+   else: HURT.deliver(target,float(move.damage),Vector3(direction,.35,0),3.8,contact, actor)
   if t>=end-.000001:break
   t=minf(t+1.0/240.0,end)

@@ -2,17 +2,23 @@ extends "res://scripts/projectile.gd"
 
 const DAMAGE := 8.0
 const PUSH := 6.0
+static var _air: ShaderMaterial
+static func air_material() -> ShaderMaterial:
+    if _air: return _air
+    var air := ShaderMaterial.new()
+    var shader := Shader.new()
+    shader.code = "shader_type spatial; render_mode unshaded, cull_disabled, depth_draw_never; void fragment(){ float rim=pow(1.0-abs(dot(NORMAL,VIEW)),2.4); ALBEDO=vec3(0.82,0.94,1.0); ALPHA=0.012+rim*0.16; }"
+    air.shader = shader
+    _air = air
+    return air
+
 func _ready() -> void:
     color = Color(0.82,0.94,1.0,0.12)
     super._ready()
     var material: StandardMaterial3D = _visual.material_override
     material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
     _visual.scale = Vector3(1.8,1.15,1.15)
-    var air := ShaderMaterial.new()
-    var shader := Shader.new()
-    shader.code = "shader_type spatial; render_mode unshaded, cull_disabled, depth_draw_never; void fragment(){ float rim=pow(1.0-abs(dot(NORMAL,VIEW)),2.4); ALBEDO=vec3(0.82,0.94,1.0); ALPHA=0.012+rim*0.16; }"
-    air.shader = shader
-    _visual.material_override = air
+    _visual.material_override = air_material()
     for i in 3:
         var edge := MeshInstance3D.new()
         var ring := TorusMesh.new()

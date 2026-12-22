@@ -22,7 +22,7 @@ func event(e:InputEvent):
  if e is InputEventKey:
   matches=actor.input_device<0 and ((actor.player_index==1 and e.keycode==KEY_E) or (actor.player_index==2 and e.keycode==KEY_SEMICOLON))
   if e.echo:return
- elif e is InputEventJoypadButton:matches=e.device==actor.input_device and e.button_index==JOY_BUTTON_Y
+ elif e is InputEventJoypadButton:matches=e.device==actor.input_device and e.button_index==JOY_BUTTON_RIGHT_SHOULDER
  if not matches:return
  if e.pressed:
   if not held:pending=actor.controls_enabled and actor.stocks>0
@@ -32,6 +32,7 @@ func blocked()->bool:
  return not actor.controls_enabled or actor.stocks<=0 or actor.hitstun>0 or actor.freeze_remaining>0 or actor.sleep_remaining>0 or actor.magic_locked() or is_instance_valid(actor.caught_by) or (actor.tumble and actor.tumble.active) or (actor.revival and actor.revival.phase!="idle") or (actor.ledge_grab and actor.ledge_grab.phase!="idle")
 func begin(first_summon:bool=false)->bool:
  if first_summon:
+  if actor.character_id=="witcheer":return false # Enter ready in his cane stance.
   if active or not VIEWS.has(actor.character_id) or not actor.ready_settling or actor.controls_enabled or actor.stocks<=0:return false
  elif active or not VIEWS.has(actor.character_id) or blocked() or not actor.is_grounded() or actor.attack_cooldown>0 or actor.landing_lag>0 or actor.charging or actor.counter_hitstop>0 or actor.recovery_active>0:return false
 

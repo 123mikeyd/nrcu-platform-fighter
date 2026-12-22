@@ -99,3 +99,8 @@ func _direct():
         bars[0].position.y=-62*u
         bars[1].position.y=658+62*u
         skip.modulate.a=1-u
+
+# Ordinary ready uses the lite cane idle. Only the scripted reply uses the live taunt.
+func _pose(id):
+    if id=="witcheer":return preload("res://encounter/witcheer/intro_taunt.gd").new()
+    return super._pose(id)

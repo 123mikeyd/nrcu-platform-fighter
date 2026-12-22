@@ -48,11 +48,11 @@ func run():
  var arena = current_scene
  check(arena.has_method("start_match"), "home Local Match earns setup")
  if not arena.has_method("start_match"): quit(1); return
- check(arena.setup.stage_cards.size() == 5, "all five public stages retained")
+ check(arena.setup.stage_cards.size() == 6, "all six public stages present")
  check(arena.setup.rows.size() == 4, "four player panels")
  await capture("selector")
  var total := 0
- check(arena.setup.tiles.bobo.disabled, "Bobo card is Coming soon, not playable")
+ check(not arena.setup.tiles.has("bobo") and not arena.setup.tiles.flownium.disabled, "Flownium card is playable; Bobo is his fourth look")
  for id in ["teknium", "doge_man", "ggb", "witcheer"]:
   for costume in Config.costume_ids(id):
    arena.show_setup(); arena.setup.return_to_fighters()
@@ -65,7 +65,7 @@ func run():
    arena.setup._refresh()
    arena.setup.find_child("StartMatchButton", true, false).pressed.emit()
    check(arena.setup.stage_page.visible and arena.setup.visible, "fighter confirmation opens stage page " + id + costume)
-   var stage_index := total % 5
+   var stage_index := total % 6
    arena.setup.stage_cards[stage_index].pressed.emit()
    if total == 0: await capture("stages")
    arena.setup.stage_page.get_node("StageGo").pressed.emit()
@@ -83,7 +83,7 @@ func run():
    check(matched, "actual native material matches " + id + costume)
    if costume == Config.default_costume(id): await capture("match_" + id)
    total += 1
- check(total == 18, "all 18 released costume choices in this matrix spawned; Bobo deferred")
+ check(total == 18, "all 18 released costume choices in this matrix spawned")
  arena.show_setup()
  await frames(3)
  print("V069420_FRONTEND checks=", checks, " failures=", failures)

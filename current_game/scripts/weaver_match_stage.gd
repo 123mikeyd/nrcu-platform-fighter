@@ -106,6 +106,39 @@ func sync_surfaces():
         elif not side_decks[i].is_in_group("pass_through_platforms"):
             side_decks[i].add_to_group("pass_through_platforms")
 
+# Follow camera (2026-12-14, Mike). This stage keeps its flat, straight-on view: the art is built for it. Following is
+# done inside that view: the picture tightens on the fighters and slides with them, and never shows more than the
+# full fixed view did, so no gap in the scenery can come into frame.
+const CAM_HOME := Vector3(0,8,38)
+const CAM_LOOK := Vector3(0,2.8,0)
+const CAM_FULL := 20.0      # the old fixed view (height in metres)
+const CAM_TIGHT := 12.5     # closest
+var cam_size := CAM_FULL
+var cam_centre := Vector2.ZERO   # offset of the view centre from the home view
+
+func _process(delta):
+    if not is_instance_valid(arena) or not configured or not is_instance_valid(art) or get_tree().paused: return
+    var bounds := preload("res://scripts/stage_bounds.gd")
+    var low := Vector2(INF,INF); var high := Vector2(-INF,-INF); var seen := 0
+    for f in arena.fighters:
+        if not is_instance_valid(f) or f.stocks<=0 or not f.is_visible_in_tree() or f.has_meta("ssb_ko"): continue
+        var p: Vector3=f.global_position
+        if not p.is_finite() or bounds.out(p): continue
+        low=low.min(Vector2(p.x-2.6,p.y-2.6)); high=high.max(Vector2(p.x+2.6,p.y+4.0)); seen+=1   # extra room below for the name row
+    var aspect: float=get_viewport().get_visible_rect().size.aspect()
+    var want_size := CAM_FULL; var want := Vector2.ZERO
+    if seen>0:
+        want_size=clampf(maxf(high.y-low.y,(high.x-low.x)/aspect),CAM_TIGHT,CAM_FULL)
+        var room := (CAM_FULL-want_size)*0.5      # how far the tighter view can slide inside the full one
+        want=((low+high)*0.5-Vector2(CAM_LOOK.x,CAM_LOOK.y)).clamp(Vector2(-room*aspect,-room),Vector2(room*aspect,room))
+    # out quickly so nobody is lost, in gently; the slide is unhurried
+    cam_size=lerpf(cam_size,want_size,1.0-exp(-delta*(9.0 if want_size>cam_size else 2.2)))
+    var room_now := (CAM_FULL-cam_size)*0.5
+    cam_centre=cam_centre.lerp(want,1.0-exp(-delta*3.0)).clamp(Vector2(-room_now*aspect,-room_now),Vector2(room_now*aspect,room_now))
+    var cam: Camera3D=art.camera
+    cam.size=cam_size*bounds.push_factor()
+    cam.position=CAM_HOME+cam.global_basis.x*cam_centre.x+cam.global_basis.y*cam_centre.y
+
 func _ready():
     name="WeaverStage"
     arena=get_parent()
@@ -118,9 +151,10 @@ func _ready():
     var main=arena.get_node("MainPlatform")
     saved_main_layer=main.collision_layer; main.collision_layer=0
     art=_create_art(); add_child(art); art.set_process(false)
-    art.camera.size=20.0
-    art.camera.position=Vector3(0,8,38)
-    art.camera.look_at(Vector3(0,2.8,0))
+    art.camera.size=CAM_FULL
+    art.camera.position=CAM_HOME
+    art.camera.look_at(CAM_LOOK)
+    cam_size=CAM_FULL
     var floor=StaticBody3D.new()
     floor.name="WeaverSolidFloor"; floor.position=Vector3(0,-0.52,0)
     floor.collision_layer=1; floor.collision_mask=0

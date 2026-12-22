@@ -16,7 +16,11 @@ func check(ok: bool, description: String) -> void:
 		print("FAIL ", description)
 
 func frames(n: int) -> void:
-	for i in n: await physics_frame
+	# A slow machine runs several physics ticks per drawn frame. MobileTouch works per
+	# drawn frame, so wait for both or the checks run before it has reacted.
+	for i in n:
+		await physics_frame
+		await process_frame
 
 func touch(index: int, at: Vector2, down: bool) -> void:
 	var e := InputEventScreenTouch.new()
@@ -33,14 +37,23 @@ func run_test() -> void:
 		return
 	root.size = Vector2i(1280, 720)
 	change_scene_to_file("res://scenes/main.tscn")
-	await frames(4)
+	for i in 600:
+		await process_frame
+		if is_instance_valid(current_scene) and current_scene.has_method("start_match"): break
 	arena = current_scene
+	check(is_instance_valid(arena) and arena.has_method("start_match"), "match scene loaded")
+	if not failures.is_empty():
+		_finish()
+		return
+	await frames(4)
 	var slots: Array = arena.Config.default_slots()
 	slots[0].character = "teknium"; slots[0].kind = "human"
 	slots[1].character = "doge_man"; slots[1].kind = "human"; slots[1].device = -1
 	slots[2].kind = "empty"; slots[3].kind = "empty"
 	check(arena.start_match(slots, false), "freeplay starts")
-	await frames(140)
+	for i in 1200:
+		if arena.match_active() and arena.player_one.controls_enabled: break
+		await frames(1)
 	check(arena.match_active(), "match active after READY/GO")
 	pad.touch_mode = true
 	await frames(2)

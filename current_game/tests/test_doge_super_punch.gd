@@ -17,7 +17,7 @@ func tick(n:int=1):
   await physics_frame
   dog._physics_process(DT);foe._physics_process(DT)
 func fresh(face:float=1.0,gap:float=1.25,pid:int=1):
- for code in [KEY_G,KEY_L,KEY_F,KEY_K,KEY_W,KEY_S,KEY_A,KEY_D,KEY_SPACE,KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT,KEY_ENTER]:key(code,false)
+ for code in [KEY_G,KEY_PERIOD,KEY_F,KEY_K,KEY_W,KEY_S,KEY_A,KEY_D,KEY_SPACE,KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT,KEY_ENTER]:key(code,false)
  dog.player_index=pid
  dog.reset_fighter(Vector3(-8,.1,0),true);foe.reset_fighter(Vector3(8,.1,0),true)
  await tick(10)
@@ -27,7 +27,7 @@ func fresh(face:float=1.0,gap:float=1.25,pid:int=1):
  check(dog.is_grounded() and foe.is_grounded(),"fixture grounded")
  dog.doge_super_punch.contacts.clear()
 func press():
- key(KEY_G if dog.player_index==1 else KEY_L,true)
+ key(KEY_G if dog.player_index==1 else KEY_PERIOD,true)
  await tick()
 func run():
  Engine.physics_ticks_per_second=60
@@ -43,7 +43,7 @@ func run():
     var actual=absf(foe.position.x-dog.position.x)
     await press()
     check(dog.doge_super_punch.active and not dog.charging,"fresh neutral input starts")
-    key(KEY_G if pid==1 else KEY_L,false)
+    key(KEY_G if pid==1 else KEY_PERIOD,false)
     await tick(50)
     check(foe.damage_percent==0,"harmless through tick51")
     await tick(90)

@@ -1,7 +1,7 @@
 extends RefCounted
-
-
-
+# Tumble-only weight correction for the native 72-bone woman: same vertices, indices, bind
+# matrices and materials. The production mesh is restored the moment the tumble ends, so
+# idle, attacks and every approved pose keep the original skin.
 static var _weights=null
 static func apply(view,on:bool)->void:
  for mesh in view.native_model.find_children("*","MeshInstance3D",true,false):

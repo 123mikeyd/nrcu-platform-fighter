@@ -51,7 +51,9 @@ func run_test():
   rows.append({"world":world,"recovery_end":str(a.player_one.position),"floor":a.player_one.is_on_floor(),"stocks":a.player_one.stocks})
   check(a.player_one.stocks==3,"recovery retains stock "+world)
   check(a.player_one.is_on_floor(),"recovery lands "+world)
-  var moving=a.world.moving
+  # Music Hall's lighting truss; Meadow's cloud, brought over the grass from off screen.
+  var moving=a.stage_theme.truss if world=="hall" else a.stage_theme.riders[0][0]
+  if world=="meadow":a.stage_theme.ride_clock=(-6.0-a.stage_theme.CLOUD_FROM)/a.stage_theme.CLOUD_SPEED;await frames(2)
   a.player_one.reset_fighter(Vector3(moving.position.x,moving.get_meta("top_y")+0.08,0),true);a.player_one.controls_enabled=true
   await frames(20)
   var platform_before=moving.position.y;var rider_before=a.player_one.position.y

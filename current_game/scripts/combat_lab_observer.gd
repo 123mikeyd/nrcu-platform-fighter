@@ -1,5 +1,5 @@
 extends RefCounted
-
+## Observer-only taps. No collision predicate, timing or result is changed.
 static func publish(actor, data:Dictionary)->void:
  if not actor.has_meta("combat_lab_observer"):return # ordinary matches have no observer
  var observer=actor.get_meta("combat_lab_observer")

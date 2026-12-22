@@ -1,7 +1,7 @@
 extends RefCounted
 
-const CHARACTERS := ["teknium", "doge_man", "ggb", "turbofit", "don_piedro", "witcheer", "mephisto", "bobo"]
-const NAMES := ["Teknium", "Doge Man", "GGB", "TurboFit", "Don Piedro", "Witcheer", "Mephisto", "Bobo (Prototype)"]
+const CHARACTERS := ["teknium", "doge_man", "ggb", "turbofit", "don_piedro", "witcheer", "mephisto", "flownium"]
+const NAMES := ["Teknium", "Doge Man", "GGB", "TurboFit", "Don Piedro", "Witcheer", "Mephisto", "Flownium"]
 const DIFFICULTIES := ["easy", "normal", "hard"]
 const PLAYER_COLORS := [Color("ed6868"), Color("74b9e5"), Color("edc16d"), Color("8eccad")]
 const COSTUMES := {
@@ -9,7 +9,7 @@ const COSTUMES := {
     "teknium": ["01", "02", "03", "04"],
     "ggb": ["01", "02", "03", "05", "06", "07"],
     "witcheer": ["01", "02", "03", "04"],
-    "bobo": ["01", "02", "03", "04"],
+    "flownium": ["flownium", "suit", "jacket", "01"], # Three human looks; 01 explicitly selects playable Lite Bobo.
     "doge_man": ["01", "02", "04", "07"],
 }
 
@@ -18,14 +18,19 @@ const COSTUME_NAMES := {
     "teknium": {"01":"Burgundy Charcoal", "02":"Midnight Violet", "03":"Emerald Forest", "04":"Tangerine Eggshell"},
     "ggb": {"01":"Original", "02":"Candy Cyan", "03":"Orchid Pink", "05":"Amber Honey", "06":"Royal Blue", "07":"Warm Berry"},
     "witcheer": {"01":"Burgundy Burnt Oak", "02":"Midnight Violet", "03":"Emerald Forest", "04":"Mango Eggshell"},
-    "bobo": {"01":"Dark Cherry", "02":"Mango Tangerine", "03":"Royal Electric", "04":"Icy Pearl Cobalt"},
+    "flownium": {"flownium":"Flownium", "suit":"Armoured Suit", "jacket":"Jacket + Gauntlet", "01":"Bobo"},
     "doge_man": {"01":"Original", "02":"Midnight", "04":"Emerald", "07":"Obsidian"},
 }
+
+## Lite keeps eight tiles: the fourth Flownium option is the original playable Bobo.
+static func fighter_id(character: String, costume: String) -> String:
+    return "bobo" if character == "flownium" and costume == "01" else character
 
 static func costume_name(character: String, costume: String) -> String:
     return COSTUME_NAMES.get(character, {}).get(costume, "Original")
 
 static func costume_portrait(character: String, costume: String) -> String:
+    character = fighter_id(character, costume)
     return "res://assets/costume_previews/%s_%s.png" % [character, costume]
 
 static func costume_ids(character: String) -> Array:

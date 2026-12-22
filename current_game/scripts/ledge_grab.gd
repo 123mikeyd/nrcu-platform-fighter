@@ -38,8 +38,8 @@ const CONFIG := {
 const HANG_MAX := 4.0           # auto-drop after this long hanging
 const INTANGIBLE := 0.6         # from the grab
 const REGRAB_COOLDOWN := 0.6
-const GRAB_X := 0.9             # horizontal reach around the hang spot
-const GRAB_BELOW := 1.2         # how far below the hang spot a grab still catches
+const GRAB_X := 1.3             # horizontal reach around the hang spot
+const GRAB_BELOW := 1.8         # how far below the hang spot a grab still catches
 const GRAB_ABOVE := 0.6
 const WALL_CLEAR := 0.58        # capsule radius 0.55 + margin: released fighters start outside the stage wall
 const JUMP_TOWARD := 3.0
@@ -111,6 +111,7 @@ func ledges() -> Array:
 	if root == null: return out
 	for body in root.get_children():
 		if not body is StaticBody3D or body.is_in_group("pass_through_platforms") or (body.collision_layer & 1) == 0: continue
+		if body.has_meta("no_ledge"): continue   # a stage can mark a body whose corners are not ledges (walled stages)
 		for child in body.get_children():
 			if child is CollisionShape3D and not child.disabled and child.shape is BoxShape3D:
 				var half: Vector3 = child.shape.size * 0.5

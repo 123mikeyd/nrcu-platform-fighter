@@ -10,6 +10,8 @@ var player:AnimationPlayer
 var clock=0.0
 var lore
 var clips={}
+var body_materials:Array[ShaderMaterial]=[]
+var backhand_light:=0.0
 var mist=[]
 var mist_history:Array[Vector3]=[]
 @export var mist_density=.32
@@ -39,6 +41,7 @@ func setup(owner_view):
 
    mat.set_shader_parameter("fade_bottom",.64);mat.set_shader_parameter("fade_top",1.06)
    mesh.set_surface_override_material(i,mat)
+   body_materials.append(mat)
  for i in 32:
   var card=MeshInstance3D.new();card.name="Mist"+str(i);card.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
   var quad=QuadMesh.new();quad.size=Vector2(1.05,.82);card.mesh=quad
@@ -61,6 +64,13 @@ func sync_pose():
  if not view:return
  skeleton.clear_bones_global_pose_override()
  var actor=view.actor();var moves=actor.mephisto_moves
+ var cue:=0.0
+ if moves and moves.move=="Guardian's Backhand":
+  var tick:float=moves.elapsed*60
+  cue=smoothstep(1,5,tick)*(1-smoothstep(21,28,tick))
+ if cue!=backhand_light:
+  backhand_light=cue
+  for mat in body_materials:mat.set_shader_parameter("backhand_light",cue)
  if moves and moves.move=="DuskCutter" and moves.playable and moves.playable.four:
   moves.playable.four.present_guardian(moves.elapsed);return
  var direction=actor.facing
@@ -104,7 +114,14 @@ func sync_pose():
   separation=1.0-smoothstep(0.0,.12,moves.elapsed)*(1.0-smoothstep(end-.12,end,moves.elapsed))
  elif moves and not moves.move.is_empty() and not moves.move in ["MoonArc","LowGleam"]:
   separation=1.0-smoothstep(0.0,.12,moves.elapsed)
- global_position.z-=.80*separation
+ if moves and moves.Night.DATA.has(moves.move):
+  separation=1.0
+  global_position.z-=.80
+  moves.night.guardian(self,moves)
+ else:
+  global_position.z-=.80*separation
+  if moves and moves.move.is_empty() and actor.is_grounded() and view.current_clip in ["Idle","Girl2/Idle"]:
+   moves.night.watch(self)
  visible=actor.stocks>0
 func _process(delta):
  if not view:return

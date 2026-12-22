@@ -38,11 +38,11 @@ func run():
     for tick in 100:
 
 
-     if not jumped and f.witcheer_elapsed>=10.0/24.0-.1:
+     if not jumped and f.witcheer_elapsed>=.05:
       key(KEY_ENTER,true);jumped=true
      elif jumped:key(KEY_ENTER,false)
      if jumped and gap==1.25:
-      key(KEY_LEFT if face==1 else KEY_RIGHT,f.witcheer_elapsed>=.4 and f.witcheer_elapsed<.65)
+      key(KEY_LEFT if face==1 else KEY_RIGHT,f.witcheer_elapsed>=.05 and f.witcheer_elapsed<.3)
      await frames(1)
 
      check(v.current_clip in [clip,'DapperCaneIdleV004'] and v.cane.visible,'continuous contact/return '+clip+' cooldown='+str(f.attack_cooldown)+' visual='+v.current_clip)

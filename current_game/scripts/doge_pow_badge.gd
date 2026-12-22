@@ -1,5 +1,5 @@
 extends Sprite3D
-
+## Billboard ink stays readable in either facing. Its disk shares the sphere's diameter.
 const ART = """<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
 <circle cx="96" cy="96" r="91" fill="#191322" stroke="#fff5d8" stroke-width="6"/>
 <circle cx="96" cy="96" r="81" fill="#ff4b25"/>

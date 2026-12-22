@@ -16,4 +16,9 @@ func _process(_dt):
  var strength:float=1.0-smoothstep(.75,1.08,kit.elapsed)
  for i in tongues.size():
   var angle:float=i*2.39996+kit.elapsed*7;var node:MeshInstance3D=tongues[i]
-  node.position=Vector3(cos(angle)*.095,.09+sin(angle*2)*.025,sin(angle)*.095);node.rotation=Vector3(.3*sin(angle),0,.3*cos(angle));node.scale=Vector3.ONE*strength*(.75+.25*sin(kit.elapsed*29+i))
+  var jet:=smoothstep(.26,.38,kit.elapsed)*(1-smoothstep(.54,.78,kit.elapsed))
+  var flare:=.85+.25*sin(kit.elapsed*32+i)
+  var trail:=jet if i%3 else 0.0
+  node.position=Vector3(cos(angle)*(.11+.08*jet)-trail*.12*kit.direction,.06-.28*trail+sin(angle*2)*.055,sin(angle)*.16)
+  node.rotation=Vector3(.3*sin(angle),0,.32*cos(angle)+trail*(PI-.18*kit.direction))
+  node.scale=Vector3(1.9,1.3+1.4*trail,1.9)*strength*flare

@@ -1,9 +1,9 @@
 extends RefCounted
-
+## Session-local workshop drafts. Gameplay taps must check the scene opt-in.
 const BASE={"scale":1.0,"forward":0.0,"up":0.0,"kind":"normal"}
 static var _moves: Dictionary={}
 
-
+## Every tuned Doge move ships as a leading sweet spot plus a trailing sour spot.
 const REGIONS={"mega":["tip","arm"],"basic":["tip","arm"],"torpedo":["tip","body"],"up_basic":["tip","leg"],"side_basic":["tip","leg"]}
 static func defaults(move:String)->Array:
  if not REGIONS.has(move):return [BASE.duplicate()]
@@ -31,10 +31,10 @@ static func set_scale(move:String,value:float)->void:
 const OBS=preload("res://scripts/combat_lab_observer.gd")
 const POWER={"sweet":1.5,"normal":1.0,"sour":0.5}
 
-
-
+## Publish ALL active shapes before resolving any hit, including later-ranked zones.
+## Resolution order: sweet > normal > sour, then original zone and source-region order.
 static func samples(actor,move:String,direction:float,source:Array)->Array:
-
+ # Ordinary matches always use the shipped defaults; drafts apply only inside the workshop scene.
  var result=[];var zones=get_zones(move) if Engine.get_meta("impact_workshop",false) else defaults(move)
  for rank in ["sweet","normal","sour"]:
   for i in zones.size():
@@ -59,7 +59,7 @@ static func torpedo_power(samples_:Array,point:Vector3)->float:
   if r.center.distance_to(point)<r.radius:return r.power
  return 0.0
 
-
+## First enabled receiving capsule touched by a strike capsule: [shape, strike point, receiver-axis point] or [].
 static func touches(target,a:Vector3,b:Vector3,radius:float)->Array:
  for shape in target.get_hurtbox_shapes():
   if not shape is CollisionShape3D or shape.disabled or not shape.shape is CapsuleShape3D:continue
@@ -71,7 +71,7 @@ static func touches(target,a:Vector3,b:Vector3,radius:float)->Array:
   if pair[0].distance_to(pair[1])<=radius+body:return [shape,pair[0],pair[1]]
  return []
 
-
+## Engine segment-segment distance is unreliable when either segment is nearly a point.
 static func closest(a:Vector3,b:Vector3,c:Vector3,d:Vector3)->Array:
  if c.distance_to(d)<.002:
   var m:Vector3=(c+d)*.5

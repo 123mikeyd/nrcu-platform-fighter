@@ -38,7 +38,8 @@ static func sample(actor, from_time: float, to_time: float) -> void:
    if not actor.can_hit(target) or target in actor.witcheer_basic_targets: continue
    actor.witcheer_basic_targets.append(target); actor.witcheer_struck = true
    var contact = HURT.shape_contact(space, query, hit, hits)
-   HURT.deliver(target, float(move.damage), Vector3(actor.witcheer_facing, .35, 0), 3.8, contact, actor)
+   if not actor.witcheer_style.name.is_empty(): actor.witcheer_style.contact(actor,target,contact)
+   else: HURT.deliver(target, float(move.damage), Vector3(actor.witcheer_facing, .35, 0), 3.8, contact, actor)
   if t >= end - 0.000001: break
   t = minf(t + 1.0/384.0, end)
 

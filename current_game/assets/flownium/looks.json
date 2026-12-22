@@ -1,0 +1,25 @@
+{
+  "_note": "Cosmetic looks for the standalone Flownium (roster id 'flownium'; still built on bobo_player.gd). Looks never change contacts, reach, speed or jump. 'emitters' is optional: hand-bone-local points [x,y,z] in the look skeleton's units, either {LeftHand,RightHand} or per mode {up,side,neutral}{LeftHand,RightHand}. When absent the fist centre is measured from the mesh at load.",
+  "order": [
+    "flownium",
+    "suit",
+    "jacket"
+  ],
+  "looks": {
+    "flownium": {
+      "name": "Flownium",
+      "scene": "res://assets/flownium/flownium_default.glb",
+      "own_walk": true
+    },
+    "suit": {
+      "name": "Armoured Suit",
+      "scene": "res://assets/flownium/flownium_suit.glb",
+      "own_walk": true
+    },
+    "jacket": {
+      "name": "Jacket + Gauntlet",
+      "scene": "res://assets/flownium/flownium_jacket.glb",
+      "own_walk": true
+    }
+  }
+}

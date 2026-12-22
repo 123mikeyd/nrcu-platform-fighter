@@ -1,0 +1,335 @@
+{
+  "regions": [
+    {
+      "a": [
+        -1.41,
+        9.65,
+        -10.78
+      ],
+      "b": [
+        3.56,
+        9.14,
+        -11.81
+      ],
+      "bone": "Head",
+      "name": "Head",
+      "radius": 13.82
+    },
+    {
+      "a": [
+        -2.83,
+        -5.16,
+        4.66
+      ],
+      "b": [
+        1.6,
+        -6.34,
+        4.52
+      ],
+      "bone": "Hips",
+      "name": "Pelvis",
+      "radius": 6.61
+    },
+    {
+      "a": [
+        -2.13,
+        3.07,
+        10.18
+      ],
+      "b": [
+        4.81,
+        3.01,
+        8.28
+      ],
+      "bone": "Spine02",
+      "name": "Chest",
+      "radius": 18.35
+    },
+    {
+      "a": [
+        -11.89,
+        7.12,
+        5.83
+      ],
+      "b": [
+        6.57,
+        12.41,
+        -15.38
+      ],
+      "bone": "LeftShoulder",
+      "name": "LeftShoulder",
+      "radius": 8.58
+    },
+    {
+      "a": [
+        -7.46,
+        13.78,
+        -12.57
+      ],
+      "b": [
+        11.64,
+        7.47,
+        5.2
+      ],
+      "bone": "RightShoulder",
+      "name": "RightShoulder",
+      "radius": 8.88
+    },
+    {
+      "a": [
+        1.83,
+        6.08,
+        2.49
+      ],
+      "b": [
+        5.97,
+        16.7,
+        -12.21
+      ],
+      "bone": "LeftArm",
+      "name": "LeftUpperArm",
+      "radius": 13.88
+    },
+    {
+      "a": [
+        4.91,
+        11.41,
+        -5.61
+      ],
+      "b": [
+        2.97,
+        20.13,
+        -6.6
+      ],
+      "bone": "LeftForeArm",
+      "name": "LeftForearm",
+      "radius": 15.39
+    },
+    {
+      "a": [
+        -10.42,
+        9.02,
+        3.98
+      ],
+      "b": [
+        -3.02,
+        15.4,
+        5.45
+      ],
+      "bone": "LeftHand",
+      "name": "LeftHand",
+      "radius": 12.6
+    },
+    {
+      "a": [
+        -7.34,
+        16.07,
+        -12.8
+      ],
+      "b": [
+        -1.59,
+        5.47,
+        2.12
+      ],
+      "bone": "RightArm",
+      "name": "RightUpperArm",
+      "radius": 13.51
+    },
+    {
+      "a": [
+        -5.77,
+        11.17,
+        -5.76
+      ],
+      "b": [
+        -2.88,
+        21.78,
+        -7.74
+      ],
+      "bone": "RightForeArm",
+      "name": "RightForearm",
+      "radius": 15.34
+    },
+    {
+      "a": [
+        -14.44,
+        9.23,
+        -4.35
+      ],
+      "b": [
+        -4.1,
+        9.27,
+        -9.91
+      ],
+      "bone": "RightHand",
+      "name": "RightHand",
+      "radius": 11.65
+    },
+    {
+      "a": [
+        9.8,
+        5.56,
+        -4.1
+      ],
+      "b": [
+        11.02,
+        33.01,
+        -2.52
+      ],
+      "bone": "LeftUpLeg",
+      "name": "LeftThigh",
+      "radius": 14.78
+    },
+    {
+      "a": [
+        3.58,
+        9.41,
+        -2.6
+      ],
+      "b": [
+        5.79,
+        34.27,
+        -3.9
+      ],
+      "bone": "LeftLeg",
+      "name": "LeftShin",
+      "radius": 10.03
+    },
+    {
+      "a": [
+        -0.54,
+        3.76,
+        7.64
+      ],
+      "b": [
+        2.14,
+        7.3,
+        2.01
+      ],
+      "bone": "LeftFoot",
+      "name": "LeftFoot",
+      "radius": 9.02
+    },
+    {
+      "a": [
+        -1.45,
+        6.39,
+        0.86
+      ],
+      "b": [
+        2.03,
+        6.27,
+        0.82
+      ],
+      "bone": "LeftToeBase",
+      "name": "LeftToes",
+      "radius": 6.68
+    },
+    {
+      "a": [
+        -10.25,
+        6.42,
+        -3.29
+      ],
+      "b": [
+        -10.25,
+        30.3,
+        -3.48
+      ],
+      "bone": "RightUpLeg",
+      "name": "RightThigh",
+      "radius": 14.7
+    },
+    {
+      "a": [
+        -5.34,
+        9.19,
+        -2.35
+      ],
+      "b": [
+        -6.48,
+        32.95,
+        -5.27
+      ],
+      "bone": "RightLeg",
+      "name": "RightShin",
+      "radius": 10.27
+    },
+    {
+      "a": [
+        -2.67,
+        8.24,
+        3.21
+      ],
+      "b": [
+        1.36,
+        3.91,
+        8.68
+      ],
+      "bone": "RightFoot",
+      "name": "RightFoot",
+      "radius": 8.52
+    },
+    {
+      "a": [
+        -1.48,
+        5.56,
+        1.25
+      ],
+      "b": [
+        0.36,
+        5.67,
+        1.25
+      ],
+      "bone": "RightToeBase",
+      "name": "RightToes",
+      "radius": 7.18
+    },
+    {
+      "a": [
+        -4.74,
+        7.58,
+        2.31
+      ],
+      "b": [
+        3.32,
+        7.91,
+        0.79
+      ],
+      "bone": "Spine01",
+      "name": "Torso",
+      "radius": 16.18
+    },
+    {
+      "a": [
+        -3.81,
+        15.09,
+        -10.98
+      ],
+      "b": [
+        5.49,
+        10.1,
+        -12.14
+      ],
+      "bone": "Spine",
+      "name": "UpperChest",
+      "radius": 7.14
+    },
+    {
+      "a": [
+        1.25,
+        9.86,
+        -5.26
+      ],
+      "b": [
+        -0.87,
+        7.19,
+        5.34
+      ],
+      "bone": "neck",
+      "name": "Neck",
+      "radius": 7.69
+    }
+  ],
+  "source": "Flownium Default mesh, fitted per bone (flownium_doge_airs/fit_hurtbox.gd)"
+}

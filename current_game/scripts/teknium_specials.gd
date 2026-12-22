@@ -1,5 +1,5 @@
 extends Node
-
+# Tek-only kit. Fighter retains input edges and all controller displacement.
 var actor
 var grenade
 var stored_charge := 0.0
@@ -9,6 +9,9 @@ var burst_direction := Vector3.UP
 var previous := Vector3.ZERO
 var targets: Array = []
 var ghosts: Array = []
+var ghost_index := 0
+const TRAIL_CAPACITY := 6 # 200 ms lifetime, at most one sample per 45 ms
+const Grenade = preload("res://scripts/teknium_holy_grenade.gd")
 var ghost_clock := 0.0
 const HURT = preload("res://scripts/body_hurtboxes.gd")
 var cue: Node3D
@@ -42,7 +45,7 @@ func start(aim: Vector2) -> void:
             grenade = null
             actor.last_move = "REMOTE DETONATION"
         else:
-            grenade = preload("res://scripts/teknium_holy_grenade.gd").new()
+            grenade = Grenade.new()
             grenade.source = actor
             actor.get_parent().add_child(grenade)
             grenade.global_position = actor.global_position + Vector3(actor.facing * 0.8,1.4,0)
@@ -59,9 +62,9 @@ func start(aim: Vector2) -> void:
         actor.last_move = "SHADOW KICK"
     elif aim == Vector2.ZERO:
         start_laser()
-
-
-
+# ---------------- OPTIC BLAST (neutral special; red beam from his glasses, same rules as the old Laser Blast) ----------------
+# Clip: optic/OpticBlast (24 fps source, 56 frames, same clock as the old LaserBlast). Fixed-length telegraph,
+# jump or special cancels before the white flash, hitstop on fire, recoil pushback owned here (ledge-safe on ground, bigger in air).
 const LF := 1.0 / 24.0
 const L_TELE := 10 * LF
 const L_FLASH := 28 * LF
@@ -134,7 +137,7 @@ func _terrain_len(from: Vector3) -> float:
     var hit: Dictionary = actor.get_world_3d().direct_space_state.intersect_ray(ray)
     return L_MAX_LEN if hit.is_empty() else absf(hit.position.x - start.x)
 func _ground_ahead(vx: float, delta: float) -> bool:
-
+    # Ledge safety: only slide if there is still floor under the leading foot.
     var ahead: Vector3 = actor.global_position + Vector3(signf(vx) * (absf(vx) * delta + 0.3), 0.4, 0)
     var ray := PhysicsRayQueryParameters3D.create(ahead, ahead + Vector3(0, -1.2, 0), 3)
     var ex: Array[RID] = []
@@ -143,17 +146,17 @@ func _ground_ahead(vx: float, delta: float) -> bool:
     return not actor.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 func _laser_move(delta: float, input: Dictionary) -> void:
     elapsed += delta
-
+    # The fighter suppresses combat taps while a special owns input, so also read the raw key-down ledger.
     var jump_now: bool = input.get("jump", false) or input.get("up", false) or actor._short_down.has("jump") or actor._short_down.has("up")
     var special_now: bool = input.get("special", false) or actor._short_down.has("special")
     if elapsed < L_FLASH and special_now and not laser_special_held:
-
+        # Second out: a fresh special press bails in place (no jump).
         abort_laser()
         actor.attack_cooldown = maxf(actor.attack_cooldown, 0.25)
         return
     laser_special_held = special_now
     if elapsed < L_FLASH and jump_now and not laser_jump_held:
-
+        # The out: bail before the flash. Glasses power down, no blast, short recovery.
         abort_laser()
         actor.attack_cooldown = maxf(actor.attack_cooldown, 0.2)
         actor.try_jump()
@@ -226,7 +229,7 @@ func _present_laser(view) -> void:
     view.position.y = view.IDLE_FLOOR_OFFSET   # clip is built on the Idle root
     var muzzle: Vector3 = view.optic_eye()
     _hide_laser_fx()
-
+    # Glasses glint: lights as the hand reaches the frame (3-8), swells and pulses with the line, gone after the shot.
     if f >= 3.0 and f < 29.0:
         var gs := lerpf(0.04, 0.10, clampf((f - 3.0) / 5.0, 0.0, 1.0)) + 0.10 * clampf((f - 10.0) / 18.0, 0.0, 1.0)
         var gp := 0.0
@@ -327,9 +330,9 @@ func cancel() -> void:
     actor.charging = false
     actor.charge_time = 0
     targets.clear()
-    for ghost in ghosts:
-        if is_instance_valid(ghost): ghost.queue_free()
-    ghosts.clear()
+    for slot in ghosts:
+        if slot.fade: slot.fade.kill()
+        slot.node.hide()
     if cue: cue.hide()
 func after_move(delta: float) -> void:
     if glow_fade > 0.0: glow_fade = maxf(0.0, glow_fade - delta)
@@ -338,7 +341,7 @@ func after_move(delta: float) -> void:
         return
     if phase not in ["shadow_dash","rise_burst"]: return
     present()
-
+    # Sweep the leading foot across actual controller travel, never past a wall.
     var view = actor._visual_root.get_node("TekniumVisual")
     var skeleton: Skeleton3D = view.model.find_children("*","Skeleton3D",true,false)[0]
     var foot: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone("RightFoot")).origin
@@ -370,7 +373,7 @@ func present() -> void:
         if phase == "laser":
             _present_laser(lview)
         elif glow_fade > 0.0 and not fx.is_empty():
-
+            # cancelled: the glint flickers out on the glasses
             if fmod(glow_fade, 0.08) < 0.03: fx.glint.hide()
             else: _place_glint(lview.optic_eye(), 0.12 * glow_fade / 0.25, 0.8 * glow_fade / 0.25)
         elif not fx.is_empty():
@@ -385,26 +388,80 @@ func present() -> void:
     if phase in ["shadow_start","shadow_dash"]:
         var view = actor._visual_root.get_node("TekniumVisual")
         view.magic_pose("humanoid_air_neutral/Neutral",0.18,actor.facing)
+# Allocate the trail once. The snapshots only need the rig and shared mesh,
+# never the live model's animation libraries, scripts, or signal connections.
+func _prepare_trail(view) -> void:
+    if not ghosts.is_empty(): return
+    for i in TRAIL_CAPACITY:
+        var ghost: Node3D = view.MODEL.instantiate()
+        for player in ghost.find_children("*","AnimationPlayer",true,false): player.free()
+        ghost.top_level = true
+        ghost.process_mode = Node.PROCESS_MODE_DISABLED
+        ghost.hide()
+        var mat := StandardMaterial3D.new()
+        mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+        mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+        mat.albedo_color = Color(0.1,1.0,0.3,0.30)
+        for mesh in ghost.find_children("*","MeshInstance3D",true,false):
+            mesh.material_override = mat
+            mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        add_child(ghost)
+        ghosts.append({"node":ghost,"rig":ghost.find_children("*","Skeleton3D",true,false)[0],"mat":mat,"fade":null})
+
+func _pose(slot: Dictionary, view) -> void:
+    slot.node.global_transform = view.model.global_transform
+    var source: Skeleton3D = view.rig
+    var rig: Skeleton3D = slot.rig
+    for bone in source.get_bone_count(): rig.set_bone_pose(bone,source.get_bone_pose(bone))
+    slot.mat.albedo_color.a = 0.30
+    slot.node.show()
+
 func afterimage(view) -> void:
-    var ghost = view.model.duplicate()
-    actor.get_parent().add_child(ghost)
-    ghost.global_transform = view.model.global_transform
-    ghost.add_to_group("teknium_afterimages")
-    ghost.process_mode = Node.PROCESS_MODE_DISABLED
-    for player in ghost.find_children("*","AnimationPlayer",true,false): player.stop(true)
-    var source_skeleton: Skeleton3D = view.model.find_children("*","Skeleton3D",true,false)[0]
-    var skeleton: Skeleton3D = ghost.find_children("*","Skeleton3D",true,false)[0]
-    for bone in source_skeleton.get_bone_count(): skeleton.set_bone_pose(bone,source_skeleton.get_bone_pose(bone))
-    var mat := StandardMaterial3D.new()
-    mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-    mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
-    mat.albedo_color=Color(0.1,1.0,0.3,0.30)
-    for mesh in ghost.find_children("*","MeshInstance3D",true,false): mesh.material_override=mat
-    ghosts = ghosts.filter(func(g): return is_instance_valid(g))
-    ghosts.append(ghost)
-    var tween = create_tween()
-    tween.tween_property(mat,"albedo_color:a",0.0,0.2)
-    tween.tween_callback(ghost.queue_free)
+    _prepare_trail(view)
+    var slot: Dictionary = ghosts[ghost_index]
+    ghost_index = (ghost_index+1) % TRAIL_CAPACITY
+    if slot.fade: slot.fade.kill()
+    _pose(slot,view)
+    slot.fade = create_tween()
+    slot.fade.tween_property(slot.mat,"albedo_color:a",0.0,0.2)
+    slot.fade.tween_callback(slot.node.hide)
+
+# Draw actual materials under the preparation cover. Loading a GLB or hiding a
+# node is not enough: WebGL links shader variants on their first visible draw.
+func warm_effects(at: Vector3, previews: Node3D) -> void:
+    var view = _laser_view()
+    _prepare_trail(view)
+    for slot in ghosts:
+        _pose(slot,view)
+        slot.node.global_position = at
+    if fx.is_empty(): _build_laser_fx()
+    var offset := -1.8
+    for mesh in fx.values():
+        mesh.global_position = at + Vector3(offset,1.2,0)
+        mesh.show()
+        offset += 0.6
+    cue.global_position = at + Vector3.UP
+    cue.show()
+    # Palm/parry ink uses a vertex-color variant distinct from the beam.
+    var ink := MeshInstance3D.new()
+    ink.mesh = BoxMesh.new()
+    ink.material_override = view.pigment
+    previews.add_child(ink)
+    var gust := MeshInstance3D.new()
+    gust.mesh = SphereMesh.new()
+    gust.material_override = preload("res://scripts/teknium_force_projectile.gd").air_material()
+    previews.add_child(gust)
+    var body := Grenade.make_visual()
+    previews.add_child(body)
+    body.position = Vector3(-1.5,0.1,0)
+    var ring := Grenade.make_ring()
+    previews.add_child(ring)
+    ring.position.x = 1.5
+
+func finish_warmup() -> void:
+    cue.hide()
+    _hide_laser_fx()
+    for slot in ghosts: slot.node.hide()
 func clear() -> void:
     cancel()
     stored_charge = 0

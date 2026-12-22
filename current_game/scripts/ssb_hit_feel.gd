@@ -237,7 +237,13 @@ func decay_step(delta: float) -> void:
 
 func after_slide() -> void:
 	if knock == Vector3.ZERO: return
-	if actor.is_on_wall() and knock.x != 0.0 and actor.velocity.x * signf(knock.x) <= 0.0001: knock.x = 0.0
+	if actor.is_on_wall() and knock.x != 0.0 and actor.velocity.x * signf(knock.x) <= 0.0001:
+		var bounds := preload("res://scripts/stage_bounds.gd")
+		if bounds.wall_bounce and absf(knock.x) > 3.0:
+			# walled stage: come back off the wall, keeping most of the speed
+			knock.x = -knock.x * bounds.bounce_keep
+			actor.velocity.x = knock.x
+		else: knock.x = 0.0
 	if actor.is_on_ceiling() and knock.y > 0.0: knock.y = 0.0
 	if actor.is_on_floor() and actor.velocity.y <= 0.0: knock.y = 0.0
 

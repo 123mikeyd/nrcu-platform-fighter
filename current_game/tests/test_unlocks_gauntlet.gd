@@ -119,7 +119,7 @@ func run():
 	var story_ids := _option_ids(arena.story_character)
 	check(story_ids.has("ggb") and not story_ids.ggb.disabled, "unlocked GGB is a Story hero")
 	check(story_ids.get("witcheer", {}).get("disabled", false) and not story_ids.get("mephisto", {}).get("disabled", true), "Witcheer locked and earned Mephisto available in Story")
-	check(story_ids.has("don_piedro") and not story_ids.don_piedro.disabled and story_ids.has("bobo") and not story_ids.bobo.disabled, "Don Piedro/Bobo available as beta Story heroes")
+	check(story_ids.has("don_piedro") and not story_ids.don_piedro.disabled and not story_ids.has("flownium"), "Don Piedro available as a Story hero; Flownium is versus only")
 	for i in arena.story_character.item_count:
 		if arena.story_character.get_item_metadata(i) == "teknium": arena.story_character.select(i)
 	arena.story_action.pressed.emit()

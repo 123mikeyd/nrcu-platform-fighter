@@ -13,7 +13,7 @@ func _ready():
  for i in stage_cards.size():
   for child in stage_cards[i].get_children():
    if child is TextureRect:
-    child.texture=tex(("res://assets/select_identity/stage_"+["debug","toy_room","weaver"][i]+".png") if i < 3 else ("res://assets/menu/stage_"+["hall","meadow"][i-3]+".png"))
+    child.texture=tex("res://assets/select_identity/stage_"+LEVEL_IDS[i]+".png")
     child.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;child.clip_contents=true
  refresh_motifs()
 func _refresh():

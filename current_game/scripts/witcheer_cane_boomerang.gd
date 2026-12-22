@@ -1,4 +1,5 @@
 extends Node3D
+const Cues = preload("res://scripts/match_cues.gd")
 const OUT_RANGE := 5.0
 const OUT_TIME := 0.42
 const BACK_SPEED := 13.0
@@ -37,6 +38,8 @@ func _ready() -> void:
     var length: float = box.size[longest]
     if length > 0.0001: pivot.scale = Vector3.ONE * (1.25 / length)
     origin = global_position
+    if is_instance_valid(source) and source.controls_enabled:
+        Cues.play(source, Cues.THROW, -13.0)
 
 func payload_damage() -> float:
     return BACK_DAMAGE if returning else OUT_DAMAGE
@@ -50,6 +53,7 @@ func _home() -> Vector3:
 func _finish(reason: String) -> void:
     events.append({"event": reason, "time": elapsed})
     if is_instance_valid(source):
+        if reason == "caught": Cues.play(source, Cues.CATCH, -10.0)
         source.witcheer_cane_returned(reason)
     queue_free()
 
@@ -94,7 +98,9 @@ func _physics_process(delta: float) -> void:
                 if (collider.doge_counter and collider.doge_counter.intercept(payload_damage(), source)) or collider.absorb_witcheer_projectile(source, payload_damage()):
                     returning = true
                 else:
+                    var damage_before: float = collider.damage_percent
                     preload("res://scripts/body_hurtboxes.gd").deliver(collider, payload_damage(), Vector3(travel, 0.25, 0), PUSH, contact, source)
+                    if collider.damage_percent > damage_before: Cues.play(source, Cues.HIT, -9.0)
                     events.append({"event": "hit", "leg": "back" if returning else "out", "target": collider.character_id, "damage": payload_damage(), "time": elapsed})
         elif not returning:
             returning = true

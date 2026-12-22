@@ -1,6 +1,6 @@
 extends "res://scripts/don_pre_spin_rko.gd"
-
-
+# Don's 2K23-style jumping RKO. Paired animation on a grounded, front-facing Doge in range;
+# every other case falls through to the existing leaping RKO unchanged.
 const CLASSIC_ROOT := "res://assets/don_rko_2k23/"
 const CLASSIC_IMPACT := 29.0/30.0
 const CLASSIC_END := 148.0/30.0
@@ -60,7 +60,7 @@ func safe_floor(victim)->bool:
  var volume:=PhysicsShapeQueryParameters3D.new();volume.shape=box;volume.collision_mask=3;volume.exclude=ids;volume.margin=0
  volume.transform.origin=actor.global_position+Vector3(actor.facing,1.2,0)
  if not space.intersect_shape(volume,1).is_empty():return false
-
+ # Conservative flat-ground reservation, including full body reach and recovery.
  for i in range(-8,17):
   var p:Vector3=actor.global_position+Vector3(i*.25*actor.facing,0,0)
   var q:=PhysicsRayQueryParameters3D.create(p+Vector3.UP*.16,p-Vector3.UP*.20,3,ids)
@@ -178,7 +178,7 @@ func after_tick(delta:float):
 var end_hold := 0
 func present(delta:float,view)->bool:
  if end_hold>0 and not active:
-
+  # Hold the clip's last standing frame until the idle is allowed to take over (a frame or two).
   end_hold-=1
   if view.idle_allowed(actor) or not clips.has("classic"):end_hold=0
   else:
@@ -222,9 +222,9 @@ func finish_naturally():
  super.finish_naturally()
  if soft_release:release_receiver() # in case the parent chain did not release
  soft_release=false
-
-
-
+ # The paired animation ends with Don's back to his victim; keep that facing instead of snapping round.
+ # The shared return blend assumes the old RKO's facing and would spin or flatten him, so cut straight to idle:
+ # the clip already ends on a held standing pose.
  if turned:
   actor.facing=-direction;return_key=""
   actor._visual_root.get_node("DonPiedroVisual").hurricane_exit_pose=true # idle at full weight at once, no ready-pose flash

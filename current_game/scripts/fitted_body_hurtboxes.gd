@@ -17,6 +17,10 @@ func _ready() -> void:
 	var skeletons=actor._visual_root.find_children("*","Skeleton3D",true,false)
 	skeleton=skeletons[0] if skeletons.size() else null
 	var path:="res://scripts/%s_hurtbox_fit.json"%actor.character_id
+	# A fighter drawn by a separate model (Flownium) is hit on that model: its own skeleton and its own fit.
+	if actor.has_method("hurtbox_skeleton") and actor.hurtbox_skeleton()!=null:
+		skeleton=actor.hurtbox_skeleton()
+		path="res://scripts/%s_hurtbox_fit.json"%actor.hurtbox_fit_id()
 	regions=JSON.parse_string(FileAccess.get_file_as_string(path)).regions
 	body=StaticBody3D.new();body.name="DamageOnlyBody";body.collision_layer=4;body.collision_mask=0
 	body.set_meta("hurtbox_actor",actor);add_child(body)

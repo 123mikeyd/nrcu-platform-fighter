@@ -9,6 +9,7 @@ var takeoff := -1.0
 var airborne := false
 var landing := -1.0
 const GAIT_SPEED := 0.4925375339290258
+const TRAVEL_SPEED := 2.0 # bobo_player.gd WALK_SPEED
 var gait_phase := 0.0
 var contact
 var ground_mode := ""
@@ -17,8 +18,8 @@ var blend_time := 0.0
 func _ready() -> void:
     super._ready()
 
-    scale *= 0.90
-    position.y *= 0.90
+    scale *= 0.58
+    position.y *= 0.58
     animation_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
     var library: AnimationLibrary = animation_player.get_animation_library("")
     var motions: AnimationLibrary = load("res://assets/bobo/player_locomotion.res")
@@ -38,6 +39,9 @@ func _ready() -> void:
     var down_air_clips: AnimationLibrary = load("res://assets/bobo/player_down_air.res")
     for clip in down_air_clips.get_animation_list():
         library.add_animation(clip,down_air_clips.get_animation(clip).duplicate(true))
+    var ground_clips: AnimationLibrary = load("res://assets/bobo/player_ground_attacks.res")
+    for clip in ground_clips.get_animation_list():
+        library.add_animation(clip,ground_clips.get_animation(clip).duplicate(true))
     var frog: AnimationLibrary = load("res://assets/bobo/frog_jump.res")
     for clip in frog.get_animation_list():
         library.add_animation(clip,frog.get_animation(clip).duplicate(true))
@@ -54,6 +58,7 @@ func present_crouch(actor, delta: float) -> bool:
         crouch_time = 0.0
         crouch_exit = -1.0
         return false
+    if actor.look: delta *= 7.0 # Flow settles into and rises from his crouch promptly.
     if raw.down:
         crouch_exit = -1.0
         crouch_time = minf(37.0/30.0,crouch_time+delta)
@@ -241,7 +246,7 @@ func locomotion(actor, delta: float) -> void:
 
     var distance:float=absf(actor.global_position.x-actor.motion_origin.x)
     var moving:bool=distance>0.00001
-    if distance<GAIT_SPEED*delta*2.0:
+    if distance<(actor.walk_speed() if actor.has_method("walk_speed") else TRAVEL_SPEED)*delta*2.0: # teleport guard; stride length per unit travelled is unchanged
         gait_phase=fposmod(gait_phase+distance/GAIT_SPEED,5.5)
     var mode="OrcWalk" if moving else "Idle"
     if mode!=ground_mode:

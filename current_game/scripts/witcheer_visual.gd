@@ -14,6 +14,7 @@ const CANE_FLOOR_OFFSET := 0.028282813727855682 * VISUAL_SCALE
 var cane: Node3D
 var cane_idle_transform: Transform3D
 var cane_away := false
+var stride = preload("res://scripts/witcheer_stride.gd").new()
 
 func cane_world() -> Vector3:
     var total := Vector3.ZERO
@@ -48,8 +49,9 @@ func _process(delta: float) -> void:
 
     if cane and cane.visible:
         var fighter = get_parent().get_parent()
-        var owner_interrupted: bool = fighter != null and fighter.get("character_id") == "witcheer" and (fighter.freeze_remaining > 0 or fighter.hitstun > 0 or is_instance_valid(fighter.caught_by) or fighter.magic_locked() or not fighter.controls_enabled or fighter.stocks <= 0)
-        if (current_clip != "DapperCaneIdleV004" and current_clip not in CANE_ATTACKS) or animation_player.assigned_animation != current_clip or owner_interrupted:
+        var owner_interrupted: bool = fighter != null and fighter.get("character_id") == "witcheer" and (fighter.freeze_remaining > 0 or fighter.hitstun > 0 or is_instance_valid(fighter.caught_by) or fighter.magic_locked() or (not fighter.controls_enabled and not fighter.ready_settling) or fighter.stocks <= 0)
+        var vaulting: bool = current_clip == "HighKick" and fighter.get("character_id") == "witcheer" and fighter.witcheer_style.name == "Vault"
+        if (not vaulting and current_clip not in ["DapperCaneIdleV004", "CaneSpring"] and current_clip not in CANE_ATTACKS) or (current_clip != "CaneSpring" and animation_player.assigned_animation != current_clip) or owner_interrupted:
             cane.visible = false
             cane.transform = cane_idle_transform
             position.y = FLOOR_OFFSET
@@ -158,7 +160,9 @@ func _ready() -> void:
         animation_player.get_animation_library("").add_animation(clip, library.get_animation(clip).duplicate(true))
     cane.visible = false
     sync_pose(true,Vector3.ZERO,false,false,1.0)
+    stride.install(self, skeleton)
 func show_move(clip: String, elapsed: float, facing: float) -> void:
+    stride.reset(self)
     if cane:
         cane.visible = clip in CANE_ATTACKS and not cane_away
         if not cane.visible: cane.transform = cane_idle_transform
@@ -167,6 +171,9 @@ func show_move(clip: String, elapsed: float, facing: float) -> void:
     if not animation_player or not animation_player.has_animation(clip): return
 
 
+    if clip == "AirSwim":
+        _panic_flap(elapsed, facing)
+        return
     model.rotation.y = (-facing if clip == "TurnaroundKick" else facing) * PI / 2.0
     current_clip = clip
     fallback_label = "Approved cane crouch / basic" if clip in CANE_ATTACKS else ("Approved basic" if clip in ["NeutralHook","HighKick"] else "Provisional source cut")
@@ -178,6 +185,9 @@ func show_move(clip: String, elapsed: float, facing: float) -> void:
     animation_player.play(clip)
     animation_player.seek(minf(elapsed, animation_player.get_animation(clip).length), true)
     animation_player.pause()
+    var actor = get_parent().get_parent() if get_parent() else null
+    if actor and actor.get("witcheer_style") and not actor.witcheer_style.name.is_empty():
+        actor.witcheer_style.pose(self,elapsed,facing)
 
 func hand_world() -> Vector3:
     var skeleton: Skeleton3D=model.find_children("*","Skeleton3D",true,false)[0]
@@ -189,14 +199,26 @@ func sync_pose(grounded: bool, motion: Vector3, interrupted: bool, shielding: bo
         cane.visible = false
         cane.transform = cane_idle_transform
     position.y = FLOOR_OFFSET
+    scale = Vector3.ONE * VISUAL_SCALE
+    var was_flapping := current_clip in ["AirSwim", "PanicFall"]
     current_clip = "Run"
     if accent: accent.visible=false
     if not animation_player: return
     model.rotation.y=facing*PI/2.0
     var fighter = get_parent().get_parent() if get_parent() else null
+    if fighter and fighter.get("character_id") == "witcheer" and fighter.stocks > 0 and (fighter.ready_settling or (fighter.revival and fighter.revival.phase != "idle")):
+        stride.reset(self)
+        grounded = true
+        interrupted = false
+        motion = Vector3.ZERO
     var remaining: float = float(fighter.get("hitstun")) if fighter and fighter.get("character_id") == "witcheer" else 0.0
 
 
+    if interrupted or shielding or was_flapping or remaining > 0.0:
+        stride.reset(self)
+    if was_flapping and not grounded and fighter and fighter.get("character_id") == "witcheer" and fighter.recovery_spent and fighter.controls_enabled and remaining <= 0 and not fighter.magic_locked() and fighter.freeze_remaining <= 0 and not shielding and fighter.attack_cooldown < 0.03:
+        _panic_flap(2.0, facing, true, motion.y)
+        return
     if grounded and remaining > 0.0 and fighter.controls_enabled and fighter.stocks > 0 and fighter.freeze_remaining <= 0 and not is_instance_valid(fighter.caught_by) and not (fighter.tumble and fighter.tumble.active) and not (fighter.fitted_reaction and fighter.fitted_reaction.active):
         if animation_player.assigned_animation != "HurtCaneReturnV002" or remaining > hurt_last_remaining + 0.0001:
             hurt_start_remaining = remaining
@@ -210,21 +232,18 @@ func sync_pose(grounded: bool, motion: Vector3, interrupted: bool, shielding: bo
         return
     hurt_start_remaining = 0.0
     hurt_last_remaining = 0.0
-    if idle_review_enabled and grounded and absf(motion.x) > 0.2 and not interrupted and not shielding:
-        current_clip = "WalkRelaxedV002"
-        fallback_label = "Reviewed relaxed walk v002; source tempo; cane stowed"
-        position.y = CANE_FLOOR_OFFSET
-        if animation_player.assigned_animation != current_clip or not animation_player.is_playing():
-            animation_player.speed_scale = 1.0
-            animation_player.play(current_clip, 0.0, 1.0)
-        return
+    if idle_review_enabled and not interrupted and not shielding and stride.active:
+        if stride.pose(self, fighter, grounded, motion, facing): return
     if idle_review_enabled and grounded and absf(motion.x) <= 0.2 and not interrupted and not shielding:
         current_clip = "DapperCaneIdleV004"
-        fallback_label = "Approved dapper cane idle v004"
+        model.rotation.y = facing * 1.18
+        fallback_label = "Dapper cane idle"
         position.y = CANE_FLOOR_OFFSET
         cane.visible = not cane_away
         if animation_player.assigned_animation != current_clip or not animation_player.is_playing():
-            animation_player.play(current_clip, 0.0, 1.0)
+            var walking := animation_player.is_playing() and animation_player.assigned_animation in ["WalkRelaxedV002", "FranticRun"]
+            animation_player.play(current_clip, 0.12 if walking else 0.0, 1.0)
+            animation_player.advance(0.0)
         return
     if idle_review_enabled and not interrupted:
         current_clip="DefaultSwim"
@@ -254,3 +273,33 @@ func sync_pose(grounded: bool, motion: Vector3, interrupted: bool, shielding: bo
         animation_player.play("Run")
         animation_player.seek(0,true)
         animation_player.pause()
+
+# Work in the native skeleton frame. Rotate into the target direction without
+# moving the joints or scaling the mesh; always sample a clean base first.
+func _aim_bone(rig: Skeleton3D, joint: String, tip: String, direction: Vector3) -> void:
+    var index := rig.find_bone(joint)
+    var pose := rig.get_bone_global_pose(index)
+    var span := rig.get_bone_global_pose(rig.find_bone(tip)).origin - pose.origin
+    var turn := Quaternion(span.normalized(), direction.normalized())
+    var parent := rig.get_bone_global_pose(rig.get_bone_parent(index)).basis
+    rig.set_bone_pose_rotation(index, (parent.inverse() * Basis(turn) * pose.basis).orthonormalized().get_rotation_quaternion())
+
+func _panic_flap(t: float, facing: float, falling := false, vy := 0.0) -> void:
+    current_clip = "PanicFall" if falling else "AirSwim"
+    accent.hide()
+    cane.hide()
+    position.y = FLOOR_OFFSET
+    var phase := TAU * 5.0 * t
+    var stall := smoothstep(1.73, 1.96, t)
+    var drop := smoothstep(0.0, 7.0, -vy)
+    model.rotation.y = facing * (0.51 + 0.12 * sin(phase * 0.5) * (1.0 - stall))
+    animation_player.play("WalkRelaxedV002", 0.0)
+    animation_player.seek(0.32 + 0.14 * sin(phase * 0.5) * (1.0 - stall), true)
+    animation_player.pause()
+    var rig: Skeleton3D = cane.get_parent().get_parent()
+    for side in ["Left", "Right"]:
+        var sign_x := 1.0 if side == "Left" else -1.0
+        var angle := lerpf(0.99 * cos(phase) - 0.16, 0.1 + drop * 0.96, stall)
+        var wrist := lerpf(1.22 * cos(phase - 0.75), -0.32 + drop * 1.65, stall)
+        _aim_bone(rig, side+"Arm", side+"ForeArm", Vector3(sign_x*cos(angle), sin(angle), -0.14))
+        _aim_bone(rig, side+"ForeArm", side+"Hand", Vector3(sign_x*cos(wrist), sin(wrist), 0.47))

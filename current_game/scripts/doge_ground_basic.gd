@@ -10,17 +10,17 @@ const BOX_RECOVER:="BoxingRecover"
 const BOX_FPS:=30.0
 const BOX_CONTACT:=[11.0,24.0,40.0,54.0,68.0,84.0]       # source frames @30 (V5 validation)
 const BOX_HAND:=["Right","Left","Right","Left","Right","Left"]
-const BOX_NAME:=["RIGHT UPPERCUT","LEFT JAB","BIG RIGHT HOOK","LEFT UPPERCUT","RIGHT CROSS","LEFT HOOK"]
+const BOX_NAME:=["RIGHT UPPERCUT","LEFT JAB","BIG RIGHT HOOK","LEFT UPPERCUT","RIGHT CROSS","HAYMAKER"]
 const BOX_DAMAGE:=[5.0,4.0,6.0,5.0,6.0,8.0]
-const BOX_PUSH:=[0.0,0.0,0.0,0.0,0.0,4.5]   # 1-5 keep the victim in range; hook 6 launches
+const BOX_PUSH:=[0.0,0.0,0.0,0.0,0.0,6.1]   # 1-5 keep the victim in range; hook 6 launches
 const BOX_LIFT:=[0.0,0.0,0.0,0.0,0.0,.35]
 const BOX_ACTIVE_PRE:=3.0     # frames before contact (fist is already travelling fast)
 const BOX_ACTIVE_POST:=2.0    # frames after contact (drive-through)
 
 
 
-var box_speed_open:=1.5      # source-clock rate until punch 1 contact (wind-up)
-var box_speed:=1.3           # source-clock rate for the rest of the string
+var box_speed_open:=1.95      # source-clock rate until punch 1 contact (wind-up)
+var box_speed:=1.82           # source-clock rate for the rest of the string
 var box_decide_after:=3.0    # source frames after contact: continue or recover
 var box_recover_time:=.14    # real seconds: held pose blends back to Idle
 const BOX_HOLD_PUSH:=0.3     # m/s cap on horizontal pushback for string hits 1-5 (hook 6 launches normally)
@@ -124,6 +124,10 @@ func before_move():
 
  if clip in ["Roundhouse25_42",BOX,BOX_RECOVER] and actor.is_grounded() and actor.velocity.y<=0:
   actor.velocity.x=0
+  # Plant the lead foot for the last hook, unless that would step off a ledge.
+  if clip==BOX and box_index==BOX_CONTACT.size()-1 and elapsed<2.76 and actor.doge_ground_rush:
+   if actor.doge_ground_rush.supported(actor.global_position+Vector3.RIGHT*direction*.14):
+    actor.velocity.x=direction*2.3
  if clip==FLASH and actor.is_grounded() and actor.velocity.y<=0:
   actor.velocity.x=direction*FK.drive_speed(elapsed*FLASH_RATE)*FLASH_RATE
 func present(t:float):
@@ -255,7 +259,7 @@ func query_contact(t:float):
 
 
 
-
+ # Clash volumes unchanged; damage is a foot sweet spot reaching past the toes plus a shin sour spot.
  var clank=preload("res://scripts/ssb_clank.gd");var knee=point(limb+"Leg")
  clank.strike(actor,"doge_basic:%d:%s:%d"%[serial,clip,box_index],a,b,radius,10.0)
  clank.strike(actor,"doge_basic:%d:%s:%d"%[serial,clip,box_index],knee,a,radius,10.0)
@@ -268,7 +272,7 @@ func query_segment(t:float,limb:String,a:Vector3,b:Vector3,radius:float):
  preload("res://scripts/ssb_clank.gd").strike(actor,"doge_basic:%d:%s:%d"%[serial,clip,box_index],a,b,radius,float(BOX_DAMAGE[box_index] if clip==BOX else 10.0)) # SSB clank volume
  if clip!=BOX:
   resolve_segment(t,limb,a,b,radius,1.0);return
-
+ # Every boxing stage: glove sweet spot reaching just past the knuckles, arm sour spot.
  var shoulder=point(limb+"Arm");var elbow=point(limb+"ForeArm");var wrist=point(limb+"Hand")
  var tip=b+(b-wrist).normalized()*GLOVE_REACH
  var source=[{"region":"tip","a":tip,"b":tip,"radius":GLOVE_RADIUS},{"region":"arm","a":shoulder.lerp(elbow,.45),"b":wrist.lerp(elbow,.25),"radius":ARM_RADIUS}]
