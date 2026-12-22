@@ -246,7 +246,7 @@ func locomotion(actor, delta: float) -> void:
 
     var distance:float=absf(actor.global_position.x-actor.motion_origin.x)
     var moving:bool=distance>0.00001
-    if distance<TRAVEL_SPEED*delta*2.0: # teleport guard; stride length per unit travelled is unchanged
+    if distance<(actor.walk_speed() if actor.has_method("walk_speed") else TRAVEL_SPEED)*delta*2.0: # teleport guard; stride length per unit travelled is unchanged
         gait_phase=fposmod(gait_phase+distance/GAIT_SPEED,5.5)
     var mode="OrcWalk" if moving else "Idle"
     if mode!=ground_mode:

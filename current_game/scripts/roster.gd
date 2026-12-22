@@ -2,10 +2,10 @@ extends RefCounted
 
 static func ids() -> Array[String]:
     if preload("res://scripts/release_scope.gd").active(): return preload("res://scripts/release_scope.gd").PLAYABLE.duplicate()
-    return ["teknium", "doge_man", "ggb", "turbofit", "don_piedro", "witcheer", "mephisto", "bobo"]
+    return ["teknium", "doge_man", "ggb", "turbofit", "don_piedro", "witcheer", "mephisto", "flownium"]
 
 static func display_name(id: String) -> String:
-    return {"teknium": "Teknium", "doge_man": "Doge Man", "ggb": "GGB", "turbofit": "Turbofit", "don_piedro": "Don Piedro", "witcheer": "Witcheer", "mephisto": "Mephisto", "bobo": "Flownium"}.get(id, "Unknown")
+    return {"teknium": "Teknium", "doge_man": "Doge Man", "ggb": "GGB", "turbofit": "Turbofit", "don_piedro": "Don Piedro", "witcheer": "Witcheer", "mephisto": "Mephisto", "flownium": "Flownium", "bobo": "Bobo"}.get(id, "Unknown")
 
 
 static func palette(id: String, slot_index_zero_based: int) -> Color:

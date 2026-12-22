@@ -21,6 +21,7 @@ const VISUALS := {
 	"witcheer": "res://scripts/witcheer_visual.gd",
 	"ggb": "res://scripts/ggb_visual.gd",
 	"bobo": "res://scripts/bobo_visual.gd",
+	"flownium": "res://scripts/bobo_player_visual.gd",
 	"ice_mage": "res://scripts/ice_mage_visual.gd",
 }
 
@@ -39,7 +40,7 @@ var force_dance := ""           # tests/captures: pick this dance instead of ran
 const FACE_CAMERA := -PI / 2.0
 
 
-const YAW_FIX := {"turbofit": PI, "bobo": PI / 2.0}
+const YAW_FIX := {"turbofit": PI, "bobo": PI / 2.0, "flownium": PI / 2.0}
 
 
 
@@ -194,7 +195,7 @@ func prime_results(fighters: Array) -> void:
 	marker.position.y = 1.2
 	samples.add_child(marker)
 	for fighter in fighters:
-		var id: String = fighter.character_id
+		var id: String = fighter.roster_id if "roster_id" in fighter else fighter.character_id
 		# Reuse a single rig per slot for either result. Don has separate winner
 		# and loser scripts, so do not guess which one he will need.
 		if not LIBS.has(id): continue
@@ -216,8 +217,13 @@ func prime_results(fighters: Array) -> void:
 func _make_visual(entry: Dictionary, parent: Node3D, path: String) -> Node3D:
 	var visual: Node3D = load(path).new()
 	if "palette" in visual and entry.has("color"): visual.set("palette", entry.color)
-	if "costume_id" in visual: visual.set("costume_id", str(entry.get("costume", "01")))
+	if "costume_id" in visual: visual.set("costume_id", "01" if entry.id == "flownium" else str(entry.get("costume", "01")))
 	parent.add_child(visual)
+	if entry.id == "flownium":
+		var look = preload("res://scripts/flownium_look.gd").new()
+		look.name = "FlowniumLook"
+		visual.add_child(look)
+		if not look.setup(visual, str(entry.costume)): look.queue_free()
 	visual.set_process(false)
 	visual.set_physics_process(false)
 	return visual

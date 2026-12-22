@@ -73,13 +73,25 @@ func step_velocity() -> float:
 		var ray:=PhysicsRayQueryParameters3D.create(origin,origin-Vector3.UP*.55,actor.collision_mask,[actor.get_rid()])
 		if actor.get_world_3d().direct_space_state.intersect_ray(ray).is_empty():return 0.
 		return attack_facing*speed
-	var m: Dictionary = MOVES[move]
+	var m: Dictionary = move_data()
 	if not m.has("step") or elapsed < m.step_from * F or elapsed >= m.step_to * F: return 0.0
 	var pace := 2.0 if actor.look and move == "jab" else 1.0
 	return pace * attack_facing * float(m.step) / ((m.step_to - m.step_from) * F)
 
+const FLOW_REVERSE_FROM := 10.5
+func move_data() -> Dictionary:
+	if move == "backhand" and actor.look:
+		var m: Dictionary = MOVES.backhand.duplicate()
+		m.frames = FLOW_REVERSE_FROM
+		m.from = FLOW_REVERSE_FROM - MOVES.backhand.to
+		m.to = FLOW_REVERSE_FROM - MOVES.backhand.from
+		m.step_from = 0.0
+		m.step_to = m.from
+		return m
+	return MOVES[move]
+
 func duration() -> float:
-	return MOVES[move].frames * F
+	return move_data().frames * F
 
 # Neutral press: jab, or the backhand when it follows a jab.
 func neutral_press() -> bool:
@@ -132,13 +144,15 @@ func present() -> void:
 	var v = view()
 	actor.facing = attack_facing
 	v.model.rotation.y = attack_facing * PI / 2
-	v.pose_at(MOVES[move].clip, clampf(elapsed, 0.0, duration()))
+	var reverse: bool = move == "backhand" and actor.look != null
+	v.pose_at(MOVES[move].clip, clampf(duration() - elapsed if reverse else elapsed, 0.0, duration()))
 	if move == "sky_poke" or move == "shoulder":
 		shape_strike(v.contact.sk)
 		# Prevent cosmetic walk fitting from replacing the arm and torso pose.
 		if move=="shoulder":v.current_clip="ShoulderRush"
-	if elapsed < BLEND_IN and not from_pose.is_empty():
-		var w := smoothstep(0.0, BLEND_IN, elapsed)
+	var blend := 0.10 if reverse else BLEND_IN
+	if elapsed < blend and not from_pose.is_empty():
+		var w := smoothstep(0.0, blend, elapsed)
 		var sk: Skeleton3D = v.contact.sk
 		for i in sk.get_bone_count(): sk.set_bone_pose(i, from_pose[i].interpolate_with(sk.get_bone_pose(i), w))
 		sk.force_update_all_bone_transforms()
@@ -178,7 +192,7 @@ func tick(delta: float) -> void:
 		since_jab += delta
 		return
 	if not allowed(): cancel(); return
-	var m: Dictionary = MOVES[move]
+	var m: Dictionary = move_data()
 	var start_t := elapsed
 	var advance := delta
 	if actor.look and move == "jab":
@@ -206,7 +220,7 @@ func tick(delta: float) -> void:
 		if chain: start("backhand")
 
 func query() -> void:
-	var m: Dictionary = MOVES[move]
+	var m: Dictionary = move_data()
 	if not active or elapsed < m.from * F - 0.000001 or elapsed > m.to * F + 0.000001: return
 	var v = view()
 	var sk: Skeleton3D = v.contact.sk

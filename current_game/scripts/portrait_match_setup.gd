@@ -1,5 +1,5 @@
 extends "res://scripts/match_setup_legacy.gd"
-var ORDER: Array = ["teknium","doge_man","turbofit","ggb","bobo","witcheer","mephisto"]
+var ORDER: Array = ["teknium","doge_man","turbofit","ggb","flownium","witcheer","mephisto"]
 var tile_width := 160.0
 const CREAM=Color("f5ebd2")
 const GOLD=Color("dab373")

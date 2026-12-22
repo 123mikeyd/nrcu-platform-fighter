@@ -621,8 +621,10 @@ func _story_controls_text() -> String:
     return "A / D move · Space jump · J basic · K special\nAim with WASD · Esc back to setup"
 
 func _story_playable_ids() -> Array[String]:
-
-    return load("res://scripts/roster.gd").ids()
+    # Flownium is a versus fighter; Story still opens against Bobo.
+    var ids: Array[String] = load("res://scripts/roster.gd").ids()
+    ids.erase("flownium")
+    return ids
 
 func story_opponent() -> String:
     return story_route[story_encounter] if story_encounter < story_route.size() else ""
@@ -727,7 +729,9 @@ func _on_story_video_finished() -> void:
 func _create_fighter(slot: Dictionary, index: int, bobo_encounter: bool, heavy_bag: bool) -> Node:
     if heavy_bag and index == 1: return load("res://scripts/heavy_bag.gd").new()
     if bobo_encounter and index == 1: return load("res://scripts/bobo_fighter.gd").new()
-    if slot.character == "bobo": return load("res://scripts/bobo_player.gd").new()
+    var id := Config.fighter_id(slot.character, slot.get("costume", Config.default_costume(slot.character)))
+    if id == "flownium": return load("res://scripts/flownium_player.gd").new()
+    if id == "bobo": return load("res://scripts/bobo_player.gd").new()
     return FighterScript.new()
 
 
@@ -1049,7 +1053,7 @@ func _show_victory(survivors: Array) -> void:
     var winners: Array = []
     var losers: Array = []
     for fighter in fighters:
-        var entry := {"id": fighter.character_id, "color": fighter.body_color, "costume": fighter.costume_id}
+        var entry := {"id": fighter.roster_id if "roster_id" in fighter else fighter.character_id, "color": fighter.body_color, "costume": fighter.costume_id}
         if fighter in survivors or (teams_enabled and fighter.team_id == survivors[0].team_id): winners.append(entry)
         else: losers.append(entry)
     victory_screen.show_results(winners, losers, winner_label.text)

@@ -23,8 +23,9 @@ func select_resources(slots: Array, level: String) -> void:
    "ggb":
     paths.append(dir+costume+"/Baked_BaseColor.png")
     paths.append(dir+costume+"/Baked_MetallicRoughness.png")
-   "bobo":
-    # The GLB follows the shared Bobo rig. Its hidden base still loads 01 materials.
+   "bobo","flownium":
+    # Flownium's GLB follows the shared Bobo rig. Its hidden base still loads Bobo 01 materials.
+    dir="res://assets/costumes/bobo/"
     var look = preload("res://scripts/flownium_look.gd")
     paths.append("res://assets/bobo/bobo.glb")
     if look.has_model(costume):

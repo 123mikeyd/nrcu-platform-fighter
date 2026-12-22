@@ -186,7 +186,7 @@ func _build_fighter_page() -> void:
 		b.custom_minimum_size = Vector2(125, 140)
 		var p: TextureRect = b.get_node("Portrait")
 		p.position = Vector2(3, 3); p.size = Vector2(119, 108); p.stretch_mode = TextureRect.STRETCH_SCALE
-		p.texture = head(figure_texture(id, Config.default_costume(id))) if id == "bobo" else tex(ART + "tile_" + id + ".png")
+		p.texture = head(figure_texture(id, Config.default_costume(id))) if id == "flownium" else tex(ART + "tile_" + id + ".png")
 		var nm: Label = b.get_node("Name")
 		nm.position = Vector2(3, 111); nm.size = Vector2(119, 26)
 		nm.add_theme_font_override("font", f_imp); nm.add_theme_font_size_override("font_size", 17)
@@ -405,7 +405,7 @@ func _apply_cards() -> void:
 			full.size = ts * k
 			full.position = Vector2(centre - full.size.x * 0.5, floor_y - full.size.y)
 		place_plate(c.plate, Rect2(-3, 239.0 if two else 270.0, w + 6, 46))
-		c.plate.label.text = display_name(shown)
+		c.plate.label.text = "Bobo" if Config.fighter_id(shown, costume) == "bobo" else display_name(shown)
 		c.plate.label.add_theme_font_size_override("font_size", {2: 36, 3: 32, 4: 28}[n])
 		c.plate.label.self_modulate.a = 1.0 if shown == id else 0.6
 		# costume row
@@ -551,7 +551,7 @@ func _build_squad() -> void:
 		var face := picture(portrait_frame, head(figure_texture(id, costume)), Rect2(2, 2, side - 4, side - 4)); face.stretch_mode = TextureRect.STRETCH_SCALE
 		var tx := 92.0 + side + 12.0
 		var big := h >= 80.0
-		var title := Label.new(); title.text = display_name(id); title.position = Vector2(tx, (h * 0.5 - 37.0) if big else (h * 0.5 - 30.0)); title.size = Vector2(440 - tx - 10, 34)
+		var title := Label.new(); title.text = "Bobo" if Config.fighter_id(id, costume) == "bobo" else display_name(id); title.position = Vector2(tx, (h * 0.5 - 37.0) if big else (h * 0.5 - 30.0)); title.size = Vector2(440 - tx - 10, 34)
 		title.mouse_filter = Control.MOUSE_FILTER_IGNORE; row.add_child(title)
 		style_plate_label(title, 28 if big else 24, PG[i][1])
 		var human: bool = rows[i].kind.selected == 0

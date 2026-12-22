@@ -8,17 +8,23 @@ func ground_speed_multiplier() -> float:
     if not is_grounded(): return inherited
     if is_instance_valid(_visual_root):
         var v = _visual_root.get_node_or_null("BoboVisual")
-        if v and (v.landing >= 0 or v.airborne): return 0.0
+        if v and (v.landing >= 0 or v.airborne) and landing_holds_movement(): return 0.0
 
-    return inherited * WALK_SPEED / MOVE_SPEED
+    return inherited * walk_speed() / MOVE_SPEED
 const WALK_SPEED := 2.0 # Mike 12-12: about 4x the old 0.49/s; still the slowest walk in the roster
+func walk_speed() -> float: return WALK_SPEED
+func landing_holds_movement() -> bool: return true
+func roster_title() -> String: return "BOBO"
+func advance_special_time(t: float, delta: float) -> float: return t + delta
+func special_up_speed() -> float: return 3.7
+func special_side_speed() -> float: return 7.0
 var ground_attacks
 var bomb_drop
 var cannon_airs
 var look # cosmetic model following the shared skeleton (null = Bobo look). Never read by contacts.
 func _ready() -> void:
     character_id = "bobo"
-    fighter_name = "FLOWNIUM"
+    fighter_name = roster_title()
     super._ready()
     # Match the shared movement capsule to the new player rig, not the boss.
     for node in get_children():
@@ -143,9 +149,6 @@ func start_special(aim: Vector2) -> void:
         facing = signf(aim.x)
     else: special_move = "neutral_charge"
     special_time = 0
-    # Trim only the lead-in, not the clip speed or the powered contact frames.
-    if look and special_move in ["up", "side"]:
-        special_time = (17.0/30.0 if special_move == "up" else 18.0/30.0) - 0.20
     special_facing = facing
     special_fired = false
     special_serial += 1
@@ -183,18 +186,18 @@ func _tick_character_move(delta: float) -> void:
     if not special_allowed():
         cancel_bobo_special()
         return
-    special_time += delta
+    special_time = advance_special_time(special_time, delta)
     facing = special_facing
     velocity.x = 0
     attack_cooldown = 0.05
     if special_move == "up":
         if special_time < 17.0/30.0:
-            velocity.y = maxf(0.0, velocity.y) # Brake during ignition.
+            if not look: velocity.y = maxf(0.0, velocity.y) # Preserve Lite Bobo’s ignition brake.
         elif special_time < 63.0/30.0:
-            velocity.y = 3.7
-            velocity.x = 2.0 * thruster_steer
+            velocity.y = special_up_speed()
+            if not look: velocity.x = 2.0 * thruster_steer
     if special_move == "side" and special_time >= 18.0/30.0 and special_time < 41.0/30.0:
-        velocity.x = special_facing * 7.0
+        velocity.x = special_facing * special_side_speed()
     if special_move == "neutral_charge": special_time = minf(special_time,48.0/30.0)
     if special_move == "neutral_release" and special_time >= 58.0/30.0 and not special_fired:
         present_bobo_special()
@@ -207,9 +210,7 @@ func _tick_character_move(delta: float) -> void:
         shot.global_position = special_hand_world("LeftHand")
         special_shots.append(shot)
     var end_time := 77.0/30.0 if special_move == "side" else 95.0/30.0
-    if look and special_move in ["up", "side"]:
-        end_time = (63.0/30.0 if special_move == "up" else 41.0/30.0) + 0.30
-    if special_time + (0.000001 if look and special_move in ["up", "side"] else 0.0) >= end_time: cancel_bobo_special(false)
+    if special_time >= end_time: cancel_bobo_special(false)
 ## Shared gameplay point on the shared skeleton: identical for every look.
 func special_hand_world(bone: String) -> Vector3:
     return shared_hand_point(bone, special_move if special_move in ["up","side"] else "neutral")
@@ -246,11 +247,13 @@ var down_a_serial := 0
 var down_a_targets: Array = []
 func down_a_allowed() -> bool:
     return controls_enabled and stocks > 0 and is_grounded() and hitstun <= 0 and freeze_remaining <= 0 and not magic_locked() and not (tumble and tumble.active) and (not revival or revival.phase == "idle")
+func sweep_entry() -> float:
+    return (24.0 if look else 37.0) / 30.0
 func begin_down_a() -> bool:
     if not down_a_allowed() or down_a_active or thrust_active or attack_cooldown > 0 or counter_hitstop > 0 or landing_lag > 0: return false
     var v = _visual_root.get_node("BoboVisual")
 
-    var entry: float = maxf(0,37.0/30.0-v.crouch_time)
+    var entry: float = maxf(0,sweep_entry()-v.crouch_time)
     sweep_guard.clear()
     if look:
         v.pose_at("TuckedCrouch",37.0/30.0)
@@ -275,7 +278,7 @@ func present_down_a() -> void:
     facing = down_a_facing
     v.model.rotation.y = facing*PI/2
     if down_a_elapsed < 0:
-        v.pose_at("TuckedCrouch",37.0/30.0+down_a_elapsed)
+        v.pose_at("TuckedCrouch",sweep_entry()+down_a_elapsed)
     else:
         v.pose_at("DownA",minf(down_a_elapsed,DOWN_A_DURATION))
         var sk:Skeleton3D=v.contact.sk
@@ -572,7 +575,7 @@ func _physics_process(delta: float) -> void:
     motion_origin=global_position
     if is_grounded() and not thrust_active and hitstun<=0 and freeze_remaining<=0:
         var v = _visual_root.get_node_or_null("BoboVisual") if _visual_root else null
-        if v and (v.landing>=0 or v.airborne):velocity.x=0.0
+        if v and (v.landing>=0 or v.airborne) and landing_holds_movement():velocity.x=0.0
     if not controls_enabled:
         var raw = _read_raw_controls(0)
         _attack_was_down = raw.attack
