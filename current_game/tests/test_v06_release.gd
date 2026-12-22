@@ -52,6 +52,7 @@ func freeplay(p1: String, p2: String, p2_kind := "human") -> bool:
 	var slots = arena.Config.default_slots()
 	slots[0].character = p1; slots[0].kind = "human"
 	slots[1].character = p2; slots[1].kind = p2_kind
+	for i in 2: slots[i].costume = arena.Config.default_costume(slots[i].character)
 	slots[2].kind = "empty"; slots[3].kind = "empty"
 	return arena.start_match(slots, false)
 
@@ -90,7 +91,7 @@ func run_suite():
 	check(fortress != null, "Fortress stage loads")
 	check(fortress != null and is_instance_valid(fortress.cameo) and fortress.cameo.get_script().resource_path.ends_with("fortress_tek_infiltration.gd"), "Fortress Tek infiltration cameo present")
 	check(arena.has_node("KainanTerminal") or arena.find_children("*", "Node3D", false, false).any(func(n): return n.get_script() and n.get_script().resource_path.ends_with("kainan_terminal.gd")), "Kainan terminal retained")
-	check(arena.SetupScript.LEVEL_IDS == ["debug", "toy_room", "weaver", "hall", "meadow"], "stage list: Fortress, Toy, Weaver, Hall, Meadow (no Sky)")
+	check(arena.SetupScript.LEVEL_IDS == ["debug", "toy_room", "weaver", "street", "hall", "meadow"], "stage list: Fortress, Toy, Weaver, Rain Street, Hall, Meadow (no Sky)")
 	arena.setup.level.select(arena.SetupScript.LEVEL_IDS.find("weaver"))
 	check(freeplay("teknium", "doge_man"), "Weaver freeplay starts"); await frames(3)
 	check(arena.active_level == "weaver" and is_instance_valid(arena.stage_theme) and arena.stage_theme.get_script().resource_path.ends_with("weaver_match_stage.gd"), "Hermes Weaver stage loads")
@@ -101,7 +102,7 @@ func run_suite():
 		arena.setup.level.select(arena.SetupScript.LEVEL_IDS.find(w))
 		check(freeplay("turbofit", "doge_man"), "freeplay world starts " + w)
 		await frames(100)
-		check(arena.active_level == w and is_instance_valid(arena.world) and arena.world.moving is AnimatableBody3D, "freeplay world built " + w)
+		check(arena.active_level == w and is_instance_valid(arena.stage_theme) and (arena.stage_theme.truss if w == "hall" else arena.stage_theme.riders[0][0]) is AnimatableBody3D, "freeplay world built " + w)
 		check(arena.player_one.is_on_floor() and arena.player_one.stocks == 3, "fighter lands on world floor " + w)
 	arena.setup.level.select(0)
 	check(freeplay("teknium", "doge_man"), "Fortress after worlds"); await frames(3)
@@ -112,9 +113,11 @@ func run_suite():
 	for id in load("res://scripts/roster.gd").ids():
 		arena.show_setup()
 		check(freeplay(id, "teknium"), "freeplay start " + id); await frames(2)
-		check(arena.player_one.character_id == id, "actor created " + id)
-		check(arena.player_one.get_script().resource_path == ("res://scripts/bobo_player.gd" if id == "bobo" else "res://scripts/fighter.gd"), "current factory " + id)
-		check((arena.player_one.ledge_grab != null) == (id in ["teknium", "doge_man", "turbofit"]) if id != "bobo" else true, "ledge component only for Tek/Doge/Turbo " + id)
+		# Standalone Flownium keeps Bobo's internal character id; roster_id is who he is.
+		var made: String = arena.player_one.roster_id if "roster_id" in arena.player_one else arena.player_one.character_id
+		check(made == id, "actor created " + id)
+		check(arena.player_one.get_script().resource_path == ("res://scripts/flownium_player.gd" if id == "flownium" else "res://scripts/fighter.gd"), "current factory " + id)
+		check((arena.player_one.ledge_grab != null) == (id in ["teknium", "doge_man", "turbofit"]) if id != "flownium" else true, "ledge component only for Tek/Doge/Turbo " + id)
 		if id == "turbofit": check(arena.player_one.turbofit_snapline != null, "TurboFit Snapline installed")
 		if id == "mephisto": check(arena.player_one.mephisto_moves != null and arena.player_one.mephisto_moves.grasp() != null and arena.player_one.mephisto_moves.grasp().get_script().resource_path == "res://scripts/mephisto_dream_grasp.gd", "Mephisto Dream Grasp installed")
 	U.path_override = SAVE
@@ -143,7 +146,7 @@ func run_suite():
 
 	dev.enabled = true   # all heroes selectable for the route check
 	var heroes: Array = arena._story_playable_ids()
-	check(heroes.size() == 8 and "bobo" in heroes and "don_piedro" in heroes and not "ice_mage" in heroes and not "flownium" in heroes, "eight approved Story heroes; no NPC or deferred Flownium")
+	check(heroes.size() == 7 and "don_piedro" in heroes and not "ice_mage" in heroes and not "flownium" in heroes, "seven approved Story heroes; no NPC or deferred Flownium")
 	var clears_before := U.story_clears()
 	for hero in heroes:
 		arena.open_story(); select_story_hero(hero)

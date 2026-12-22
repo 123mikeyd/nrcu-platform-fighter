@@ -45,7 +45,7 @@ func run():
     game.player_two.set_physics_process(false)
     game.player_two.controls_enabled = true
     p.reset_fighter(Vector3(-1.5,0.2,0),true)
-    game.player_two.position = Vector3(0.6,0.1,0)
+    game.player_two.position = Vector3(0.1,0.1,0)
     await create_timer(0.5).timeout
     var zones = pad.regions(root.get_visible_rect().size)
     var hp: float = game.player_two.damage_percent

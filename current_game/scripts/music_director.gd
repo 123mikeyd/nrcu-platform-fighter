@@ -47,6 +47,17 @@ func _ready() -> void:
 		players.append(p)
 	get_tree().node_added.connect(_on_node_added)
 
+# Let go of the songs on the way out, so quitting never leaves one playing.
+func _exit_tree() -> void:
+	for t in _tweens.values():
+		if t and t.is_valid(): t.kill()
+	_tweens.clear()
+	for p in players:
+		if is_instance_valid(p):
+			p.stop()
+			p.stream = null
+	OS.delay_msec(60)   # one audio mix, so the engine drops its own hold on the song
+
 func active_player() -> AudioStreamPlayer:
 	return players[current]
 

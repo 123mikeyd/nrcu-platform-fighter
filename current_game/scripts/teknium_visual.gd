@@ -140,7 +140,7 @@ func sync_pose(grounded: bool, motion: Vector3, interrupted: bool, shielding: bo
     var clip := choose_clip(grounded, motion, interrupted, shielding, active_move)
     fall_active = false
     var actor = get_parent().get_parent()
-    var ready_guard:bool=clip=="Idle" and grounded and actor.controls_enabled and actor.attack_cooldown<=0 and not actor.magic_locked() and not interrupted
+    var ready_guard:bool=clip=="Idle" and grounded and actor is CharacterBody3D and actor.controls_enabled and actor.attack_cooldown<=0 and not actor.magic_locked() and not interrupted
     breath=breath+delta if ready_guard else 0.0
     set_meta("still_water",ready_guard)
     var free_air: bool = clip == "Jump" and (not jump_active or jump_elapsed >= FALL_TAKEOFF_SECONDS)

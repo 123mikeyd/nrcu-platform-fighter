@@ -77,7 +77,8 @@ static func best_bag_score() -> int:
 
 static func earned(id: String) -> bool:
 	if ReleaseScope.active(): return ReleaseScope.available(id)
-	if id not in load("res://scripts/roster.gd").ids(): return false
+	# Bobo has no tile of his own: he is Flownium's fourth look, and Story's first opponent.
+	if id != "bobo" and id not in load("res://scripts/roster.gd").ids(): return false
 	return id not in CHALLENGERS or id in _load().get("unlocked", [])
 
 
