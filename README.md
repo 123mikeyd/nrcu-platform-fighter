@@ -55,6 +55,6 @@ On a gamepad, use **X** for basic and **B** for special. **Esc** pauses during c
 
 ## Credits
 
-**Mike (123mikeyd)** — creator, game and animation. **[Arts Bro](https://github.com/realartsbro)** — VS portraits and frontend portrait/layout work. **Quarker** — state coordination. **[Teknium](https://github.com/teknium1)** — [browser launcher, loading and keyboard-layout work](https://github.com/123mikeyd/nrcu-platform-fighter/pull/29) on the Lite development branch. Built with **Godot** and **Hermes Agent**.
+**Mike (123mikeyd)** — creator, game and animation. **[Arts Bro](https://github.com/realartsbro)** — [menus and frontend](https://github.com/123mikeyd/nrcu-platform-fighter/pull/1), VS portraits and [VS screen design](https://github.com/123mikeyd/nrcu-platform-fighter/pull/8). **[Quarker](https://github.com/quarker1337)** — fighter state coordination, adapted from his [experimental combat core](https://github.com/123mikeyd/nrcu-platform-fighter/pull/2). **[Teknium](https://github.com/teknium1)** — [browser launcher, loading and keyboard-layout work](https://github.com/123mikeyd/nrcu-platform-fighter/pull/29). Built with **Godot** and **Hermes Agent**.
 
 No blanket asset license is granted; please don’t reuse the character art separately.
