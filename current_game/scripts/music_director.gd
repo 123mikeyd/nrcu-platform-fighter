@@ -56,7 +56,7 @@ func _exit_tree() -> void:
 		if is_instance_valid(p):
 			p.stop()
 			p.stream = null
-	OS.delay_msec(60)   # one audio mix, so the engine drops its own hold on the song
+	OS.delay_msec(150)   # a few audio mixes, so the engine drops its own hold on every sound
 
 func active_player() -> AudioStreamPlayer:
 	return players[current]

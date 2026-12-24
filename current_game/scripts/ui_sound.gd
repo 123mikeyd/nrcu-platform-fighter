@@ -54,3 +54,9 @@ func say(cue: String) -> void:
 	_player.stream = load("res://assets/fighter_sfx/%s.wav" % cue)
 	_player.volume_db = -14.0 if cue == "ui_move" else -10.0
 	_player.play()
+
+# Quitting on a click must not leave its sound playing. MusicDirector then waits one audio mix.
+func _exit_tree() -> void:
+	if is_instance_valid(_player):
+		_player.stop()
+		_player.stream = null

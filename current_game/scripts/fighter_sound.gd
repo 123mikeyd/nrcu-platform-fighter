@@ -188,3 +188,10 @@ func _held(before: Dictionary) -> void:
 		else: _hold(want, db)
 	if was.boost != before.boost and was.boost in ["side", "up"]: _ask("thruster", -9, 0.10)
 	if was.shot and not before.shot: _ask("cannon_fire", -6, 0)
+
+# Leaving mid-move must not leave a sound playing after the fighter is gone.
+func _exit_tree() -> void:
+	for voice in voices + [held]:
+		if is_instance_valid(voice):
+			voice.stop()
+			voice.stream = null
