@@ -18,7 +18,7 @@ func run() -> void:
 	var config = load("res://scripts/match_config.gd")
 	check(config.costume_ids("ggb") == ["01", "02", "03", "05", "06", "07"], "GGB exposes approved stable IDs including Amber Honey")
 	check(config.costume_ids("witcheer") == ["01", "02", "03", "04"], "Witcheer exposes approved clothing set")
-	check(config.costume_ids("flownium") == ["flownium", "suit", "jacket", "01"], "Flownium exposes three looks plus Bobo")
+	check(config.costume_ids("flownium") == ["flownium", "suit", "jacket"], "Flownium exposes his three looks")
 	check(config.costume_ids("doge_man") == ["01", "02", "04", "07"], "Doge exposes four reviewed atlas stable IDs")
 	var slots: Array = config.default_slots()
 	check(slots.all(func(slot): return slot.has("costume") and config.valid_costume(slot.character, slot.costume)), "every default slot has a valid stable costume")

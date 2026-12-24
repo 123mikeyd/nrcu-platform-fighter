@@ -5,14 +5,14 @@ body:
   - type: input
     id: build
     attributes:
-      label: Build tag or commit
+      label: Version (for example v0.7.5)
     validations:
       required: true
   - type: textarea
     id: setup
     attributes:
       label: Setup
-      description: Mode, stage, fighters, human/bot slots, Windows version, and keyboard or controller model.
+      description: Mode, stage, fighters, human/bot slots, browser and device, and keyboard or controller model.
     validations:
       required: true
   - type: textarea

@@ -1,3 +1,5 @@
+> Old version, kept as history. [Play the current version, v0.7.5](https://legends.123mikeyd.com/v0.7.5/).
+
 # NRCU v0.6 — unfinished tester update: Ledges are here!
 
 This is a development playtest, not a finished or fully certified game. The browser and Windows packages are built from the same source commit.

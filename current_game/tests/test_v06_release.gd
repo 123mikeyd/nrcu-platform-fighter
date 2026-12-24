@@ -113,11 +113,11 @@ func run_suite():
 	for id in load("res://scripts/roster.gd").ids():
 		arena.show_setup()
 		check(freeplay(id, "teknium"), "freeplay start " + id); await frames(2)
-		# Standalone Flownium keeps Bobo's internal character id; roster_id is who he is.
-		var made: String = arena.player_one.roster_id if "roster_id" in arena.player_one else arena.player_one.character_id
+		# Standalone Flownium keeps Bobo's internal character id; his own script is who he is.
+		var made: String = "flownium" if id == "flownium" and arena.player_one.get_script().resource_path.ends_with("flownium_player.gd") else arena.player_one.character_id
 		check(made == id, "actor created " + id)
-		check(arena.player_one.get_script().resource_path == ("res://scripts/flownium_player.gd" if id == "flownium" else "res://scripts/fighter.gd"), "current factory " + id)
-		check((arena.player_one.ledge_grab != null) == (id in ["teknium", "doge_man", "turbofit"]) if id != "flownium" else true, "ledge component only for Tek/Doge/Turbo " + id)
+		check(arena.player_one.get_script().resource_path == {"flownium": "res://scripts/flownium_player.gd", "bobo": "res://scripts/bobo_player.gd", "fleety": "res://fleet/runner.gd", "quark": "res://quark/fighter.gd"}.get(id, "res://scripts/fighter.gd"), "current factory " + id)
+		check((arena.player_one.ledge_grab != null) == (id in ["teknium", "doge_man", "turbofit", "fleety", "quark"]) if id not in ["flownium", "bobo"] else true, "ledge component only for Tek/Doge/Turbo/Fleety/Quark " + id)
 		if id == "turbofit": check(arena.player_one.turbofit_snapline != null, "TurboFit Snapline installed")
 		if id == "mephisto": check(arena.player_one.mephisto_moves != null and arena.player_one.mephisto_moves.grasp() != null and arena.player_one.mephisto_moves.grasp().get_script().resource_path == "res://scripts/mephisto_dream_grasp.gd", "Mephisto Dream Grasp installed")
 	U.path_override = SAVE
@@ -145,8 +145,9 @@ func run_suite():
 
 
 	dev.enabled = true   # all heroes selectable for the route check
-	var heroes: Array = arena._story_playable_ids()
-	check(heroes.size() == 7 and "don_piedro" in heroes and not "ice_mage" in heroes and not "flownium" in heroes, "seven approved Story heroes; no NPC or deferred Flownium")
+	# Story is switched off in this release. Its route is still kept working for the seven original heroes.
+	var heroes: Array = arena._story_playable_ids().filter(func(id): return id not in ["bobo", "flownium", "fleety", "quark"])
+	check(heroes.size() == 7 and "don_piedro" in heroes and not "ice_mage" in heroes, "seven original Story heroes; no NPC")
 	var clears_before := U.story_clears()
 	for hero in heroes:
 		arena.open_story(); select_story_hero(hero)
@@ -185,7 +186,8 @@ func run_suite():
 
 
 	wipe(); await new_arena()
-	for id in ["teknium", "turbofit", "doge_man", "ggb", "bobo", "don_piedro"]: check(U.is_playable(id), "starter playable " + id)
+	for id in ["teknium", "turbofit", "doge_man", "ggb", "don_piedro", "flownium", "fleety", "quark"]: check(U.is_playable(id), "starter playable " + id)
+	check(U.is_locked("bobo"), "Bobo stays hidden")
 	for id in ["witcheer", "mephisto"]: check(U.is_locked(id), "locked on fresh save " + id)
 	for i in U.mephisto_match_threshold(): U.record_versus_match()
 	check(U.next_challenger() == "mephisto", "Mephisto challenger after configured versus threshold")

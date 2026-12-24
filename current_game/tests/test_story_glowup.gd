@@ -36,7 +36,7 @@ func run():
 	check(arena.ready_remaining > 3.0 and not arena.ready_label.visible, "READY waits behind the splash")
 	check(vs.hero_id == "teknium" and vs.opponent_id == "bobo", "splash shows hero vs current opponent")
 	check(vs.left_art.texture != null and vs.right_art.texture != null, "Teknium (Arts Bro) and Bobo (in-game picture) portraits load")
-	check(not U.is_locked("bobo") and not vs.silhouette and vs.right_name.text == "BOBO", "available Bobo is named immediately under beta policy")
+	check(U.is_locked("bobo") and vs.silhouette, "hidden Bobo starts as a silhouette")
 	check(not vs.left_art.flip_h and not vs.right_art.flip_h, "Teknium (drawn left) and Bobo (shot facing left) face inward unflipped")
 	await create_timer(1.75).timeout
 	check(vs.right_name.text == "BOBO" and vs.right_art.modulate.is_equal_approx(Color.WHITE), "silhouette revealed in color with name as VS lands")

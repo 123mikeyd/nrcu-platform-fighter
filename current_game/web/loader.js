@@ -69,12 +69,13 @@ function packageResponse(name){
   c.enqueue(chunk);
  }}),{headers:{'Content-Type':name.endsWith('wasm')?'application/wasm':'application/octet-stream','Content-Length':String(config.fileSizes[name])}});
 }
-function showError(e){by('status').textContent=`${e.message}. Reload to resume from saved files.`;by('play').disabled=false;by('play').querySelector('strong').textContent='Retry';by('play').onclick=()=>location.reload()}
+function showError(e){loadingGuide.stop();by('status').textContent=`${e.message}. Reload to resume from saved files.`;by('play').disabled=false;by('play').querySelector('strong').textContent='Retry';by('play').onclick=()=>location.reload()}
 async function launch(){
  if(by('play').disabled)return;
  by('quick').disabled=true;by('quick').hidden=true;by('play').disabled=true;by('play').querySelector('strong').textContent='Preparing…';by('meter').hidden=false;
- by('status').textContent='Checking local files…';await ready;
+ by('status').textContent='Checking local files…';loadingGuide.start();
  try{
+  await ready;
   if(!crypto.subtle||!window.DecompressionStream)throw Error('Open on localhost or HTTPS in a current browser');
   navigator.storage?.persist?.().catch(()=>{});
   const missing=Engine.getMissingFeatures({threads:false});if(missing.length)throw Error(missing.join(', '));
@@ -89,7 +90,7 @@ async function launch(){
    by('meter').value=current/max;by('play').querySelector('strong').textContent=Math.floor(current/max*100)+'%';
    by('status').textContent=current>=max?'Starting the engine…':`${(fetched/1e6).toFixed(1)} MB downloaded · ${(reused/1e6).toFixed(1)} MB reused${ephemeral?' · Storage full; remaining files are temporary':''}`;
   }});
-  window.fetch=nativeFetch;by('gate').hidden=true;document.body.classList.add('running');by('canvas').focus();
+  window.fetch=nativeFetch;loadingGuide.stop();by('gate').hidden=true;document.body.classList.add('running');by('canvas').focus();
   if(store&&!ephemeral&&saved===total){for(const req of await store.keys()){if(!budget.has(req.url.split('/').pop()))await store.delete(req)}}
  }catch(e){window.fetch=nativeFetch;showError(e)}
 }

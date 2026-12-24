@@ -68,6 +68,7 @@ func sync_pose():
  if moves and moves.move=="Guardian's Backhand":
   var tick:float=moves.elapsed*60
   cue=smoothstep(1,5,tick)*(1-smoothstep(21,28,tick))
+ cue=maxf(cue,view.taunt_loom*.8)
  if cue!=backhand_light:
   backhand_light=cue
   for mat in body_materials:mat.set_shader_parameter("backhand_light",cue)
@@ -122,6 +123,9 @@ func sync_pose():
   global_position.z-=.80*separation
   if moves and moves.move.is_empty() and actor.is_grounded() and view.current_clip in ["Idle","Girl2/Idle"]:
    moves.night.watch(self)
+ if view.taunt_loom>0:
+  scale*=1.0+.22*view.taunt_loom
+  position+=Vector3(direction*.12,.22,0)*view.taunt_loom
  visible=actor.stocks>0
 func _process(delta):
  if not view:return

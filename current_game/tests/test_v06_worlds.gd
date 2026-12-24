@@ -51,14 +51,17 @@ func run_test():
   rows.append({"world":world,"recovery_end":str(a.player_one.position),"floor":a.player_one.is_on_floor(),"stocks":a.player_one.stocks})
   check(a.player_one.stocks==3,"recovery retains stock "+world)
   check(a.player_one.is_on_floor(),"recovery lands "+world)
-  # Music Hall's lighting truss; Meadow's cloud, brought over the grass from off screen.
+  # Rebuilt stages own their platform: the lighting truss, and the cloud that drifts across.
   var moving=a.stage_theme.truss if world=="hall" else a.stage_theme.riders[0][0]
-  if world=="meadow":a.stage_theme.ride_clock=(-6.0-a.stage_theme.CLOUD_FROM)/a.stage_theme.CLOUD_SPEED;await frames(2)
+  if world=="meadow":
+   for i in 1200:
+    if absf(moving.position.x)<1.0:break
+    await physics_frame
   a.player_one.reset_fighter(Vector3(moving.position.x,moving.get_meta("top_y")+0.08,0),true);a.player_one.controls_enabled=true
   await frames(20)
-  var platform_before=moving.position.y;var rider_before=a.player_one.position.y
+  var platform_before=moving.position;var rider_before=a.player_one.position
   await frames(30)
-  var carry_error=absf((a.player_one.position.y-rider_before)-(moving.position.y-platform_before))
+  var carry_error=((a.player_one.position-rider_before)-(moving.position-platform_before)).length()
   check(a.player_one.is_on_floor() and carry_error<0.12,"moving platform rider carry "+world)
   key(KEY_S,true);await frames(14);key(KEY_S,false);await frames(6)
   check(a.player_one.position.y<moving.get_meta("top_y"),"one-way down drop "+world)

@@ -48,7 +48,7 @@ func run():
 	var dev = root.get_node("/root/DevMode")
 	dev.enabled = false
 
-	for id in ["teknium", "turbofit", "doge_man", "ggb", "bobo", "don_piedro"]: check(U.is_playable(id), "starter %s playable on a fresh save" % id)
+	for id in ["teknium", "turbofit", "doge_man", "ggb", "don_piedro", "flownium", "fleety", "quark"]: check(U.is_playable(id), "starter %s playable on a fresh save" % id)
 	for id in ["witcheer", "mephisto"]: check(U.is_locked(id), "%s locked on a fresh save" % id)
 	check(U.is_playable("don_piedro"), "Don Piedro starts playable")
 	check(U.next_challenger() == "", "no challenger on a fresh save")
@@ -112,14 +112,14 @@ func run():
 	for score in [U.BOBO_SCORE - 1, U.BOBO_SCORE]:
 		var file := FileAccess.open(BAG, FileAccess.WRITE)
 		file.store_string(JSON.stringify({"doge_man": score})); file.close()
-		check(U.best_bag_score() == score and U.is_playable("bobo") and U.next_challenger() == "", "bag score persists without retired Bobo gate")
+		check(U.best_bag_score() == score and U.is_locked("bobo") and U.next_challenger() == "", "bag score persists and never unlocks hidden Bobo")
 
 
 	arena.open_story()
 	var story_ids := _option_ids(arena.story_character)
 	check(story_ids.has("ggb") and not story_ids.ggb.disabled, "unlocked GGB is a Story hero")
 	check(story_ids.get("witcheer", {}).get("disabled", false) and not story_ids.get("mephisto", {}).get("disabled", true), "Witcheer locked and earned Mephisto available in Story")
-	check(story_ids.has("don_piedro") and not story_ids.don_piedro.disabled and not story_ids.has("flownium"), "Don Piedro available as a Story hero; Flownium is versus only")
+	check(story_ids.has("don_piedro") and not story_ids.don_piedro.disabled, "Don Piedro available as a Story hero")
 	for i in arena.story_character.item_count:
 		if arena.story_character.get_item_metadata(i) == "teknium": arena.story_character.select(i)
 	arena.story_action.pressed.emit()

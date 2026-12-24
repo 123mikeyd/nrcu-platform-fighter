@@ -52,7 +52,7 @@ func run():
  check(arena.setup.rows.size() == 4, "four player panels")
  await capture("selector")
  var total := 0
- check(not arena.setup.tiles.has("bobo") and not arena.setup.tiles.flownium.disabled, "Flownium card is playable; Bobo is his fourth look")
+ check(not arena.setup.tiles.has("bobo") and arena.setup.tiles.size() == 10, "ten fighter cards; Bobo hidden")
  for id in ["teknium", "doge_man", "ggb", "witcheer"]:
   for costume in Config.costume_ids(id):
    arena.show_setup(); arena.setup.return_to_fighters()

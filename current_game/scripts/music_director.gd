@@ -1,7 +1,7 @@
 extends Node
 # Background music for every screen. Polls the current screen, crossfades between tracks,
 # ducks while paused, and steps aside while a video plays (videos share the Music bus).
-# Tracks: Mike's Suno songs (paid plan) -- see steam/CREDITS_AND_LICENSES.md.
+# Tracks: Mike's Suno songs, plus supermut's mashup -- see third_party/STAGE_AUDIO.txt.
 # Track map chosen by Mike 2026-12-18. Stages pick randomly from their pool, never the same
 # song twice in a row on that stage; when a song ends the next one from the pool plays.
 const DIR := "res://assets/music/"
@@ -11,9 +11,9 @@ const TRACKS := {
 	"loading": ["arctic_watch.mp3"],
 	"debug": ["cabinet_battle_1.mp3", "cabinet_battle_2.mp3", "arctic_watch.mp3"],
 	"weaver": ["cabinet_battle_1.mp3", "cabinet_battle_2.mp3", "arctic_watch.mp3"],
-	"street": ["nagado_daiko_rave.mp3", "cabinet_battle_1.mp3", "cabinet_battle_2.mp3"],
+	"street": ["noose_research_mashup.mp3", "nagado_daiko_rave.mp3", "cabinet_battle_1.mp3", "cabinet_battle_2.mp3"],
 	"hall": ["nagado_daiko_rave.mp3"],
-	"toy_room": ["dorian_waltz.mp3"],
+	"toy_room": ["matrix_freedom_run.mp3", "dorian_waltz.mp3"],
 	"meadow": ["fragile_pulse_1.mp3", "fragile_pulse_2.mp3", "dorian_waltz.mp3"],
 }
 const STAGES := ["debug", "weaver", "street", "hall", "toy_room", "meadow"]
@@ -56,7 +56,7 @@ func _exit_tree() -> void:
 		if is_instance_valid(p):
 			p.stop()
 			p.stream = null
-	OS.delay_msec(60)   # one audio mix, so the engine drops its own hold on the song
+	OS.delay_msec(150)   # a few audio mixes, so the engine drops its own hold on every sound
 
 func active_player() -> AudioStreamPlayer:
 	return players[current]

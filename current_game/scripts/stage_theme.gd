@@ -20,6 +20,11 @@ func _ready():
     original_canvas_layer = environment.background_canvas_max_layer
     original_ambient = environment.ambient_light_color
     environment.ambient_light_color = Color(0.9,0.78,0.61) if level_id == "toy_room" else Color(0.66,0.82,1)
+    if level_id == "toy_room":
+        # The bedroom (toy_room.gd) replaces build_room() on every edition. The old room is kept below but not built.
+        environment.ambient_light_color = Color(0.80, 0.76, 0.74)
+        add_child(preload("res://scripts/toy_room.gd").new())
+        return
     for item in preload("res://scripts/stage_layouts.gd").surfaces(level_id):
         box(item[0],item[1],Color(0.58,0.32,0.13) if level_id == "toy_room" else Color(0.58,0.72,0.79))
         box(item[0] + Vector3(0,item[1].y*0.5-0.035,0), Vector3(item[1].x,0.07,item[1].z), Color(0.88,0.62,0.32) if level_id == "toy_room" else Color(0.85,0.91,0.89))

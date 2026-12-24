@@ -1,3 +1,5 @@
+> Old version, kept as history. [Play the current version, v0.7.5](https://legends.123mikeyd.com/v0.7.5/).
+
 # v0.6.2 — Legends browser tester
 
 ## What's new
@@ -19,9 +21,8 @@ This is an unfinished tester alpha. Desktop browser smoke tests and focused auto
 This is a browser update only. The Windows download remains the earlier v0.6.1 tester. Existing browser save identity is retained.
 
 ## Download / play
-Play: https://123mikeyd.github.io/nrcu-platform-fighter/
-Browser archive: https://github.com/123mikeyd/nrcu-platform-fighter/releases/tag/v0.6.2
-Previous Windows tester: https://github.com/123mikeyd/nrcu-platform-fighter/releases/tag/v0.6.1
+[Play the current version, v0.7.5](https://legends.123mikeyd.com/v0.7.5/)
+
 
 ## Coming next
 More fighters, continued playtesting and fixes based on tester reports.

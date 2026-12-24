@@ -23,6 +23,7 @@ func run():
    arena.apply_level(level)
    # Freeze moving platforms where they start: this compares layout, not travel.
    if is_instance_valid(arena.stage_theme): arena.stage_theme.set_physics_process(false)
+   if is_instance_valid(arena.world): arena.world.set_physics_process(false)
    await process_frame
    var row = {"collision":geometry(arena), "meshes":arena.find_children("*", "MeshInstance3D", true, false).size(), "skeletons":arena.find_children("*", "Skeleton3D", true, false).size()}
    if small: reduced[level] = row

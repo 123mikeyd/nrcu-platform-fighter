@@ -49,6 +49,7 @@ func _physics_process(delta):
 func detonate():
     if spent or not is_instance_valid(source): return
     spent = true
+    preload("res://scripts/fighter_sound.gd").play(source, "explosion", -7.0)
     for target in get_tree().get_nodes_in_group("fighters"):
         if not source.can_hit(target): continue
         var center: Vector3 = target.global_position + Vector3.UP

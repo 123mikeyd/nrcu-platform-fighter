@@ -11,13 +11,15 @@ func ground_speed_multiplier() -> float:
         if v and (v.landing >= 0 or v.airborne) and landing_holds_movement(): return 0.0
 
     return inherited * walk_speed() / MOVE_SPEED
-const WALK_SPEED := 2.0 # Mike 12-12: about 4x the old 0.49/s; still the slowest walk in the roster
+# Mike 12-18: "Flownium should not be slow, Bobo should be slow" -- Bobo ~25% slower and ~12% stronger than Flownium.
+# Flownium walks at the roster-standard MOVE_SPEED (7.5). Bobo was 2.0, then 5.625 (0.75x); Mike 12-18 set 4.2, still the slowest in
+# the roster (Don 6.0). Every Bobo hit is x1.12 via attack_damage_scale(), read in body_hurtboxes.deliver*.
+const WALK_SPEED := 4.2 # Mike 12-18: "around 4.2" (56% of Flownium); slowest in the roster
+const DAMAGE_SCALE := 1.12
 func walk_speed() -> float: return WALK_SPEED
+# Bobo stands still while his landing plays (11/30 s). Flownium overrides this and keeps moving, like the other fighters.
 func landing_holds_movement() -> bool: return true
-func roster_title() -> String: return "BOBO"
-func advance_special_time(t: float, delta: float) -> float: return t + delta
-func special_up_speed() -> float: return 3.7
-func special_side_speed() -> float: return 7.0
+func attack_damage_scale() -> float: return DAMAGE_SCALE
 var ground_attacks
 var bomb_drop
 var cannon_airs
@@ -46,6 +48,7 @@ func _ready() -> void:
     cannon_airs = load("res://scripts/bobo_cannon_airs.gd").new()
     cannon_airs.name = "BoboCannonAirs"
     add_child(cannon_airs)
+func roster_title() -> String: return "BOBO"
 func _build_visuals() -> void:
     super._build_visuals()
     for child in _visual_root.get_children():
@@ -53,7 +56,7 @@ func _build_visuals() -> void:
         child.queue_free()
     var visual = load("res://scripts/bobo_player_visual.gd").new()
     visual.name = "BoboVisual"
-    # v0.7 merged fighter: the costume slot picks one of four looks. Only "01" (Bobo) uses Bobo's own mesh and textures.
+    # Flownium (flownium_player.gd) picks one of his looks with the costume slot; Bobo's costumes 01-04 are his own palettes.
     var Look = load("res://scripts/flownium_look.gd")
     visual.costume_id = costume_id if not Look.has_model(costume_id) else "01"
     _visual_root.add_child(visual)
@@ -118,7 +121,6 @@ func _update_move_visuals(delta := 0.0, interrupted := false) -> void:
     visual.locomotion(self, delta)
 
 var special_move := ""
-var thruster_steer := 0.0
 var special_time := 0.0
 var special_facing := 1.0
 var special_power := 0.0
@@ -190,28 +192,33 @@ func _tick_character_move(delta: float) -> void:
     facing = special_facing
     velocity.x = 0
     attack_cooldown = 0.05
-    if special_move == "up":
-        if special_time < 17.0/30.0:
-            if not look: velocity.y = maxf(0.0, velocity.y) # Preserve Lite Bobo’s ignition brake.
-        elif special_time < 63.0/30.0:
-            velocity.y = special_up_speed()
-            if not look: velocity.x = 2.0 * thruster_steer
+    if special_move == "up" and special_time >= 17.0/30.0 and special_time < 63.0/30.0:
+        velocity.y = special_up_speed()
     if special_move == "side" and special_time >= 18.0/30.0 and special_time < 41.0/30.0:
         velocity.x = special_facing * special_side_speed()
     if special_move == "neutral_charge": special_time = minf(special_time,48.0/30.0)
     if special_move == "neutral_release" and special_time >= 58.0/30.0 and not special_fired:
         present_bobo_special()
         special_fired = true
-        var shot = load("res://scripts/bobo_charge_shot.gd").new()
-        shot.source = self
-        shot.direction = special_facing
-        shot.power = special_power
-        get_parent().add_child(shot)
-        shot.global_position = special_hand_world("LeftHand")
-        special_shots.append(shot)
-    var end_time := 77.0/30.0 if special_move == "side" else 95.0/30.0
-    if special_time >= end_time: cancel_bobo_special(false)
+        fire_charge_shot()
+    if special_time >= (77.0/30.0 if special_move == "side" else 95.0/30.0): cancel_bobo_special(false)
+func fire_charge_shot() -> void:
+    place_charge_shot(load("res://scripts/bobo_charge_shot.gd").new())
+
+func place_charge_shot(shot) -> void:
+    shot.source = self
+    shot.direction = special_facing
+    shot.power = special_power
+    get_parent().add_child(shot)
+    shot.global_position = special_hand_world("LeftHand")
+    special_shots.append(shot)
+
 ## Shared gameplay point on the shared skeleton: identical for every look.
+# special_time runs on the special's source-animation clock (thrust windows, poses, jets and the end all read it).
+# These hooks let a fighter play that same timeline faster or travel faster; Bobo keeps 1x, 3.7 and 7.0.
+func advance_special_time(t: float, delta: float) -> float: return t + delta
+func special_up_speed() -> float: return 3.7
+func special_side_speed() -> float: return 7.0
 func special_hand_world(bone: String) -> Vector3:
     return shared_hand_point(bone, special_move if special_move in ["up","side"] else "neutral")
 func shared_hand_point(bone: String, mode: String) -> Vector3:
@@ -242,7 +249,6 @@ var down_a_manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_strin
 var down_a_active := false
 var down_a_elapsed := 0.0
 var down_a_facing := 1.0
-var sweep_guard := {}
 var down_a_serial := 0
 var down_a_targets: Array = []
 func down_a_allowed() -> bool:
@@ -254,14 +260,6 @@ func begin_down_a() -> bool:
     var v = _visual_root.get_node("BoboVisual")
 
     var entry: float = maxf(0,sweep_entry()-v.crouch_time)
-    sweep_guard.clear()
-    if look:
-        v.pose_at("TuckedCrouch",37.0/30.0)
-        var sk:Skeleton3D=v.contact.sk
-        for side in ["Left","Right"]:
-            for part in ["Shoulder","Arm","ForeArm","Hand"]:
-                var bone := sk.find_bone(side+part)
-                if bone>=0:sweep_guard[bone]=sk.get_bone_pose(bone)
     v.cancel_locomotion()
     down_a_elapsed = -entry
     down_a_active = true
@@ -284,11 +282,8 @@ func present_down_a() -> void:
         var sk:Skeleton3D=v.contact.sk
         var weight:=smoothstep(.1,.75,down_a_elapsed)*(1.-smoothstep(1.22,2.58,down_a_elapsed))
         var arc:=smoothstep(.54,1.22,down_a_elapsed)
-        if look:
-            for bone in sweep_guard: sk.set_bone_pose(bone,sweep_guard[bone])
-        else:
-            ground_attacks.guide(sk,"LeftArm","LeftForeArm",Vector3(.5,-.6,-.4),weight)
-            ground_attacks.guide(sk,"LeftForeArm","LeftHand",Vector3(-.35,.28,1),weight)
+        ground_attacks.guide(sk,"LeftArm","LeftForeArm",Vector3(.5,-.6,-.4),weight)
+        ground_attacks.guide(sk,"LeftForeArm","LeftHand",Vector3(-.35,.28,1),weight)
         ground_attacks.guide(sk,"LeftUpLeg","LeftLeg",Vector3(.72-arc,-.35,1),weight)
         ground_attacks.guide(sk,"LeftLeg","LeftFoot",Vector3(.56-arc,-.42,1),weight)
         ground_attacks.guide(sk,"LeftFoot","LeftToeBase",Vector3(.55-arc,.04,1),weight)
@@ -307,7 +302,7 @@ func tick_down_a(delta: float) -> void:
     if counter_hitstop > 0: return
     var start := down_a_elapsed
     var end := start+delta*SWEEP_RATE
-    if look and start<0: end += minf(-start*.5,delta*SWEEP_RATE)
+    if look and start < 0: end += minf(-start*.5,delta*SWEEP_RATE)
     var lo := maxf(start,float(down_a_manifest.active_start))
     var hi := minf(end,float(down_a_manifest.active_end))
     if hi >= lo:
@@ -323,9 +318,7 @@ func tick_down_a(delta: float) -> void:
         cancel_down_a()
         var v = _visual_root.get_node("BoboVisual")
         v.cancel_locomotion()
-func query_down_a_contact() -> void:
-    if not down_a_active or not down_a_allowed() or counter_hitstop > 0: return
-    if down_a_elapsed < float(down_a_manifest.active_start)-0.000001 or down_a_elapsed > float(down_a_manifest.active_end)+0.000001: return
+func sweep_shape() -> ConvexPolygonShape3D:
     var v = _visual_root.get_node("BoboVisual")
     var sk: Skeleton3D = v.model.find_children("*","Skeleton3D",true,false)[0]
     # Sample the visible shin and boot on the shared combat plane.
@@ -337,6 +330,12 @@ func query_down_a_contact() -> void:
             points.append(center+axis*.13);points.append(center-axis*.13)
     var shape := ConvexPolygonShape3D.new()
     shape.points = points
+    return shape
+
+func query_down_a_contact() -> void:
+    if not down_a_active or not down_a_allowed() or counter_hitstop > 0: return
+    if down_a_elapsed < float(down_a_manifest.active_start)-0.000001 or down_a_elapsed > float(down_a_manifest.active_end)+0.000001: return
+    var shape := sweep_shape()
     var query := PhysicsShapeQueryParameters3D.new()
     query.shape = shape
     query.transform = Transform3D(Basis.IDENTITY,global_position)
@@ -346,18 +345,24 @@ func query_down_a_contact() -> void:
     var cv: Array = SsbClankScript.shape_volume(shape, global_position)
     SsbClankScript.strike(self, "bobo:down_a", cv[0], cv[1], cv[2], float(down_a_manifest.damage)) # SSB clank volume
     var hurt = preload("res://scripts/body_hurtboxes.gd")
-    hurt.prepare(self,query)
     var space = get_world_3d().direct_space_state
-    var hits = space.intersect_shape(query,32)
+    var hits := sweep_contacts(query)
     for result in hits:
         var target = hurt.resolve(result.collider)
         if not can_hit(target) or target in down_a_targets: continue
         if (target.global_position.x-global_position.x)*down_a_facing <= 0: continue
         down_a_targets.append(target)
-        var contact = hurt.shape_contact(space,query,result,hits)
+        var contact = result if result.has("position") else hurt.shape_contact(space,query,result,hits)
         hurt.deliver(target,float(down_a_manifest.damage),Vector3(down_a_facing*.58,.82,0),4.5,contact,self)
 
 
+
+func sweep_contacts(query: PhysicsShapeQueryParameters3D) -> Array:
+    var hurt = preload("res://scripts/body_hurtboxes.gd")
+    hurt.prepare(self,query)
+    var space = get_world_3d().direct_space_state
+    var hits = space.intersect_shape(query,32)
+    return hits
 
 var thrust_active := false
 var thrust_elapsed := 0.0
@@ -550,7 +555,6 @@ func _short_eligible(action: String) -> bool:
     return super._short_eligible(action)
 func read_controls(delta: float) -> Dictionary:
     var input = super.read_controls(delta).duplicate() # Never mask the bot's cached intent in place.
-    thruster_steer = float(int(input.right) - int(input.left))
     if thrust_active or down_a_active or (ground_attacks and ground_attacks.active) or (bomb_drop and bomb_drop.active and not bomb_drop.airborne) or (cannon_airs and cannon_airs.active) or not special_move.is_empty():
 
         for action in ["left", "right", "up", "down", "jump"]:

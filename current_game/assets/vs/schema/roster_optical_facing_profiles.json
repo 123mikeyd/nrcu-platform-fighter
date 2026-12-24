@@ -1,0 +1,165 @@
+{
+ "teknium": {
+  "canonical_inward_side": "right",
+  "mirror_safe": true,
+  "center_suitability": 0.4,
+  "silhouette": "standard",
+  "primary_aspect": 0.6641,
+  "original_dimensions": [
+   1020,
+   1536
+  ],
+  "opposite_side_rule": "horizontal_mirror",
+  "center_rule": "use only when optimizer selects; FFA_3 minimizes center_suitability penalty"
+ },
+ "doge_man": {
+  "canonical_inward_side": "right",
+  "mirror_safe": true,
+  "center_suitability": 0.1,
+  "silhouette": "standard_wide",
+  "primary_aspect": 0.7409,
+  "original_dimensions": [
+   1138,
+   1536
+  ],
+  "opposite_side_rule": "horizontal_mirror",
+  "center_rule": "use only when optimizer selects; FFA_3 minimizes center_suitability penalty"
+ },
+ "ggb": {
+  "canonical_inward_side": "right",
+  "mirror_safe": true,
+  "center_suitability": 1.0,
+  "silhouette": "wide_nonhuman",
+  "note": "Current original bake must NOT be used unmirrored on the left; it reads outward.",
+  "primary_aspect": 1.1558,
+  "original_dimensions": [
+   1536,
+   1329
+  ],
+  "opposite_side_rule": "horizontal_mirror",
+  "center_rule": "use only when optimizer selects; FFA_3 minimizes center_suitability penalty"
+ },
+ "turbofit": {
+  "canonical_inward_side": "left",
+  "mirror_safe": true,
+  "center_suitability": 0.55,
+  "silhouette": "standard",
+  "primary_aspect": 0.6283,
+  "original_dimensions": [
+   965,
+   1536
+  ],
+  "opposite_side_rule": "horizontal_mirror",
+  "center_rule": "use only when optimizer selects; FFA_3 minimizes center_suitability penalty"
+ },
+ "witcheer": {
+  "canonical_inward_side": "left",
+  "mirror_safe": true,
+  "center_suitability": 0.7,
+  "silhouette": "tall_thin",
+  "primary_aspect": 0.7533,
+  "original_dimensions": [
+   1157,
+   1536
+  ],
+  "opposite_side_rule": "horizontal_mirror",
+  "center_rule": "use only when optimizer selects; FFA_3 minimizes center_suitability penalty"
+ },
+ "mephisto": {
+  "canonical_inward_side": "right",
+  "mirror_safe": true,
+  "center_suitability": 0.45,
+  "silhouette": "standard_provisional",
+  "primary_aspect": 0.6953,
+  "original_dimensions": [
+   1068,
+   1536
+  ],
+  "opposite_side_rule": "horizontal_mirror",
+  "center_rule": "use only when optimizer selects; FFA_3 minimizes center_suitability penalty"
+ },
+ "don_piedro": {
+  "canonical_inward_side": "right",
+  "mirror_safe": true,
+  "center_suitability": 0.5,
+  "silhouette": "standard",
+  "primary_aspect": 1.0215,
+  "original_dimensions": [
+   1569,
+   1536
+  ],
+  "opposite_side_rule": "horizontal_mirror"
+ },
+ "flownium": {
+  "canonical_inward_side": "right",
+  "mirror_safe": true,
+  "center_suitability": 0.6,
+  "silhouette": "standard",
+  "primary_aspect": 1.0482,
+  "original_dimensions": [
+   1610,
+   1536
+  ],
+  "opposite_side_rule": "horizontal_mirror"
+ },
+ "fleety": {
+  "canonical_inward_side": "right",
+  "mirror_safe": true,
+  "center_suitability": 0.2,
+  "silhouette": "standard",
+  "primary_aspect": 0.5085,
+  "original_dimensions": [
+   781,
+   1536
+  ],
+  "opposite_side_rule": "horizontal_mirror"
+ },
+ "quark": {
+  "canonical_inward_side": "right",
+  "mirror_safe": true,
+  "center_suitability": 0.5,
+  "silhouette": "standard",
+  "primary_aspect": 0.6517,
+  "original_dimensions": [
+   1001,
+   1536
+  ],
+  "opposite_side_rule": "horizontal_mirror"
+ },
+ "bobo": {
+  "canonical_inward_side": "left",
+  "mirror_safe": true,
+  "center_suitability": 0.6,
+  "silhouette": "standard",
+  "primary_aspect": 0.9661,
+  "original_dimensions": [
+   1484,
+   1536
+  ],
+  "opposite_side_rule": "horizontal_mirror"
+ },
+ "flownium_suit": {
+  "canonical_inward_side": "right",
+  "mirror_safe": true,
+  "center_suitability": 0.6,
+  "silhouette": "standard",
+  "primary_aspect": 0.9681,
+  "original_dimensions": [
+   1487,
+   1536
+  ],
+  "opposite_side_rule": "horizontal_mirror"
+ },
+ "flownium_jacket": {
+  "canonical_inward_side": "right",
+  "mirror_safe": true,
+  "center_suitability": 0.6,
+  "silhouette": "standard",
+  "primary_aspect": 1.0299,
+  "original_dimensions": [
+   1582,
+   1536
+  ],
+  "opposite_side_rule": "horizontal_mirror"
+ }
+}

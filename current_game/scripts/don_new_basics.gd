@@ -21,7 +21,7 @@ func confirmed_chop_woo():
         woo_player=AudioStreamPlayer.new();woo_player.name="DonChopWoo"
         woo_player.bus="SFX";woo_player.volume_db=-6;woo_player.max_polyphony=1
         actor.add_child(woo_player)
-    # Owned Suno woos (see steam/CREDITS_AND_LICENSES.md); alternate A, B, A, B...
+    # Owned Suno woos (see third_party/STAGE_AUDIO.txt); alternate A, B, A, B...
     woo_player.stream=load(WOO_CLIPS[woo_next])
     woo_next=(woo_next+1)%WOO_CLIPS.size()
     woo_player.play()

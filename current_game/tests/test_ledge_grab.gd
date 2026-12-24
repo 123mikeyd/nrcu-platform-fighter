@@ -120,6 +120,7 @@ func run_fighter(cid: String, other: String):
 		await frames(5)
 		await tap(KEY_SPACE)
 		check(d.ledge_grab.last_event == "ledge_jump" and d.velocity.y > 0, tag + " Space ledge-jumps upward", "vy=%.2f" % d.velocity.y)
+		check(d.jumps_used == 1, tag + " still has the air jump after a ledge jump", "jumps_used=%d" % d.jumps_used)
 		var landed = false
 		for i in 150:
 			await frames(1)

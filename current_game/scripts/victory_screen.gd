@@ -12,6 +12,8 @@ const LIBS := {
 	"doge_man": "res://assets/victory/doge_man_victory_v1.tres",
 	"turbofit": "res://assets/victory/turbofit_victory_v1.tres",
 	"witcheer": "res://assets/victory/witcheer_victory_v1.tres",
+	"fleety": "res://assets/victory/fleety_victory_v1.res",
+	"quark": "res://assets/victory/quark_victory_v1.res",
 }
 const VISUALS := {
 	"don_piedro": "res://scripts/don_results_idle.gd",
@@ -21,12 +23,21 @@ const VISUALS := {
 	"witcheer": "res://scripts/witcheer_visual.gd",
 	"ggb": "res://scripts/ggb_visual.gd",
 	"bobo": "res://scripts/bobo_visual.gd",
-	"flownium": "res://scripts/bobo_player_visual.gd",
 	"ice_mage": "res://scripts/ice_mage_visual.gd",
+	"fleety": "res://scripts/posed_results.gd",
+	"quark": "res://scripts/posed_results.gd",
+	"mephisto": "res://scripts/posed_results.gd",
 }
 
 
 const NATIVE_POSE := {"witcheer": "Celebration"}
+
+# Flownium plays with character_id "bobo" and one of his look ids as costume. Draw him like the match does
+# (player skeleton + his look) instead of the story Bobo. No Flownium victory/clap clips exist yet, so he
+# stands in his stance C idle on both sides.
+const FlowniumLook = preload("res://scripts/flownium_look.gd")
+static func is_flownium(entry: Dictionary) -> bool:
+	return str(entry.get("id", "")) == "bobo" and FlowniumLook.has_model(str(entry.get("costume", "")))
 
 
 const FREEZE_AT := {"witcheer": 0.80}
@@ -40,7 +51,7 @@ var force_dance := ""           # tests/captures: pick this dance instead of ran
 const FACE_CAMERA := -PI / 2.0
 
 
-const YAW_FIX := {"turbofit": PI, "bobo": PI / 2.0, "flownium": PI / 2.0}
+const YAW_FIX := {"turbofit": PI, "bobo": PI / 2.0}
 
 
 
@@ -195,7 +206,7 @@ func prime_results(fighters: Array) -> void:
 	marker.position.y = 1.2
 	samples.add_child(marker)
 	for fighter in fighters:
-		var id: String = fighter.roster_id if "roster_id" in fighter else fighter.character_id
+		var id: String = fighter.character_id
 		# Reuse a single rig per slot for either result. Don has separate winner
 		# and loser scripts, so do not guess which one he will need.
 		if not LIBS.has(id): continue
@@ -215,12 +226,15 @@ func prime_results(fighters: Array) -> void:
 	for saved in _prepared: saved.holder.hide()
 
 func _make_visual(entry: Dictionary, parent: Node3D, path: String) -> Node3D:
+	var flownium := is_flownium(entry)
+	if flownium: path = "res://scripts/bobo_player_visual.gd"
 	var visual: Node3D = load(path).new()
 	if "palette" in visual and entry.has("color"): visual.set("palette", entry.color)
-	if "costume_id" in visual: visual.set("costume_id", "01" if entry.id == "flownium" else str(entry.get("costume", "01")))
+	if "costume_id" in visual: visual.set("costume_id", "01" if flownium else str(entry.get("costume", "01")))
+	if "character_id" in visual: visual.set("character_id", str(entry.id))
 	parent.add_child(visual)
-	if entry.id == "flownium":
-		var look = preload("res://scripts/flownium_look.gd").new()
+	if flownium:
+		var look = FlowniumLook.new()
 		look.name = "FlowniumLook"
 		visual.add_child(look)
 		if not look.setup(visual, str(entry.costume)): look.queue_free()
@@ -248,11 +262,13 @@ func show_results(winners: Array, losers: Array, headline: String) -> void:
 func _spawn(entry: Dictionary, at: Vector3, role: String, index: int) -> void:
 	var id: String = entry.get("id", "")
 	if not VISUALS.has(id): return
+	var don_dance: bool = id == "don_piedro" and role == "winner"
 	var holder: Node3D
-	for i in _prepared.size():
-		if _prepared[i].entry == entry:
-			holder = _prepared.pop_at(i).holder
-			break
+	if not don_dance:  # Don's winner dance uses its own script, so never reuse his prepared rig for it
+		for i in _prepared.size():
+			if _prepared[i].entry == entry:
+				holder = _prepared.pop_at(i).holder
+				break
 	if not holder: holder = Node3D.new()
 	holder.name = "%s_%s_%d" % [role, id, index]
 	holder.position = at
@@ -262,9 +278,9 @@ func _spawn(entry: Dictionary, at: Vector3, role: String, index: int) -> void:
 	if not holder.is_inside_tree(): stage.add_child(holder)
 	holder.process_mode = Node.PROCESS_MODE_INHERIT
 	holder.show()
-	var don_dance: bool = id == "don_piedro" and role == "winner"
 	var visual_path: String = "res://scripts/don_victory_visual.gd" if don_dance else VISUALS[id]
 	var visual: Node3D = holder.get_child(0) if holder.get_child_count() else _make_visual(entry, holder, visual_path)
+	if is_flownium(entry): holder.name = "%s_flownium_%d" % [role, index]
 	if role == "loser":
 		holder.scale = Vector3.ONE * 0.9
 	var player: AnimationPlayer = visual.get("animation_player")
@@ -280,6 +296,12 @@ func _spawn(entry: Dictionary, at: Vector3, role: String, index: int) -> void:
 		visual.set_process(true)
 		rec["clip"] = "native/warrior_idle"
 		rec["looping"] = true
+		return
+	if id == "mephisto":
+		visual.resting = role == "loser"
+		visual.set_process(true)
+		rec["looping"] = true
+		rec["frozen"] = true
 		return
 	if player == null: return
 	if LIBS.has(id) and not player.has_animation_library("victory"):

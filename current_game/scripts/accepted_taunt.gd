@@ -14,6 +14,9 @@ var view
 var player:AnimationPlayer
 var audio:AudioStreamPlayer
 var don
+var posed # fighters without a taunt clip (posed_taunt.gd)
+var started_at:=0.0
+const Posed=preload("res://scripts/posed_taunt.gd")
 var saved_y:=0.0
 func setup(a):actor=a
 func event(e:InputEvent):
@@ -33,8 +36,8 @@ func blocked()->bool:
 func begin(first_summon:bool=false)->bool:
  if first_summon:
   if actor.character_id=="witcheer":return false # Enter ready in his cane stance.
-  if active or not VIEWS.has(actor.character_id) or not actor.ready_settling or actor.controls_enabled or actor.stocks<=0:return false
- elif active or not VIEWS.has(actor.character_id) or blocked() or not actor.is_grounded() or actor.attack_cooldown>0 or actor.landing_lag>0 or actor.charging or actor.counter_hitstop>0 or actor.recovery_active>0:return false
+  if active or not (VIEWS.has(actor.character_id) or Posed.has(actor.character_id)) or not actor.ready_settling or actor.controls_enabled or actor.stocks<=0:return false
+ elif active or not (VIEWS.has(actor.character_id) or Posed.has(actor.character_id)) or blocked() or not actor.is_grounded() or actor.attack_cooldown>0 or actor.landing_lag>0 or actor.charging or actor.counter_hitstop>0 or actor.recovery_active>0:return false
 
  if actor.don_selected_kit and actor.don_selected_kit.active:return false
  if actor.don_fireball and actor.don_fireball.active:return false
@@ -44,6 +47,18 @@ func begin(first_summon:bool=false)->bool:
   var down_a=actor.get("down_a_active")
   var special=actor.get("special_move")
   if actor.thrust_active or down_a==true or (special is String and not special.is_empty()):return false
+ if Posed.has(actor.character_id):
+  if not Posed.ready_to_taunt(actor):return false
+  if not posed:posed=Posed.new()
+  posed.begin(actor)
+  duration=Posed.length(actor.character_id)
+  # READY is shorter than the taunt, so he starts late enough to finish on GO.
+  started_at=0.0
+  if first_summon and Posed.DATA[actor.character_id].has("whole"):duration=1.35 # quick enough to fit whole
+  elif first_summon:started_at=maxf(0.0,duration-1.35)
+  active=true;elapsed=started_at;serial+=1;last_end=""
+  actor.velocity.x=0
+  return true
  view=actor._visual_root.get_node_or_null(VIEWS[actor.character_id])
  if not view:return false
  if actor.crouch_pose:actor.crouch_pose.cancel()
@@ -70,6 +85,7 @@ func clear(reason:String="cancel"):
  active=false;last_end=reason
  if is_instance_valid(audio):audio.stop()
  if don:don.clear()
+ if posed:posed.clear()
  if is_instance_valid(view):
   view.position.y=saved_y
   if actor.character_id!="don_piedro":
@@ -93,6 +109,7 @@ func tick(delta:float)->bool:
  present();return true
 func present()->bool:
  if not active:return false
+ if posed:return posed.present(elapsed/duration)
  actor._visual_root.scale=Vector3.ONE;actor._visual_root.rotation=Vector3.ZERO
  if actor.character_id=="don_piedro":don.present(elapsed,actor.facing);return true
  view.current_clip="AcceptedTaunt"

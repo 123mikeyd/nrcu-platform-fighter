@@ -123,8 +123,11 @@ func _process(_delta: float) -> void:
 
 static func resolve(collider):
     return collider.get_meta("hurtbox_actor",collider) if is_instance_valid(collider) else collider
+static func source_scale(source) -> float:
+    return float(source.attack_damage_scale()) if is_instance_valid(source) and source.has_method("attack_damage_scale") else 1.0
 static func deliver(target, amount, direction, push, contact := {}, source: Node = null) -> void:
     target.hit_source = source
+    amount = float(amount) * source_scale(source)
 
 
     if contact.has("position") and target.has_method("receive_contact_hit"):
@@ -138,6 +141,7 @@ static func deliver(target, amount, direction, push, contact := {}, source: Node
         target.receive_hit(amount, direction, push)
 static func deliver_capsule(target, amount, direction, push, shape, axis_point, attack_point, source: Node = null) -> void:
     target.hit_source = source
+    amount = float(amount) * source_scale(source)
 
 
     var radius = shape.shape.radius * maxf(shape.global_basis.x.length(), shape.global_basis.z.length())

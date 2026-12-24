@@ -410,7 +410,7 @@ func _prepare_trail(view) -> void:
 
 func _pose(slot: Dictionary, view) -> void:
     slot.node.global_transform = view.model.global_transform
-    var source: Skeleton3D = view.rig
+    var source: Skeleton3D = view.get("rig") if view.get("rig") else view.model.find_children("*","Skeleton3D",true,false)[0]
     var rig: Skeleton3D = slot.rig
     for bone in source.get_bone_count(): rig.set_bone_pose(bone,source.get_bone_pose(bone))
     slot.mat.albedo_color.a = 0.30
@@ -443,10 +443,11 @@ func warm_effects(at: Vector3, previews: Node3D) -> void:
     cue.global_position = at + Vector3.UP
     cue.show()
     # Palm/parry ink uses a vertex-color variant distinct from the beam.
-    var ink := MeshInstance3D.new()
-    ink.mesh = BoxMesh.new()
-    ink.material_override = view.pigment
-    previews.add_child(ink)
+    if view.get("pigment"):  # palm ink only exists where the palm is installed
+        var ink := MeshInstance3D.new()
+        ink.mesh = BoxMesh.new()
+        ink.material_override = view.pigment
+        previews.add_child(ink)
     var gust := MeshInstance3D.new()
     gust.mesh = SphereMesh.new()
     gust.material_override = preload("res://scripts/teknium_force_projectile.gd").air_material()

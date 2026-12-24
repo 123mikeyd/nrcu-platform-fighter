@@ -1,3 +1,5 @@
+> Old version, kept as history. [Play the current version, v0.7.5](https://legends.123mikeyd.com/v0.7.5/).
+
 # NRCU v0.6.1 — unfinished alpha tester
 
 > An unfinished alpha for friends and community testers. Please expect rough edges and report what breaks.
@@ -43,7 +45,7 @@ Try menus, costume cycling, stage Back, ordinary combat, results/rematch and Sto
 
 ## Download
 
-**[Play in your browser](https://123mikeyd.github.io/nrcu-platform-fighter/)** · [Windows download and checksums](https://github.com/123mikeyd/nrcu-platform-fighter/releases/tag/v0.6.1)
+[Play the current version, v0.7.5](https://legends.123mikeyd.com/v0.7.5/)
 
 The first browser load is large. Keep the tab open, use landscape on phones, and try Windows if your browser struggles.
 

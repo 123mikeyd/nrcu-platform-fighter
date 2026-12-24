@@ -1,3 +1,5 @@
+> Old version, kept as history. [Play the current version, v0.7.5](https://legends.123mikeyd.com/v0.7.5/).
+
 # v0.3-web.3 — combined browser alpha
 
 This prerelease combines mobile input and static menu presentation with Doge Man's counter and Teknium's revised special kit. It remains an unfinished alpha; previous Web and Windows releases are preserved.

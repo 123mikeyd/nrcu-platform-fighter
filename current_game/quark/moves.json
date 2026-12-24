@@ -1,0 +1,21 @@
+{
+  "overload": {"charge_seconds": 1.5, "range": 2.25, "damage_min": 6.0, "damage_max": 25.0, "push_min": 4.0, "push_max": 10.0, "full_self_damage": 8.0, "recovery": 0.62},
+  "rings": {"max_live": 5, "lifetime": 9.0},
+  "phase_rush": {"speed": 14.0, "base_distance": 2.6, "distance_per_ring": 1.2, "max_distance": 7.4, "damage": 5.0, "push": 4.5, "recovery": 0.36},
+  "collapse": {"max_range": 5.2, "max_rise": 3.2, "recovery": 0.36, "whiff_recovery": 0.22},
+  "quantum_leap": {"ring_count": 3, "reach": 2.5, "rise": 3.1, "recovery": 0.48},
+  "normals": {
+    "PALM STRIKE": {"duration": 0.34, "hits": [[0.10, 0.19, 5.0, 1.8, 0.25]], "limb": "LeftHand", "offset": [0.14, 0.02], "radius": 0.22, "step": [0.02, 0.12, 3.4], "next": "SPARK CROSS", "next_at": 0.20},
+    "SPARK CROSS": {"duration": 0.32, "hits": [[0.08, 0.17, 4.0, 1.4, 0.25]], "limb": "RightHand", "offset": [0.18, 0.02], "radius": 0.25, "step": [0.0, 0.12, 5.4], "next": "RING BREAKER", "next_at": 0.18},
+    "RING BREAKER": {"duration": 0.52, "hits": [[0.14, 0.26, 8.0, 6.0, 0.42]], "limb": "RightHand", "offset": [0.34, 0.0], "radius": 0.40, "step": [0.02, 0.17, 5.4]},
+    "PHASE SWIPE": {"duration": 0.48, "hits": [[0.15, 0.25, 10.0, 5.6, 0.30]], "limb": "RightHand", "offset": [0.36, 0.0], "radius": 0.34, "step": [0.05, 0.18, 2.6]},
+    "SPARK UPPERCUT": {"duration": 0.46, "hits": [[0.10, 0.24, 8.0, 5.2, 1.6]], "limb": "RightHand", "offset": [0.20, 0.22], "radius": 0.36, "column": 0.62, "step": [0.02, 0.10, 1.6]},
+    "ENERGY SWEEP": {"duration": 0.44, "hits": [[0.13, 0.25, 7.0, 3.6, 0.55]], "limb": "RightHand", "offset": [0.40, -0.10], "radius": 0.33},
+    "PHASE LUNGE": {"duration": 0.52, "hits": [[0.09, 0.28, 9.0, 5.8, 0.38]], "limb": "RightHand", "offset": [0.24, 0.0], "radius": 0.36, "dash": 10.5},
+    "CRACKLING FIELD": {"air": true, "duration": 0.50, "hits": [[0.08, 0.16, 4.0, 1.0, 0.35], [0.24, 0.34, 6.0, 4.6, 0.45]], "limb": "Spine1", "offset": [0.0, -0.22], "radius": 1.0, "around": true, "land": 0.08},
+    "PHASE SLASH": {"air": true, "duration": 0.46, "hits": [[0.12, 0.24, 9.0, 5.0, 0.28]], "limb": "RightHand", "offset": [0.36, 0.0], "radius": 0.36, "land": 0.10},
+    "BACK-PHASE ELBOW": {"air": true, "duration": 0.42, "hits": [[0.10, 0.21, 10.0, 5.6, 0.30]], "limb": "LeftForeArm", "offset": [0.48, -0.10], "radius": 0.42, "back": true, "land": 0.10},
+    "ENERGY POP": {"air": true, "duration": 0.42, "hits": [[0.10, 0.23, 8.0, 4.4, 1.7]], "limb": "RightHand", "offset": [0.0, 0.24], "radius": 0.56, "around": true, "land": 0.08},
+    "PHASE DIVE": {"air": true, "duration": 0.62, "hits": [[0.13, 0.54, 10.0, 5.4, -0.55]], "limb": "RightFoot", "offset": [0.0, -0.06], "radius": 0.36, "around": true, "dive": 13.0, "land": 0.20}
+  }
+}

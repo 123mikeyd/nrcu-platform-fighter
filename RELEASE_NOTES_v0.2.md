@@ -1,3 +1,5 @@
+> Old version, kept as history. [Play the current version, v0.7.5](https://legends.123mikeyd.com/v0.7.5/).
+
 # v0.2 — unfinished alpha playtest
 
 **This game is not finished.** This is an early Windows playtest, not a stable or complete release. Expect incomplete fighters, provisional balance, visual rough edges, and bugs.

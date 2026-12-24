@@ -1,91 +1,146 @@
-# 🎮 NRCU Platform Fighter — How to Play
+# How to play v0.7.5
 
-Current instructions for the **v0.6.1 alpha**. See the [release notes and current playtest checklist](PATCH_NOTES_v0.6.1.md). Physical-controller and real-phone acceptance remain unverified.
+[Play the game](https://legends.123mikeyd.com/v0.7.5/) · [What's new](docs/patch-v0.7.5.md)
 
 ## Buttons
 
-| | Move / aim | Jump | Basic | Special |
-|---|---|---|---|---|
-| **Player 1 (keyboard)** | WASD | Space or W | F | G |
-| **Player 2 (keyboard)** | Arrow keys | Enter or Up | K | L |
-| **Gamepad** | Stick or D-pad | A | X | B |
-| **Touch (phone)** | On-screen pad | Up | Attack | Special |
+| | Move / aim | Jump | Basic | Special | Taunt |
+|---|---|---|---|---|---|
+| **Player 1** | WASD | Space | J or F | K or G | E |
+| **Player 2** | Arrow keys | Enter | , (comma) | . (period) | ; |
+| **Gamepad** | Stick or D-pad | X or Y | A | B | RB |
 
-- **Direction + attack changes your move.** Neutral, side, up and down each do something different, on the ground and in the air.
-- **Arrows below mean a direction:** ↔ = side (A/D) · ↑ = up (W) · ↓ = down (S). On a gamepad that's the stick or D-pad. Example: **↔+G** = hold left or right and press G for a side special.
-- **Drop through a platform:** tap down while standing on an upper platform.
-- **Pause:** Esc (keyboard). Gamepads don't have a pause button yet.
-- **Rematch:** press R after a winner is shown.
-- **Dev Mode:** Options → Dev Mode shows move text and unlocks everyone.
-- **Players 3 and 4** need their own gamepads. Plug controllers in **before** you launch the game.
-- There's no universal shield. Some fighters have their own defensive specials instead.
+- **Direction + attack changes your move,** on the ground and in the air.
+- **Run:** tap left or right twice and hold.
+- **Drop through a platform:** tap down while standing on it.
+- **Pause:** Esc. **Rematch:** R after a winner is shown. **Keyboard layouts:** F4.
+- **Players 3 and 4** need their own gamepads. Connect them before you start the game.
+- There is no universal shield. Some fighters have defensive specials instead.
 
 ## Ledges
 
-Teknium, Doge Man and TurboFit grab ledges automatically.
-- **↑** or **toward the stage:** climb up
-- **Space:** jump off
-- **↓** or **away:** let go
-- After 4 seconds you drop, and a hit knocks you off.
+Teknium, Doge Man, Sovthpaw, Fleety and Quark grab ledges automatically. Press up or toward the stage to climb, jump to leap off, or down to let go. You can still jump again in the air after leaping off.
 
-## Fighters
+## Moves
 
-Moves below use Player 1 keys (F = basic, G = special).
+F is basic and G is special, using player 1's keys. ↔ means left or right, ↑ up, ↓ down.
 
-**⚡ Teknium**
-- F: jab → straight → scoop kick
-- G: Laser Blast. A warning line, then the beam. Works in the air. A fresh jump or fresh G press before the white flash cancels. No stored charge: every use starts fresh; holding G does not extend the warning line or cancel the move.
-- Grounded ↓+F: planted low sweep. Airborne ↓+F: descending stamp (provisional motion, awaiting art review).
-- ↔+G: Shadow Kick · ↑+G: aimed recovery
-- ↓+G: remote grenade. Press ↓+G again to detonate.
+### Teknium
 
-**🐕 Doge Man**
-- F: 6-hit boxing combo. Keep tapping F.
-- Grounded neutral G: Super Doge Punch. Tap to start a committed windup and punch; no hold-charge or voluntary early cancel. Hits and other interruptions can stop it.
-- Grounded ↓+F: cape attack, not the historical Tyson route.
-- ↔+G: flying tackle
-- ↑+G: Air Doge. A Jordan-style leap that catches an opponent and spikes them down. Afterwards he falls helpless until he lands or grabs a ledge.
-- ↓+G: finite counter. Get hit during the flash and he answers with a hook.
+F CQC (press 3×) · ↑+F Uppercut  
+↔+F Triple Uppercut Walk · ↓+F Low Sweep  
+Air F Air Kick · air ↔+F Superman Punch  
+Air ↑+F Backflip Kick · air ↓+F Stamp  
+G Optic Blast, works in air; jump or G again  
+before the white flash cancels  
+↔+G Shadow Kick · ↑+G Holy Ignition (aim it)  
+↓+G Holy Hand Grenade; fresh ↓+G detonates
 
-**🐝 GGB**
-- Five jumps; hold jump to float down slowly
-- F: double chomp · ↔+F: short sting · G: sticky goo
-- ↔+G: Wing Gust. Tap to shove, hold to blow them away. No damage.
-- ↑+G: wing rise / flip / dive / ripple
-- ↓+G: Steel form. Up to 3 s, 40% damage resistance, and any hit breaks it.
+### Doge Man
 
-**🎸 TurboFit**
-- G: charged power chord · ↔+G: sound wave
-- Grounded ↓+G: Sound Orb. Hold both Down and Special to sustain the orb and guitar performance. Release either button to end it; interruption or leaving the ground also ends the held orb. It pushes nearby opponents and reflects reflectable projectiles, not universal melee invulnerability.
-- ↑+G: Snapline grapple recovery
+F Six Piece Combo · hold ↓ all-fours  
+Ground ↑+F Flash Kick · ↔+F Roundhouse  
+Air F Superman Punch · air ↔+F Dropkick  
+Air ↑+F Backflip Kick · air ↓+F Dive Kick  
+↓+fresh F Bark; release ↓ rises  
+G Super Doge Punch: ground tap; no hold/cancel  
+↔+G Flying Tackle  
+↑+G Flame Uppercut; one recovery per airtime  
+↓+G Tyson Counter; hit during flash: hook
 
-**🥊 Bobo**
-- G: Charge Blast (hold, then release) · ↔+G: Rocket Dash
-- ↑+G: Thruster Rise recovery
-- Grounded ↔+F: Thrust Slash · grounded ↓+F: Low Claw
-- Airborne ↓+F: dedicated down-air. This is a basic attack, not a Down-special; Bobo has no ↓+G move.
+### GGB
 
-**🌘 Mephisto**
-- Grounded ↓+F: low basic attack · airborne ↓+F: Meteor Heel. Ground and air basics use the regular companion kit.
-- G: barrier / reflect · ↔+G: steerable sleep ember
-- ↑+G: paired teleport
-- ↓+G: Dream Hand (called Dream Grasp in older builds). Her shadow guardian reaches out and lulls the opponent to sleep.
+Five jumps; hold jump to float  
+F Double Chomp · ↔+F Short Sting  
+↑+F Gummy Uppercut · ↓+F Jelly Sweep  
+Air F Gummy Spin · air ↑+F Bump · air ↓+F Stinger  
+G Sticky Goo · ↔+G Wing Gust (no damage)  
+↑+G Wing Rise / flip / dive / ripple  
+↓+G Steel Form: 3s, 40% resist; any hit breaks
 
-See [current Mephisto design](docs/MEPHISTO_CURRENT_DESIGN.md) for candidate installation status and the separate Boss_Meph presentation direction. Installed routing does not mean final approval of every basic or a naturally completed Story run.
+### Sovthpaw (TurboFit)
 
-**🦆 Witcheer**
-- Grounded F: cane swipe · ↑+F: rising cane · ↓+F: low cane poke. Grounded ↔+F remains a kick.
-- On solid ground, hold Down to crouch and release it to rise. Use a fresh F press for the poke; holding F does not repeat it. On pass-through platforms, Down drops first, before the attack routes. These cane mappings are grounded basics, not replacements for the aerial kit.
-- ↔+G: coin toss · ↑+G: swim recovery · ↓+G: absorb
-- Focused cane idle/airborne lifecycle checks pass; exhaustive matchup and physical-device coverage is not claimed.
+F Jab, elbow, headbutt (press 3×)  
+↔+F Guitar Swing · run ↔+F Pit Check  
+↑+F Rising guitar swing · ↓+F Goalkeeper Kick  
+Air F Air Kick · air ↔+F Superman Punch  
+Air ↑+F Backflip Kick · air ↓+F Dive Kick  
+G Power Chord (hold to charge) · ↔+G Sound Wave  
+↑+G Snapline grapple  
+Ground: hold Down+Special for Sound Orb  
+Release either to end; interruption ends it  
+Reflects projectiles; not melee immunity
 
-**❄️ Ice Mage** (CPU only, Story mode)
-- Frost Bolt · Frost Rise
+### Mephisto
 
-## Modes
+F Nightmare Waltz (keep pressing)  
+↔+F Guardian's Backhand · hold ↓ proud  
+↑+F Midnight Uppercut · ↓+F Shadow Sweep  
+Air F Orbit Veil · air ↔+F Star Heel  
+Air ↑+F Moon Bloom · air ↓+F Falling Star  
+G Barrier · ↔+G Slumber Burst (hold, release)  
+↑+G Pair Teleport · ↓+G Dream Hand
 
-- **Versus:** up to 4 slots. Each can be a human, a CPU (easy / normal / hard) or empty. Everyone has 3 stocks. Teams need at least 3 fighters, and friendly fire is off.
-- **Story:** fight through a run of encounters. Clear it to unlock challengers.
-- **Heavy Bag:** 15 seconds, one bag. How hard can you hit?
+### Witcheer
 
-Some fighters start locked. Play the game to unlock them.
+F Cane Jab string · ↔+F Hook  
+Run ↔+F Vault · ↑+F Flick · ↓+F Trip  
+Hold ↓ crouch; release to rise; fresh F only  
+Platforms: ↓ drops first  
+G Cane Boomerang: hits going out and coming back  
+Cane away: F boxes instead  
+↔+G Coin Toss · ↑+G Air Swim · ↓+G Absorb
+
+### Don Piedro
+
+ground ↔+F Leaping RKO  
+Run ↔+F Clothesline · neutral F Chest Chops  
+Fresh F for EACH chop; holding never chains  
+Ground ↑+F Lunging Uppercut · ↓+F Leg Sweep  
+Uppercut physically rises; walls/ceilings win  
+Air F Hurricane · air ↑+F Rising Uppercut  
+Air ↓+F Bicycle Kick · air ↔+F Superman Punch  
+↔+G Ki Blast · ↑+G Rising Hurricane  
+Neutral G: ground Beam / air Final Flash  
+Final Flash braces knees; fires downward  
+↓+G ground Spirit Bomb: hold, release to throw  
+Hold neutral G to charge; release to fire  
+One victim; first solid stops beam; no splash
+
+### Flownium
+
+F Quick Jab, then Backhand Swipe  
+↔+F Overhead Chop · run ↔+F Thruster Shoulder  
+↑+F Piston Uppercut · ↓+F Hydraulic Sweep  
+Air F Superman · air ↔+F Drop Kick  
+Air ↑+F Backflip · air ↓+F Down Kick  
+G Claw Blast (hold, release) · ↔+G Thruster  
+↑+G Thruster recovery · ↓+G Bomb Drop
+
+### Fleety
+
+F Business Casual (press 3×)  
+Elbow, then kicks. A 4th press spends a Last Cent  
+↔+F Executive Decision · run ↔+F Late for Work  
+↑+F Promotion · ↓+F Budget Cuts  
+Air F Spinning Double Kick · air ↑+F Scissors  
+Air forward+F Flying Dropkick · air back+F Rear Heel  
+Air ↓+F Two-Foot Stomp  
+G Loose Change · ↔+G Overdraft  
+↑+G Corporate Ladder · ↓+G Insufficient Funds  
+The spinning coin means he is holding a Last Cent:  
+check a hit with ↓+G to earn it
+
+### Quark
+
+F Palm Strike, Spark Cross, Ring Breaker  
+↔+F Phase Swipe · run ↔+F Phase Lunge  
+↑+F Spark Uppercut · ↓+F Energy Sweep  
+Air F Crackling Field · air ↑+F Energy Pop  
+Air forward+F Phase Slash  
+Air back+F Back-Phase Elbow · air ↓+F Phase Dive  
+G Overload (hold); a full charge costs him 8%  
+↔+G Phase Rush: farther with rings out,  
+and each ring it crosses bursts  
+↑+G Quantum Leap leaves three rings  
+↓+G Collapse: jump to the nearest ring in reach

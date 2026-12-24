@@ -27,7 +27,7 @@ func run():
         game.setup.level.select(game.SetupScript.LEVEL_IDS.find(level)); game.start_match(slots.duplicate(true), false); game._cancel_ready()
         await physics_frame
         var a = game.player_one; var b = game.player_two
-        if level == "toy_room": check(sees_shelf(game.stage_theme), "figurine picture is mounted behind the Toy Shelf fight")
+        if level == "toy_room": check(game.stage_theme.get_node("ToyRoom/Toy_teknium").global_position.z < -20.0 and not sees_shelf(game.stage_theme), "the toys stand on shelves well behind the fight, and the old picture is gone")
         else:
             var bank = game.stage_theme.get_node("EarthBanks")
             var floor_shape = game.get_node("MainPlatform").get_child(1)

@@ -129,6 +129,8 @@ static func strike(actor, key: String, a: Vector3, b: Vector3, radius: float, da
 	rec.grounded = actor.is_grounded()
 	var sample := [a, b, radius]
 	rec.samples.append(sample)
+	var _dev = actor.get_node_or_null("/root/DevMode")
+	if _dev != null: _dev.report_hitbox(actor, a, radius, "active", b, 3)
 	if float(actor.hitstun) > 0.0: return
 	if CLANK_ENABLED and rec.grounded:
 		for oid in _rec.keys():

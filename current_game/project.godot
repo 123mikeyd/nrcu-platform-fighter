@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/name="Legends of Nous Research v0.7 Lite"
+config/name="Legends of Nous Research v0.7.5 Alpha"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="Legends_of_Nous_Research_Containment"
 config/description="Original 2.5D NRCU platform-fighter prototype"
@@ -19,8 +19,6 @@ config/features=PackedStringArray("4.7")
 
 [autoload]
 
-MusicDirector="*res://scripts/music_director.gd"
-
 MatchPreparation="*res://scripts/match_preparation.gd"
 
 FrontendCache="*res://scripts/frontend_cache.gd"
@@ -28,6 +26,8 @@ FrontendCache="*res://scripts/frontend_cache.gd"
 MobileTouch="*res://scripts/mobile_touch.gd"
 DevMode="*res://scripts/dev_mode.gd"
 GameSettings="*res://scripts/game_settings.gd"
+MusicDirector="*res://scripts/music_director.gd"
+UiSound="*res://scripts/ui_sound.gd"
 
 [display]
 

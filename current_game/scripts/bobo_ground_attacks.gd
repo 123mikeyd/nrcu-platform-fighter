@@ -78,6 +78,8 @@ func step_velocity() -> float:
 	var pace := 2.0 if actor.look and move == "jab" else 1.0
 	return pace * attack_facing * float(m.step) / ((m.step_to - m.step_from) * F)
 
+# The selected reverse audition starts at source frame 10.5. Mirror the existing
+# contact interval [6, 8.5] into this clock, not onto a different swing.
 const FLOW_REVERSE_FROM := 10.5
 func move_data() -> Dictionary:
 	if move == "backhand" and actor.look:
@@ -195,9 +197,7 @@ func tick(delta: float) -> void:
 	var m: Dictionary = move_data()
 	var start_t := elapsed
 	var advance := delta
-	if actor.look and move == "jab":
-		# Compress anticipation only. Keep every contact sample and the original follow-through.
-		advance += minf(delta, maxf(0., (m.from * F - start_t) * .5))
+	if actor.look and move == "jab": advance += minf(delta, maxf(0., (m.from * F - start_t) * .5))
 	var end_t := minf(start_t + advance, duration())
 	var lo := maxf(start_t, m.from * F)
 	var hi := minf(end_t, m.to * F)
@@ -219,9 +219,7 @@ func tick(delta: float) -> void:
 		if was_jab: since_jab = 0.0
 		if chain: start("backhand")
 
-func query() -> void:
-	var m: Dictionary = move_data()
-	if not active or elapsed < m.from * F - 0.000001 or elapsed > m.to * F + 0.000001: return
+func donor_shape() -> ConvexPolygonShape3D:
 	var v = view()
 	var sk: Skeleton3D = v.contact.sk
 	var event: Dictionary = actor.thrust_manifest.hits[0] # measured right-claw surface hull, bone-local
@@ -245,6 +243,16 @@ func query() -> void:
 			for axis in [Vector3.UP,Vector3.RIGHT,Vector3.BACK]:
 				points.append(center+axis*.24);points.append(center-axis*.24)
 	shape.points = points
+	return shape
+
+func query() -> void:
+	var m: Dictionary = move_data()
+	if not active or elapsed < m.from * F - 0.000001 or elapsed > m.to * F + 0.000001: return
+	var shape: ConvexPolygonShape3D
+	if move in ["jab", "backhand"] and actor.has_method("glove_shape"):
+		shape = actor.glove_shape(move, elapsed, attack_facing)
+	else:
+		shape = donor_shape()
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = shape
 	q.transform = Transform3D(Basis.IDENTITY, actor.global_position)
