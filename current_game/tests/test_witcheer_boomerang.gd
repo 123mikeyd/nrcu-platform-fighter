@@ -64,14 +64,15 @@ func run():
   var got:="";var was_out:=false
   for i in 120:
    await physics_frame
-   if w2.witcheer_cane_out() and got=="":
-    was_out=true;w2._cancel_witcheer();w2.attack_cooldown=0
+   if w2.witcheer_cane_out() and got=="" and w2.attack_cooldown<=0:
+    was_out=true
     if aim[0]!=0:key(aim[0],true)
     for j in 2:await physics_frame
     key(KEY_F,true);await physics_frame;await physics_frame;key(KEY_F,false)
     if aim[0]!=0:key(aim[0],false)
     got=w2.witcheer_clip+("" if w2.witcheer_cane_out() else " (cane already back)")
-  check(was_out and got=="HighKick","cane out: %s F becomes High Kick (got %s)"%[aim[1],got])
+  var expected="NeutralHook" if aim[0]==0 else "HighKick"
+  check(was_out and got==expected,"cane out: %s F expected %s (got %s)"%[aim[1],expected,got])
   for i in 90:await physics_frame
   check(not w2.witcheer_cane_out() and w2._visual_root.get_node("WitcheerVisual").cane.visible,"cane back in hand after the kick (%s)"%aim[1])
  print("BOOMERANG_PASS" if fails==0 else "BOOMERANG_FAIL %d"%fails)

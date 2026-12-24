@@ -3,7 +3,7 @@ extends "res://scripts/identity_match_setup.gd"
 # Character-select art follows the approved temple layout.
 # This layer only restyles and re-lays-out the inherited two-page setup. Slots, validation, unlocks,
 # devices, costumes, keys and the match handoff all stay in the scripts it extends.
-# Character-select art follows the approved temple layout.
+# Static art is baked from that layout.
 const ART := "res://assets/select_temple/"
 const STAGE_ART := "res://assets/select_identity/stage_"
 const PG := [[Color("e25058"), Color("6d1420")], [Color("4a9bea"), Color("143a78")], [Color("efc044"), Color("8a560c")], [Color("52c07c"), Color("17532f")]]
@@ -178,18 +178,18 @@ func _build_fighter_page() -> void:
 	mode.position = Vector2(1072, 18); mode.size = Vector2(168, 30)
 	pill(mode, NAVY, CYAN, Color("cfeaf2"), 14, 15)
 	# roster inside the temple
-	tile_width = 125.0
+	tile_width = floorf((1056.0 - 8.0 * (ORDER.size() - 1)) / ORDER.size())   # 125 for eight fighters
 	roster.position = Vector2(112, 126); roster.size = Vector2(1056, 140)
 	roster.add_theme_constant_override("separation", 8)
 	for id in ORDER:
 		var b: Button = tiles[id]
-		b.custom_minimum_size = Vector2(125, 140)
+		b.custom_minimum_size = Vector2(tile_width, 140)
 		var p: TextureRect = b.get_node("Portrait")
-		p.position = Vector2(3, 3); p.size = Vector2(119, 108); p.stretch_mode = TextureRect.STRETCH_SCALE
-		p.texture = head(figure_texture(id, Config.default_costume(id))) if id == "flownium" else tex(ART + "tile_" + id + ".png")
+		p.position = Vector2(3, 3); p.size = Vector2(tile_width - 6, 108); p.stretch_mode = TextureRect.STRETCH_SCALE
+		p.texture = head(figure_texture(id, Config.default_costume(id))) if id in ["flownium", "fleety", "quark"] else tex(ART + "tile_" + id + ".png")
 		var nm: Label = b.get_node("Name")
-		nm.position = Vector2(3, 111); nm.size = Vector2(119, 26)
-		nm.add_theme_font_override("font", f_imp); nm.add_theme_font_size_override("font_size", 17)
+		nm.position = Vector2(3, 111); nm.size = Vector2(tile_width - 6, 26)
+		nm.add_theme_font_override("font", f_imp); nm.add_theme_font_size_override("font_size", 15 if ORDER.size() > 8 else 17)
 		nm.uppercase = true; nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; nm.clip_text = true
 		var bar := StyleBoxFlat.new(); bar.bg_color = INK; bar.border_color = GOLD_LO; bar.border_width_top = 2
 		nm.add_theme_stylebox_override("normal", bar)
@@ -405,7 +405,7 @@ func _apply_cards() -> void:
 			full.size = ts * k
 			full.position = Vector2(centre - full.size.x * 0.5, floor_y - full.size.y)
 		place_plate(c.plate, Rect2(-3, 239.0 if two else 270.0, w + 6, 46))
-		c.plate.label.text = "Bobo" if Config.fighter_id(shown, costume) == "bobo" else display_name(shown)
+		c.plate.label.text = display_name(shown)
 		c.plate.label.add_theme_font_size_override("font_size", {2: 36, 3: 32, 4: 28}[n])
 		c.plate.label.self_modulate.a = 1.0 if shown == id else 0.6
 		# costume row
@@ -551,7 +551,7 @@ func _build_squad() -> void:
 		var face := picture(portrait_frame, head(figure_texture(id, costume)), Rect2(2, 2, side - 4, side - 4)); face.stretch_mode = TextureRect.STRETCH_SCALE
 		var tx := 92.0 + side + 12.0
 		var big := h >= 80.0
-		var title := Label.new(); title.text = "Bobo" if Config.fighter_id(id, costume) == "bobo" else display_name(id); title.position = Vector2(tx, (h * 0.5 - 37.0) if big else (h * 0.5 - 30.0)); title.size = Vector2(440 - tx - 10, 34)
+		var title := Label.new(); title.text = display_name(id); title.position = Vector2(tx, (h * 0.5 - 37.0) if big else (h * 0.5 - 30.0)); title.size = Vector2(440 - tx - 10, 34)
 		title.mouse_filter = Control.MOUSE_FILTER_IGNORE; row.add_child(title)
 		style_plate_label(title, 28 if big else 24, PG[i][1])
 		var human: bool = rows[i].kind.selected == 0

@@ -1,5 +1,8 @@
 extends RefCounted
 
+# Mike 12-18: "hat off". The hat node is still built (its transform is a reference frame), but it is hidden
+# and the brim-touch / hat-tip gestures are skipped so no hand reaches for a missing brim. true = hat back.
+const SHOW_HAT := false
 var active := false
 var rig: Skeleton3D
 var hat: Node3D
@@ -23,6 +26,7 @@ func install(v, skeleton: Skeleton3D) -> void:
     var head := rig.get_bone_global_pose(rig.find_bone("Head"))
     socket.transform = Transform3D(head.basis.inverse(), head.basis.inverse() * Vector3(0, 24, 1))
     hat = Node3D.new()
+    hat.visible = SHOW_HAT
     socket.add_child(hat)
     var felt := Color("241828")
     _tier(20, 20, 2.1, 0, felt)
@@ -140,7 +144,7 @@ func _style(v) -> void:
     if impact < 0.54:
         touch = maxf(touch,smoothstep(0.04,0.19,impact)*(1-smoothstep(0.34,0.54,impact)))
         hat.rotation.z = -0.34*(1-smoothstep(0.18,0.32,impact))
-    if touch > 0:
+    if touch > 0 and SHOW_HAT:
         hat.rotation.x = 0.31*tip - 0.13*grip
         _tilt("Head",Vector3.RIGHT,0.12*tip)
         _touch_brim(touch)

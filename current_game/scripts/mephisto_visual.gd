@@ -6,6 +6,7 @@ const VISUAL_SCALE=1.25
 const FLOOR_OFFSET=.04
 const COMPANION_MODE=true
 var companion
+var taunt_loom:=0.0 # 0-1: guardian rises over her during the taunt
 var model:Node3D
 var animation_player:AnimationPlayer
 var current_clip="Idle"

@@ -840,6 +840,43 @@ func is_grounded() -> bool:
                 return true
     return false
 
+# A teleport can end inside somebody. In the air each body then counts as the other's lift and both
+# shoot about 20 m up. Only after a teleport, let the two pass through each other until they are
+# clear or both standing. Ordinary jumps and falls never get here, so bodies stay solid.
+const TELEPORT_STEP := 0.35   # nobody travels this far in one tick by moving
+var _slid_to := Vector3.INF
+var _overlapped: Array[Node3D] = []
+func _teleported() -> bool:
+    return _slid_to.is_finite() and global_position.distance_to(_slid_to) > TELEPORT_STEP
+
+func _release_overlap() -> void:
+    for i in range(_overlapped.size() - 1, -1, -1):
+        var other := _overlapped[i]
+        if is_instance_valid(other) and _sunk_into(other) and not (is_grounded() and other.is_grounded()): continue
+        if is_instance_valid(other): remove_collision_exception_with(other)
+        _overlapped.remove_at(i)
+    for other in get_tree().get_nodes_in_group("fighters"):
+        if other == self or other in _overlapped or not other is CharacterBody3D or not other.has_method("_teleported"): continue
+        if not (_teleported() or other._teleported()) or (is_grounded() and other.is_grounded()): continue
+        if _sunk_into(other) and not other in get_collision_exceptions():
+            add_collision_exception_with(other)
+            _overlapped.append(other)
+
+func _sunk_into(other: Node3D) -> bool:
+    var mine := _body_capsule(self)
+    var theirs := _body_capsule(other)
+    if mine == null or theirs == null: return false
+    var a: CapsuleShape3D = mine.shape
+    var b: CapsuleShape3D = theirs.shape
+    var gap := theirs.global_position - mine.global_position
+    var rise := maxf(0.0, absf(gap.y) - (a.height + b.height) * 0.5 + a.radius + b.radius)
+    return Vector2(gap.x, rise).length() < a.radius + b.radius
+
+static func _body_capsule(body: Node) -> CollisionShape3D:
+    for child in body.get_children():
+        if child is CollisionShape3D and child.shape is CapsuleShape3D: return child
+    return null
+
 func _apply_head_slip() -> void:
     if not _floor_contacts_valid or is_grounded() or velocity.y > 0:
         _head_slip_direction = 0
@@ -896,6 +933,7 @@ var _sound_orb_visual: Node3D
 const BODY_PILL_DEFAULT := Vector2(0.55, 1.8)
 const BODY_PILL := {"ggb": Vector2(0.55, 1.55), "bobo": Vector2(0.85, 2.6)}
 const MOVE_SPEED := 8.5
+var run_dash = preload("res://scripts/run_dash.gd").new() # double-tap to run
 const GROUND_ACCELERATION := 65.0
 const AIR_ACCELERATION := 32.0
 const JUMP_SPEED := 10.5
@@ -933,6 +971,9 @@ func _ready() -> void:
     add_child(ssb_movement)
     if character_id in preload("res://scripts/ledge_grab.gd").CONFIG:
         ledge_grab = preload("res://scripts/ledge_grab.gd").new()
+        ledge_grab.name = "LedgeGrab"
+    elif character_id in preload("res://scripts/procedural_ledge.gd").BODIES:
+        ledge_grab = preload("res://scripts/procedural_ledge.gd").new()
         ledge_grab.name = "LedgeGrab"
     if character_id == "witcheer":
         witcheer_moves = JSON.parse_string(FileAccess.get_file_as_string("res://assets/witcheer/move_manifest.json")).moves
@@ -1053,6 +1094,7 @@ func _ready() -> void:
         crouch_pose = preload("res://scripts/witcheer_crouch.gd").new()
         crouch_pose.name = "ApprovedCrouch"
         add_child(crouch_pose)
+    preload("res://scripts/fighter_sound.gd").of(self)
     if character_id in ["teknium", "doge_man", "turbofit", "mephisto"]:
         crouch_pose = preload("res://scripts/mephisto_crouch.gd").new() if character_id == "mephisto" else preload("res://scripts/crouch_pose.gd").new()
         crouch_pose.name = "ApprovedCrouch"
@@ -1085,9 +1127,6 @@ var _short_suppressed: Dictionary = {}
 
 func _short_action(event: InputEvent) -> String:
     if control_type != "human": return ""
-    if reaction_recovery:
-        if input_device >= 0 and event is InputEventJoypadButton and event.device == input_device and event.button_index == JOY_BUTTON_LEFT_SHOULDER: return "parry"
-        if input_device < 0 and player_index in [1,2] and event is InputEventKey and event.keycode == (KEY_H if player_index == 1 else KEY_SLASH): return "parry"
     return preload("res://scripts/arcade_input.gd").action(event, player_index, input_device)
 
 func _input(event: InputEvent) -> void:
@@ -1123,7 +1162,6 @@ func _short_eligible(action: String) -> bool:
     if action == "attack" and character_id == "witcheer" and witcheer_style.name in ["CaneJab", "DoubleTap"]: return true
     if action == "attack" and don_selected_kit and don_selected_kit.active and don_selected_kit.move == "neutral": return true
 
-    if action == "special" and reaction_recovery and reaction_recovery.palm_ready(): return true
     var combo: bool = action == "attack" and ((doge_ground_basic and not doge_ground_basic.clip.is_empty()) or not doge_attack_clip.is_empty() or (reaction_recovery and reaction_recovery.lab_move in ["side_basic", "jab"]))
     return attack_cooldown <= 0 or combo or charging
 
@@ -1293,6 +1331,7 @@ func _physics_process(delta: float) -> void:
     if not left_down and not right_down:
         left_down = _sample_short.has("left")
         right_down = _sample_short.has("right")
+    run_dash.watch(left_down, right_down)
     var up_down: bool = input.up
     var down_down: bool = input.down
     var jump_down: bool = input.jump or (up_down and not _aim_only() and not _short_suppressed.has("up"))
@@ -1354,6 +1393,7 @@ func _physics_process(delta: float) -> void:
     elif control_lane == "casting":
         velocity.x = move_toward(velocity.x, 0, GROUND_ACCELERATION * delta)
     elif control_lane == "hitstun":
+        run_dash.stop()
         SsbClankScript.rebound_step(self, delta) # SSB clank rebound slide friction (no-op otherwise)
         hitstun -= delta
         if hit_feel: hit_feel.flinch_step(delta)
@@ -1380,7 +1420,7 @@ func _physics_process(delta: float) -> void:
                 acceleration = 185.0 if velocity.x * move_axis < 0.0 else 130.0
             elif move_axis != 0.0:
                 acceleration = 46.0
-        velocity.x = move_toward(velocity.x, (move_axis * MOVE_SPEED * ground_speed_multiplier() if decision.movement_allowed() else 0.0), acceleration * delta)
+        velocity.x = move_toward(velocity.x, (move_axis * run_dash.speed(self, move_axis, MOVE_SPEED * ground_speed_multiplier()) if decision.movement_allowed() else 0.0), acceleration * delta)
         if absf(move_axis) > 0.1 and not charging and not _torpedo_committed() and not drop_committed and not witcheer_turn_edge and witcheer_clip != "TurnaroundKick":
             facing = signf(move_axis)
             if _visual_root:
@@ -1448,10 +1488,12 @@ func _physics_process(delta: float) -> void:
     _update_platform_collisions(delta)
     if ggb_combat: ggb_combat.before_move(delta)
     if not (ggb_combat and drop_committed): _apply_head_slip()
+    _release_overlap()
 
     var wind_applied := wind_push_x
     velocity.x += wind_applied
     move_and_slide()
+    _slid_to = global_position
     velocity.x -= wind_applied
     wind_push_x *= exp(-WIND_DECAY * delta)
     if absf(wind_push_x) < 0.02: wind_push_x = 0.0
@@ -1633,9 +1675,6 @@ func receive_hit(hit_damage: float, direction: Vector3, base_knockback: float) -
     if counter_blocked_hit: return
     if is_knockdown_protected(): return
     if mephisto_moves and mephisto_moves.girl_magic and mephisto_moves.girl_magic.protected_window(): return
-    if reaction_recovery and not collateral and reaction_recovery.intercept_palm(source,hit_damage):
-        counter_blocked_hit = true
-        return
     last_damage_source = source
     if don_reflect: don_reflect.cancel()
     if ggb_combat: hit_damage *= ggb_combat.resistance()
@@ -1809,7 +1848,13 @@ func _clear_move_state() -> void:
     _update_move_visuals(0, true)
 
 func ground_speed_multiplier() -> float:
-    var multiplier := 0.58 if mephisto_moves and mephisto_moves.demon_form else 1.0
+    var multiplier := 1.0
+    if mephisto_moves and mephisto_moves.demon_form:
+        multiplier = 0.58
+    elif mephisto_moves:
+        multiplier = 6.0 / MOVE_SPEED    # Mike 12-17: Mephisto base run 6.0
+    if character_id == "turbofit":
+        multiplier *= 5.0 / MOVE_SPEED   # Mike 12-17: Sovthpaw run 5.0 (down from 7.5)
 
     if character_id == "witcheer" and is_grounded() and witcheer_cane_out(): multiplier *= 1.16
     if character_id == "don_piedro" and is_grounded(): multiplier *= 0.8
@@ -1861,7 +1906,7 @@ func try_jump() -> bool:
     _update_move_visuals()
     return true
 
-const AIR_CUSHION_STYLE := {"teknium": "ring", "doge_man": "puff", "turbofit": "whoosh"}
+const AIR_CUSHION_STYLE := {"teknium": "ring", "doge_man": "puff", "turbofit": "whoosh", "don_piedro": "puff", "witcheer": "puff", "mephisto": "whoosh", "bobo": "whoosh", "fleety": "puff", "quark": "ring"}
 var air_cushion_fx: Node3D
 func _prepare_air_cushion() -> void:
     if not air_cushion_fx:
@@ -2471,7 +2516,7 @@ func basic_attack(aim: Vector2, airborne: bool) -> void:
         var review_view = _visual_root.get_node_or_null("TurboFitVisual")
         if review_view and review_view.guitar_moves:
             review_view.guitar_moves.side_requested = not airborne and absf(aim.x) > 0.1 and absf(aim.y) <= 0.1
-        swing_windup = 0.28
+        swing_windup = 0.32   # Mike 12-17: 0.28 -> 0.32 (slow the big guitar swing a touch)
         attack_cooldown = 0.8
         last_move = "GUITAR SWING"
     else:

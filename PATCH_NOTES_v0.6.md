@@ -1,3 +1,5 @@
+> Old version, kept as history. [Play the current version, v0.7.5](https://legends.123mikeyd.com/v0.7.5/).
+
 # 📜 PATCH v0.6 — LEDGES ARE HERE!
 
 *The fighters finally learned how to hold on.*

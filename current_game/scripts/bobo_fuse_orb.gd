@@ -62,6 +62,7 @@ func _physics_process(delta: float) -> void:
 func explode() -> void:
 	if exploded or not is_instance_valid(source): return
 	exploded = true
+	preload("res://scripts/fighter_sound.gd").play(source, "explosion", -7.0)
 	visual.scale = Vector3.ONE * (EXPLOSION_RADIUS / 0.16) # first damaging frame already shows the full blast
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

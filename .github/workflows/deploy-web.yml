@@ -1,4 +1,5 @@
-name: Deploy reviewed Web archive
+name: Send the old Pages address to the current game
+# The game is hosted at legends.123mikeyd.com. This address used to serve an older version.
 on:
   workflow_dispatch:
 permissions: {}
@@ -6,64 +7,20 @@ concurrency:
   group: github-pages
   cancel-in-progress: false
 env:
-  RELEASE_TAG: rain-street-20261109
-  RECEIPT_SHA: 65d6ccc2ee37aaa85ba8220aa6f1ba6b962b0fb3
-  ARCHIVE: RainStreet-20261109-Web.zip
-  ARCHIVE_SHA256: d6a7adcd96182cbdb66d6fb0cb266bce0739b4a5cad5da1c06f92bf45764f6e2
+  GAME_URL: https://legends.123mikeyd.com/v0.7.5/
 jobs:
   package:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    permissions:
-      contents: read
+    timeout-minutes: 5
     steps:
-      - name: Download fixed reviewed release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+      - name: Write the redirect
         shell: bash
         run: |
           set -euo pipefail
-          test "$(gh api "repos/$GH_REPO/git/ref/tags/$RELEASE_TAG" --jq '.object.sha')" = "$RECEIPT_SHA"
-          gh release download "$RELEASE_TAG" --repo "$GH_REPO" --pattern "$ARCHIVE" --dir "$RUNNER_TEMP/download"
-          cd "$RUNNER_TEMP/download"
-          printf '%s  %s\n' "$ARCHIVE_SHA256" "$ARCHIVE" | sha256sum --check --strict
-      - name: Validate and extract exact site
-        shell: python
-        run: |
-          import hashlib, json, os, stat, zipfile
-          from pathlib import Path, PurePosixPath
-          root = Path(os.environ['RUNNER_TEMP'])
-          archive = root / 'download' / os.environ['ARCHIVE']
-          site = root / 'site'
-          with zipfile.ZipFile(archive) as z:
-              infos = z.infolist()
-              names = [i.filename for i in infos]
-              assert len(names) == len(set(names)) == 15, 'Unexpected or duplicate members'
-              assert sum(i.file_size for i in infos) == 972101902, 'Unexpected site size'
-              for i in infos:
-                  p = PurePosixPath(i.filename)
-                  assert not p.is_absolute() and '..' not in p.parts
-                  assert '\\' not in i.filename and ':' not in i.filename
-                  assert not i.is_dir() and stat.S_ISREG(i.external_attr >> 16), 'Non-regular member'
-                  assert 0 <= i.file_size < 1_000_000_000
-              manifest = json.loads(z.read('manifest.json'))
-              assert set(manifest) == {'engine', 'preset', 'threaded', 'files', 'total_bytes'}
-              assert manifest['threaded'] is False
-              assert json.loads(z.read('build.json'))['release_commit'] == os.environ['RECEIPT_SHA']
-              entries = manifest['files']
-              assert len(entries) == 14
-              assert set(names) == {e['file'] for e in entries} | {'manifest.json'}
-              assert sum(e['bytes'] for e in entries) == manifest['total_bytes'] == 972099615
-              for e in entries:
-                  data = z.read(e['file'])
-                  assert len(data) == e['bytes']
-                  assert hashlib.sha256(data).hexdigest() == e['sha256'], e['file']
-              assert {'index.html', 'index.wasm', 'index.pck', 'index.js'} <= set(names)
-              site.mkdir()
-              z.extractall(site)
-          print('Verified 15 files, 972101902 bytes; exact reviewed archive and manifest hashes.')
+          mkdir -p "$RUNNER_TEMP/site"
+          printf '<!doctype html><meta charset="utf-8"><title>The Legends of Nous Research</title><link rel="canonical" href="%s"><meta http-equiv="refresh" content="0; url=%s"><p><a href="%s">Play The Legends of Nous Research</a></p>\n' "$GAME_URL" "$GAME_URL" "$GAME_URL" > "$RUNNER_TEMP/site/index.html"
+          cp "$RUNNER_TEMP/site/index.html" "$RUNNER_TEMP/site/404.html"
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:

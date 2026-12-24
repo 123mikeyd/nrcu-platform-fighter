@@ -124,11 +124,15 @@ func _ready():
     dark=plain(Color("101b23"));cold=plain(Color("50747f"),true);amber=plain(Color("dba36c"),true)
 
     if preload("res://scripts/browser_scope.gd").active():
-        cyl(Vector3(3,8,-23),10.5,160,steel)
-        for y in [-9.0,9.5,23.0]: cyl(Vector3(3,y,-23),10.9,0.8,ribs)
-        var hatch := cyl(Vector3(3,5.7,-12.32),3.25,0.48,dark)
-        hatch.rotation.x=PI/2
-        box(Vector3(-16,7,-20),Vector3(10,27,9),ribs)
+        # Every current edition, desktop and browser, and Teknium's six intros. The hall below is kept but not built.
+        city = preload("res://scripts/fortress_city.gd").new()
+        for flag in OS.get_cmdline_user_args():   # playtest only: -- --fortress-turn=20 turns it red after 20 seconds
+            if flag.begins_with("--fortress-turn="): city.turn_at = flag.get_slice("=", 1).to_float()
+        add_child(city)
+        city.turned.connect(_city_turn)
+        _city_lights()
+        visibility_changed.connect(_city_air)
+        _city_air()
         set_process(false)
         return
 
@@ -286,6 +290,57 @@ func _ready():
     box(Vector3(-12,16.40,-15.20),Vector3(1.4,0.16,0.24),alloy)
     collect_detail(entrance_first,"ServiceEntryVestibuleV8")
     preload("res://scripts/fortress_static_batch.gd").build(self)
+
+var city: Node3D
+var for_intro := false   # set by encounter/director.gd: the same city, with the intro's own three lights
+var city_air := {}
+var city_platforms := {}
+## One light behind the fighters, from the daylight shaft. No shadows; it goes out with the stage.
+func _city_lights() -> void:
+    if for_intro:
+        for row in [["DeckAndMachineryKey", Vector3(-68,-32,0), "9fbbcd", 0.0], ["ActorFrontFill", Vector3(-18,15,0), "b8c7d8", 1.8], ["ActorWarmRim", Vector3(-32,155,0), "f2d6b8", 1.8]]:
+            var lamp := DirectionalLight3D.new()
+            lamp.name = row[0]; lamp.rotation_degrees = row[1]; lamp.light_color = Color(row[2]); lamp.light_energy = row[3]
+            lamp.light_cull_mask = 1
+            add_child(lamp)
+        return
+    var rim := DirectionalLight3D.new()
+    rim.name = "ShaftRim"
+    rim.shadow_enabled = false
+    add_child(rim)
+    shaft_rim = rim
+    _city_turn(city.turn)
+
+var shaft_rim: DirectionalLight3D
+func _city_turn(_amount: float) -> void:
+    if is_instance_valid(shaft_rim):
+        shaft_rim.rotation_degrees = Vector3(city.blend("rim_pitch"), 172, 0)
+        shaft_rim.light_color = city.blend("rim")
+        shaft_rim.light_energy = city.blend("rim_energy")
+    if is_visible_in_tree(): environment.ambient_light_color = city.blend("ambient")
+
+## The arena and its air are shared with the other stages, so put everything back when Fortress is hidden.
+func _city_air() -> void:
+    if city_air.is_empty():
+        for key in ["background_color", "ambient_light_color", "ambient_light_energy"]: city_air[key] = environment.get(key)
+        for id in ["MainPlatform", "LeftPlatform", "RightPlatform", "TopPlatform"]:
+            var part: MeshInstance3D = get_parent().get_node(id).get_child(0)
+            city_platforms[part] = part.material_override
+    if not is_visible_in_tree():
+        for key in city_air: environment.set(key, city_air[key])
+        for part in city_platforms: part.material_override = city_platforms[part]
+        return
+    environment.background_color = Color(0.010, 0.014, 0.030)
+    environment.ambient_light_color = city.blend("ambient")
+    environment.ambient_light_energy = 0.75
+    var slab := StandardMaterial3D.new()
+    slab.albedo_color = Color(0.052, 0.054, 0.064)
+    slab.roughness = 0.62
+    slab.metallic = 0.25
+    for part in city_platforms:
+        part.material_override = slab
+        for extra in part.get_children(): # trim an intro bolted on for its own hall
+            if extra is MeshInstance3D: extra.queue_free()
 
 # Finite mesh-only details, using the established licensed metal maps.
 func collect_detail(first: int, title: String) -> Node3D:

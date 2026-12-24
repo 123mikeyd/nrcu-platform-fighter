@@ -11,7 +11,7 @@ const PATH := "user://nrcu_unlocks.json"
 const BAG_PATH := "user://heavy_bag_best.json"
 const STARTERS := ["teknium", "turbofit", "doge_man"]
 const CHALLENGERS := ["witcheer", "mephisto"]   # all other registered fighters start available
-const NEVER_PLAYABLE: Array[String] = []   # Don is playable in the beta
+const NEVER_PLAYABLE: Array[String] = ["bobo"]   # Mike 12-18: hidden fighter, story opponent only; never unlocked
 const MEPHISTO_MATCHES := 3 # provisional assistant default; see header
 
 const GGB_MATCHES := 2
@@ -77,8 +77,7 @@ static func best_bag_score() -> int:
 
 static func earned(id: String) -> bool:
 	if ReleaseScope.active(): return ReleaseScope.available(id)
-	# Bobo has no tile of his own: he is Flownium's fourth look, and Story's first opponent.
-	if id != "bobo" and id not in load("res://scripts/roster.gd").ids(): return false
+	if id not in load("res://scripts/roster.gd").ids(): return false
 	return id not in CHALLENGERS or id in _load().get("unlocked", [])
 
 

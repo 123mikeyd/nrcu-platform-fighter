@@ -60,6 +60,9 @@ func setup(visual, id: String) -> bool:
 			for p in row: poses.append(Transform3D(Basis(Quaternion(p[3], p[4], p[5], p[6])).scaled(Vector3(p[7], p[8], p[9])), Vector3(p[0], p[1], p[2])))
 			stance.append(poses)
 	_measure_emitters(entry)
+	if actor.get_script() and actor.get_script().resource_path == "res://scripts/flownium_player.gd":
+		var ink = load("res://scripts/flownium_melee_ink.gd").new()
+		ink.name = "FlowniumMeleeInk"; add_child(ink)
 	return true
 
 func _measure_emitters(entry: Dictionary) -> void:

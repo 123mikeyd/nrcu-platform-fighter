@@ -17,8 +17,10 @@ func tick(n:int=1):
   await physics_frame
   dog._physics_process(DT);foe._physics_process(DT)
 func fresh(face:float=1.0,gap:float=1.25,pid:int=1):
- for code in [KEY_G,KEY_PERIOD,KEY_F,KEY_K,KEY_W,KEY_S,KEY_A,KEY_D,KEY_SPACE,KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT,KEY_ENTER]:key(code,false)
+ for code in [KEY_G,KEY_PERIOD,KEY_F,KEY_COMMA,KEY_W,KEY_S,KEY_A,KEY_D,KEY_SPACE,KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT,KEY_ENTER]:key(code,false)
  dog.player_index=pid
+ # Even a non-bot "dummy" polls its slot's raw keyboard controls.
+ foe.player_index=3-pid
  dog.reset_fighter(Vector3(-8,.1,0),true);foe.reset_fighter(Vector3(8,.1,0),true)
  await tick(10)
  dog.reset_fighter(Vector3(0,.02,0),true);foe.reset_fighter(Vector3(face*gap,.02,0),true)
@@ -29,6 +31,16 @@ func fresh(face:float=1.0,gap:float=1.25,pid:int=1):
 func press():
  key(KEY_G if dog.player_index==1 else KEY_PERIOD,true)
  await tick()
+func check_contact(expected:float,label:String,frame:int=53):
+ var move=dog.doge_super_punch
+ check(foe.damage_percent==expected,label+" damage="+str(expected))
+ check(move.contacts.size()==int(expected>0),label+" exact contact count")
+ if expected==0 or move.contacts.size()!=1:return
+ var hit=move.contacts[0]
+ check(hit.serial==move.serial and hit.target=="teknium",label+" current target")
+ check(hit.bone==("RightHand" if expected==37.5 else "RightForeArm"),label+" POW zone")
+ check(hit.separation<=hit.radius+hit.receiver_radius,label+" capsule overlap")
+ check(is_equal_approx(hit.time,(frame-1)*DT),label+" frame "+str(frame))
 func run():
  Engine.physics_ticks_per_second=60
  var floor_body=StaticBody3D.new();var col=CollisionShape3D.new();var box=BoxShape3D.new();box.size=Vector3(100,1,10);col.shape=box;floor_body.position.y=-.5;floor_body.add_child(col);root.add_child(floor_body)
@@ -38,25 +50,38 @@ func run():
  await tick(20)
  for face in [1.0,-1.0]:
   for pid in [1,2]:
-   for gap in [1.1,1.3,2.0,5.0,-2.0]:
+   for gap in [1.1,1.3,2.0,2.2,5.0,-2.0]:
     await fresh(face,gap,pid)
     var actual=absf(foe.position.x-dog.position.x)
     await press()
     check(dog.doge_super_punch.active and not dog.charging,"fresh neutral input starts")
     key(KEY_G if pid==1 else KEY_PERIOD,false)
-    await tick(50)
-    check(foe.damage_percent==0,"harmless through tick51")
-    await tick(90)
+    await tick(51)
+    check(foe.damage_percent==0 and dog.doge_super_punch.contacts.is_empty(),"harmless through frame52")
+    check(foe.last_move=="","no shared special input")
+    await tick(89)
     var damage=foe.damage_percent
     var contacts=dog.doge_super_punch.contacts.duplicate(true)
     rows.append({"face":face,"player":pid,"gap":gap,"actual_gap":actual,"damage":damage,"contacts":contacts})
-    check(damage in [0.0,12.5,37.5],"single hit damage only: tip 37.5 or forearm 12.5")
-    if gap>=5 or gap<0:check(damage==0,"separated/behind miss")
+    var label="face=%s P%s gap=%s"%[face,pid,gap]
+    check(is_equal_approx(actual,absf(gap)),label+" fixture spacing")
+    # Idle Teknium's extended arm is in reach at 2 m, not 2.2 m.
+    check_contact({1.1:12.5,1.3:37.5,2.0:37.5,2.2:0.0,5.0:0.0,-2.0:0.0}[gap],label)
+    if gap==2.0:check(contacts.size()==1 and contacts[0].receiver=="LeftForearmHand",label+" extended arm")
     check(not dog.doge_super_punch.active,"finite completion")
  var hits=0
  for row in rows:
   if row.damage>0:hits+=1
- check(hits>=4,"ordinary-spacing actual contacts both players/facings")
+ check(hits==12,"ordinary-spacing actual contacts both players/facings")
+
+ # Preserve the original P2 miss explicitly: P2 special also triggered Teknium's Optic Blast.
+ for face in [1.0,-1.0]:
+  await fresh(face,2.0,2)
+  key(KEY_G,true);await press();key(KEY_G,false);key(KEY_PERIOD,false)
+  await tick(51)
+  check(dog.doge_super_punch.active and foe.last_move=="OPTIC BLAST","simultaneous specials")
+  await tick(89)
+  check_contact(0.0,"2 m against Optic Blast face="+str(face))
 
  var moving=[]
  for behavior in ["approach","escape"]:
@@ -65,8 +90,7 @@ func run():
   await press();key(KEY_G,false);key(KEY_LEFT if behavior=="approach" else KEY_RIGHT,true)
   await tick(90)
   moving.append({"behavior":behavior,"damage":foe.damage_percent,"contacts":dog.doge_super_punch.contacts.duplicate(true)})
-  if behavior=="escape":check(foe.damage_percent==0,"moving opponent escapes startup")
-  else:check(foe.damage_percent in [12.5,37.5],"moving opponent approaches into contact")
+  check_contact(0.0 if behavior=="escape" else 12.5,"moving opponent "+behavior)
   foe.control_type="dummy"
 
  await fresh(1,6)
@@ -112,7 +136,7 @@ func run():
   await fresh(1,6);await press();key(KEY_G,false);await tick(arrival-1)
   foe.global_position=Vector3(1.3,.001,0);foe.velocity=Vector3.ZERO
   await tick()
-  check((foe.damage_percent in [12.5,37.5])==(arrival==56) and (foe.damage_percent==0)==(arrival==57),"late contact boundary frame"+str(arrival+1))
+  check_contact(37.5 if arrival==56 else 0.0,"late contact boundary frame"+str(arrival+1),arrival+1)
 
  await fresh(1,6);await press();key(KEY_G,false);key(KEY_A,true);await tick(20)
  check(dog.facing==1 and dog.position.x==0 and not dog.charging,"no reversal, locomotion or charge store")
@@ -127,6 +151,8 @@ func run():
 
  await fresh(1,6)
  var samples=JSON.parse_string(FileAccess.get_file_as_string("res://tests/super_doge_source_landmarks.json"));var max_error=0.0
+ # The clip is lowered by a measured amount so the soles reach the floor; the pose itself must still match the source to 1 mm.
+ var ground_m:float=preload("res://scripts/doge_visual.gd").GROUND_CONTACT["SuperDogePunch"];var ground:=Vector3(0,-ground_m,0);var ground_seen:=0.0
  dog.doge_super_punch.start()
  for face in [1.0,-1.0]:
   dog.doge_super_punch.direction=face
@@ -136,8 +162,9 @@ func run():
     var v=samples[frame][bone];var expected=dog.doge_super_punch.view.model.to_global(Vector3(v[0],v[2],-v[1]))
     var sk=dog.doge_super_punch.skeleton
     var actual:Vector3=sk.global_transform*sk.get_bone_global_pose(sk.find_bone(bone)).origin
-    max_error=maxf(max_error,actual.distance_to(expected))
+    max_error=maxf(max_error,actual.distance_to(expected+ground));ground_seen=maxf(ground_seen,absf((actual-expected).y+ground_m))
  check(max_error<.001,"source landmark parity under1mm")
+ check(ground_m>0.09 and ground_m<0.11 and ground_seen<.001,"ground lowering is the measured 10.1cm and nothing else")
  dog.doge_super_punch.cancel()
  var report={"moving":moving,"checks":checks,"failures":failures,"rows":rows,"hits":hits,"source_landmark_max_error_m":max_error}
  FileAccess.open(OUT+"test_results.json",FileAccess.WRITE).store_string(JSON.stringify(report,"  "))

@@ -1,5 +1,5 @@
 extends "res://scripts/match_setup_legacy.gd"
-var ORDER: Array = ["teknium","doge_man","turbofit","ggb","flownium","witcheer","mephisto"]
+var ORDER: Array = ["teknium","doge_man","turbofit","ggb","flownium","witcheer","mephisto"] # Mike 12-18: Flownium replaces Bobo
 var tile_width := 160.0
 const CREAM=Color("f5ebd2")
 const GOLD=Color("dab373")
@@ -39,7 +39,7 @@ func option(parent:Node,values:Array,rect:Rect2)->OptionButton:
  o.position=rect.position;o.size=rect.size;o.add_theme_font_size_override("font_size",14);return o
 func _ready():
  for id in Config.CHARACTERS:
-  if id not in ORDER:ORDER.append(id)
+  if id not in ORDER and not preload("res://scripts/release_scope.gd").hidden(id):ORDER.append(id)
  tile_width=floorf((1192.0-12.0*(ORDER.size()-1))/ORDER.size())
  theme=Style.make();set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
  var bg=TextureRect.new();bg.texture=load("res://assets/menu/weaver_menu.webp");bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);bg.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;bg.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;bg.mouse_filter=Control.MOUSE_FILTER_IGNORE;add_child(bg)

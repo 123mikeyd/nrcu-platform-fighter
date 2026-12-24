@@ -250,6 +250,7 @@ func _on_landed() -> void:
 	var gentle: float = GENTLE_LANDING_FRACTION * (ARC_MAX_FALL if JUMP_ARC_ENABLED else float(a.MAX_FALL_SPEED))
 	if _last_vy > -gentle and not heavy: return
 	preload("res://scripts/local_audio_polish.gd").bank(a).cue("land",0.25)
+	preload("res://scripts/kit_fx.gd").of(a).dust(a.global_position, 0.0, 6 if heavy else 4)
 	var frames := LANDING_LAG_FAST_FALL_FRAMES if heavy else LANDING_LAG_FRAMES
 
 	var lag := (float(frames) - 0.5) * TIC

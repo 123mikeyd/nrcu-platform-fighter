@@ -25,7 +25,8 @@ def tune(dest):
             text = re.sub(r'^compress/mode=\d+', 'compress/mode=1', text, flags=re.M)
             text = re.sub(r'^compress/lossy_quality=.*', 'compress/lossy_quality=0.82', text, flags=re.M)
             text = text.replace('detect_3d/compress_to=1','detect_3d/compress_to=0')
-        text = text.replace('process/size_limit=0','process/size_limit=1024')
+        # An atlas holds many pictures side by side; shrinking it to 1024 blurs every one of them.
+        if 'atlas' not in p.name: text = text.replace('process/size_limit=0','process/size_limit=1024')
         p.write_text(text); images += 1
     # Keep float32 stride for CPU hit tests and GPU upload. Zero noisy mantissa bits
     # for HTTP compression, without a decoder or unpack pass on the game thread.

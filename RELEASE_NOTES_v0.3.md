@@ -1,8 +1,10 @@
+> Old version, kept as history. [Play the current version, v0.7.5](https://legends.123mikeyd.com/v0.7.5/).
+
 # NRCU v0.3 — Unfinished Alpha Playtest
 
 ## Play now — Windows
 
-[Download NRCU-v0.3-Windows.zip](https://github.com/123mikeyd/nrcu-platform-fighter/releases/download/v0.3/NRCU-v0.3-Windows.zip)
+[Play the current version, v0.7.5](https://legends.123mikeyd.com/v0.7.5/)
 
 Extract everything, open `NRCU-Alpha`, then run `NRCU.exe` with `NRCU.pck` beside it. Windows 64-bit; this is not a browser build. The executable is unsigned. Keep the bundled Godot and font notices.
 

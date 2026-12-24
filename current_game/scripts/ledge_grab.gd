@@ -153,7 +153,7 @@ func tick(delta: float) -> bool:
 		"hang":
 			hang_time += delta
 			if fresh.call("jump"): _latch(input); ledge_jump(); return true
-			if fresh.call("up") or fresh.call(toward): phase = "climb"; elapsed = 0.0; last_event = "climb"
+			if fresh.call("up") or fresh.call(toward): phase = "climb"; elapsed = 0.0; last_event = "climb"; _spend_press()
 			elif fresh.call("down") or fresh.call(away) or hang_time >= HANG_MAX:
 				_latch(input); drop("drop" if hang_time < HANG_MAX else "timeout"); return true
 		"climb":
@@ -161,6 +161,12 @@ func tick(delta: float) -> bool:
 	_latch(input)
 	present()
 	return true
+
+# The fighter also queues every jump press for 150 ms. One the ledge has used must not fire again:
+# it spent the air jump on the tick after a ledge jump.
+func _spend_press() -> void:
+	actor._jump_presses.clear()
+	actor._up_taps = 0
 
 func _latch(input: Dictionary) -> void:
 	actor._jump_was_down = input.jump or input.up
@@ -265,6 +271,7 @@ func ledge_jump() -> void:
 
 	if actor.get("ssb_movement"): actor.ssb_movement.begin_authored_flight()
 	actor.velocity.x = 0.0
+	_spend_press()
 	jump_assist = 0.8; assist_hold = -1.0
 	cooldown = REGRAB_COOLDOWN
 	ledge_jumps += 1

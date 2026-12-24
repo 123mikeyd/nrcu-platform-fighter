@@ -7,6 +7,7 @@ const WALK_V002 = preload("res://assets/witcheer/locomotion_v002/WalkRelaxedV002
 const HURT_V002 = preload("res://assets/witcheer/locomotion_v002/HurtCaneReturnV002.tres")
 var hurt_start_remaining := 0.0
 var hurt_last_remaining := 0.0
+var air_hurt_frames := 0
 const CANE_IDLE = preload("res://assets/witcheer/idle/dapper_cane_idle_v004.tres")
 const CANE_SCENE = preload("res://assets/witcheer/idle/dapper_cane_v004.scn")
 
@@ -268,11 +269,20 @@ func sync_pose(grounded: bool, motion: Vector3, interrupted: bool, shielding: bo
         current_clip="NativeIdle" if shielding else "AirPaddle"
         fallback_label="Provisional native Idle 8 balance — shield" if shielding else "Air paddle — native swim 0.50–1.00s eased return / 2s loop"
     if running or idling or passive:
+        air_hurt_frames = 0
+        if animation_player.assigned_animation != current_clip or not animation_player.is_playing(): animation_player.play(current_clip)
+    elif grounded and remaining <= 0.0 and not (fighter and fighter.tumble and fighter.tumble.active):
+        # On the ground and not hit (e.g. just after her own Hook): stand in the cane idle, not a frozen run frame.
+        air_hurt_frames = 0
+        current_clip = "DapperCaneIdleV004"
+        fallback_label = "Dapper cane idle (after move)"
+        position.y = CANE_FLOOR_OFFSET
         if animation_player.assigned_animation != current_clip or not animation_player.is_playing(): animation_player.play(current_clip)
     else:
-        animation_player.play("Run")
-        animation_player.seek(0,true)
-        animation_player.pause()
+        # Knocked into the air / tumbling: panic flail (Up B flap) instead of a frozen run frame (Mike 12-19).
+        air_hurt_frames += 1
+        _panic_flap(fmod(float(air_hurt_frames) / 60.0, 1.7), facing, true, motion.y)
+        fallback_label = "Hit flail (Panic Fall)"
 
 # Work in the native skeleton frame. Rotate into the target direction without
 # moving the joints or scaling the mesh; always sample a clean base first.

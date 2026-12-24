@@ -64,6 +64,7 @@ var story_route: Array = []
 
 
 var story_vs: Control
+var vs_intro: Node
 var story_ending: Control
 var story_video: Control
 var _story_video_context := ""
@@ -380,6 +381,13 @@ func _spawn_match_fighter(slot: Dictionary, i: int, teams: bool, palette_counts:
         player_marker.text = "P%d" % [i + 1] + (" · " + ("A" if slot.team == 0 else "B") if teams else "")
     fighters.append(fighter)
 
+var encounter: Node3D
+
+func _clear_encounter() -> void:
+    if is_instance_valid(encounter):
+        encounter.dispose()
+        encounter = null
+
 func _finish_construction(bobo_encounter: bool, cut = null) -> void:
     player_one = fighters[0]
     player_two = fighters[1]
@@ -399,17 +407,16 @@ func _finish_construction(bobo_encounter: bool, cut = null) -> void:
     else:
         _begin_ready()
 
-var encounter: Node3D
-
-func _clear_encounter() -> void:
-    if encounter:
-        encounter.dispose()
-        encounter = null
+func _hold_encounter(held: bool) -> void:
+    encounter.process_mode = Node.PROCESS_MODE_DISABLED if held else Node.PROCESS_MODE_INHERIT
+    encounter.HUD.visible = not held
+    for sound in encounter.find_children("*", "AudioStreamPlayer", false, false): sound.stream_paused = held
 
 func finish_encounter() -> void:
-    # Use the existing GO path (including held-input latches) exactly once.
-    ready_remaining = 0.00001
-    _physics_process(0.001)
+    # Enter/Escape ends the shot, not a buffered command for either fighter.
+    for fighter in fighters:
+        if fighter.control_type == "human": fighter._clear_short_input()
+    _enter_go()
     ready_label.hide()
 
 func _build_story_panel(layer: CanvasLayer) -> void:
@@ -621,10 +628,8 @@ func _story_controls_text() -> String:
     return "A / D move · Space jump · J basic · K special\nAim with WASD · Esc back to setup"
 
 func _story_playable_ids() -> Array[String]:
-    # Flownium is a versus fighter; Story still opens against Bobo.
-    var ids: Array[String] = load("res://scripts/roster.gd").ids()
-    ids.erase("flownium")
-    return ids
+
+    return load("res://scripts/roster.gd").ids()
 
 func story_opponent() -> String:
     return story_route[story_encounter] if story_encounter < story_route.size() else ""
@@ -729,9 +734,10 @@ func _on_story_video_finished() -> void:
 func _create_fighter(slot: Dictionary, index: int, bobo_encounter: bool, heavy_bag: bool) -> Node:
     if heavy_bag and index == 1: return load("res://scripts/heavy_bag.gd").new()
     if bobo_encounter and index == 1: return load("res://scripts/bobo_fighter.gd").new()
-    var id := Config.fighter_id(slot.character, slot.get("costume", Config.default_costume(slot.character)))
-    if id == "flownium": return load("res://scripts/flownium_player.gd").new()
-    if id == "bobo": return load("res://scripts/bobo_player.gd").new()
+    if slot.character == "bobo": return load("res://scripts/bobo_player.gd").new()
+    if slot.character == "flownium": return load("res://scripts/flownium_player.gd").new()
+    if slot.character == "fleety": return load("res://fleet/runner.gd").new()
+    if slot.character == "quark": return load("res://quark/fighter.gd").new()
     return FighterScript.new()
 
 
@@ -1053,7 +1059,7 @@ func _show_victory(survivors: Array) -> void:
     var winners: Array = []
     var losers: Array = []
     for fighter in fighters:
-        var entry := {"id": fighter.roster_id if "roster_id" in fighter else fighter.character_id, "color": fighter.body_color, "costume": fighter.costume_id}
+        var entry := {"id": fighter.character_id, "color": fighter.body_color, "costume": fighter.costume_id}
         if fighter in survivors or (teams_enabled and fighter.team_id == survivors[0].team_id): winners.append(entry)
         else: losers.append(entry)
     victory_screen.show_results(winners, losers, winner_label.text)
@@ -1071,9 +1077,9 @@ func _layout_result(compact: bool) -> void:
 
 func _reset_match() -> void:
     if preparing: return
-    if encounter:
+    if is_instance_valid(encounter):
         _clear_encounter()
-        prepare_match(active_slots, teams_enabled)
+        prepare_match(active_slots, teams_enabled, true)
         return
     if story_state.begins_with("challenger"):
         return
@@ -1126,25 +1132,27 @@ func _physics_process(delta: float) -> void:
             if fighter.summon_warmup and fighter.summon_warmup.active:
                 fighter.summon_warmup.elapsed = minf(fighter.summon_warmup.duration, fighter.summon_warmup.elapsed + delta)
         ready_remaining = maxf(0,ready_remaining-delta)
-        if ready_remaining == 0:
-            if story_vs and story_vs.visible: story_vs.skip()
-            preload("res://scripts/local_audio_polish.gd").bank(self).cue("go",0.2)
-            ready_label.text = "GO!"
-            go_remaining = 0.45
-            for fighter in fighters:
-                if fighter.summon_warmup: fighter.summon_warmup.clear("GO")
-                fighter.ready_settling = false
-                fighter.controls_enabled = true
-                if fighter.control_type == "human":
-                    var held: Dictionary = fighter.read_controls(0)
-                    fighter._attack_was_down = held.attack
-                    fighter._special_was_down = held.special
-                    fighter._jump_was_down = held.jump or held.up
-                    fighter._down_was_down = held.down
+        if ready_remaining == 0: _enter_go()
     elif go_remaining > 0:
         go_remaining = maxf(0,go_remaining-delta)
         if go_remaining == 0: ready_label.hide()
 
+
+func _enter_go() -> void:
+    if story_vs and story_vs.visible: story_vs.skip()
+    preload("res://scripts/local_audio_polish.gd").bank(self).cue("go",0.2)
+    ready_label.text = "GO!"
+    go_remaining = 0.45
+    for fighter in fighters:
+        if fighter.summon_warmup: fighter.summon_warmup.clear("GO")
+        fighter.ready_settling = false
+        fighter.controls_enabled = true
+        if fighter.control_type == "human":
+            var held: Dictionary = fighter.read_controls(0)
+            fighter._attack_was_down = held.attack
+            fighter._special_was_down = held.special
+            fighter._jump_was_down = held.jump or held.up
+            fighter._down_was_down = held.down
 
 func open_heavy_bag() -> void:
 
@@ -1189,6 +1197,7 @@ func _park_fighter(fighter) -> void:
 
 func _cancel_preparation() -> void:
     preparation_serial += 1
+    if is_instance_valid(vs_intro): vs_intro.queue_free()
     preparing = false
     if is_instance_valid(preparation_cover): preparation_cover.hide()
     _web_phase("preparation_cancelled")
@@ -1197,7 +1206,7 @@ func _web_phase(label:String)->void:
     if OS.has_feature("web"):
         JavaScriptBridge.eval("(window.webMatchPhases ||= []).push({phase:"+JSON.stringify(label)+",time:performance.now()});window.webPreparationPhase?.("+JSON.stringify(label)+")")
 
-func prepare_match(slots: Array, teams: bool) -> void:
+func prepare_match(slots: Array, teams: bool, rematch := false) -> void:
     if preparing: return
     var error := Config.validate(slots, teams)
     if not error.is_empty():
@@ -1209,6 +1218,8 @@ func prepare_match(slots: Array, teams: bool) -> void:
     var ticket := preparation_serial
     preparing = true
     _web_phase("prepare_begin")
+    # The VS card opens straight over the menu; the match loads behind it.
+    vs_intro = null if rematch else preload("res://scripts/vs_intro.gd").begin(self, frozen, teams)
     _cancel_ready()
     for fighter in fighters:
         fighter.controls_enabled = false
@@ -1254,6 +1265,10 @@ func prepare_match(slots: Array, teams: bool) -> void:
         preparation_text.text = "PREPARING MATCH\nLoading selected resources" + ".".repeat(1 + (Time.get_ticks_msec()/300)%3)
         await get_tree().process_frame
     if ticket != preparation_serial: return
+    # Building stalls frames, so it waits until the card has landed and holds still.
+    while is_instance_valid(vs_intro) and vs_intro.entering():
+        await get_tree().process_frame
+        if ticket != preparation_serial: return
     _web_phase("resources_ready")
     preparation_text.text = "PREPARING MATCH\nBuilding selected stage…"
     if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw
@@ -1296,9 +1311,23 @@ func prepare_match(slots: Array, teams: bool) -> void:
     if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw
     await get_tree().process_frame
     if ticket != preparation_serial: return
+    var cut = preload("res://encounter/router.gd").select(frozen, teams, level)
+    if cut:
+        # Build the 3D intro now too, frozen and silent, so its first frame is already drawn.
+        _finish_construction(false, cut)
+        _hold_encounter(true)
+        await get_tree().process_frame
+        if ticket != preparation_serial: return
+    if is_instance_valid(vs_intro):
+        for i in 3:   # let the clock settle after the build, so the ink closes smoothly
+            await get_tree().process_frame
+            if ticket != preparation_serial: return
+        vs_intro.match_ready()
+        await vs_intro.covered
+        if ticket != preparation_serial: return
     for fighter in fighters: fighter.process_mode = Node.PROCESS_MODE_INHERIT
     preparing = false
     preparation_cover.hide()
-    var cut = preload("res://encounter/router.gd").select(frozen, teams, level)
-    _finish_construction(false, cut)
+    if cut: _hold_encounter(false)
+    else: _finish_construction(false)
     _web_phase("construction_finished")

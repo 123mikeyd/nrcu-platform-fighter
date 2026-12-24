@@ -114,6 +114,12 @@ func locomotion_clip(grounded: bool, motion: Vector3, interrupted: bool, delta: 
         return "Run"
     return "Walk" if absf(motion.x) > 0.15 else "Idle"
 
+const GROUND_CONTACT := {"Idle": 0.073, "Punch1": 0.108, "Punch2": 0.108, "Punch3": 0.112, "Punch4": 0.112, "SuperDogePunch": 0.101, "TysonTwoPiece": 0.124, "LeadJab": -0.021}
+
+func _fix_ground_contact() -> void:
+    var skeletons := model.find_children("*", "Skeleton3D", true, false)
+    if skeletons.size() > 0: preload("res://scripts/ground_contact_fix.gd").apply(animation_player, skeletons[0], "Hips", GROUND_CONTACT)
+
 func _ready() -> void:
     scale = Vector3.ONE * 1.25
     model = MODEL.instantiate()
@@ -146,6 +152,9 @@ func _ready() -> void:
     var helpless_library = load("res://assets/doge_man/helpless_fall_v001_20260930.tres")
     for clip in helpless_library.get_animation_list():
         animation_player.get_animation_library("").add_animation(clip, helpless_library.get_animation(clip).duplicate(true))
+
+    # Soles measured against the floor per grounded clip (metres; Ground_Contact_Check_20261221). Doge stood about 8 cm up in Idle.
+    call_deferred("_fix_ground_contact")
 
 
     var mouth_source = BARK_MOUTH.instantiate()

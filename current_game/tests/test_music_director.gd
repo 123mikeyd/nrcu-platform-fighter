@@ -48,14 +48,7 @@ func run():
   check(md().context==a.active_level,"stage context follows level "+level+" (active_level="+a.active_level+", ctx="+md().context+")")
   check(md().track in pools.get(a.active_level,[]),level+" plays a track from its pool (got "+md().track+")")
   check(md().active_player().playing,level+" music is actually playing")
- # A warm native match can finish preparation before the music debounce expires.
- if not seen_loading:
-  a.preparing = true
-  await wait_track("loading")
-  seen_loading = md().context == "loading" and md().track == "arctic_watch.mp3" and md().active_player().playing
-  a.preparing = false
-  await wait_track(a.active_level)
- check(seen_loading,"sustained loading screen plays Arctic Watch")
+ check(seen_loading,"loading screen played Arctic Watch at least once")
  # Pause ducks, resume restores
  var before:float=md().target_db()
  a.pause_match();await frames(20)

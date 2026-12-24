@@ -27,8 +27,7 @@ func setup() -> void:
 	arena = load("res://scenes/main.tscn").instantiate()
 	root.add_child(arena); await process_frame
 	var slots = load("res://scripts/match_config.gd").default_slots()
-	slots[0].character = "flownium"; slots[0].costume = "01"; # Bobo is Flownium's fourth look
-	slots[1].kind = "human"; slots[1].character = "teknium"
+	slots[0].character = "bobo"; slots[1].kind = "human"; slots[1].character = "teknium"
 	slots[2].kind = "empty"; slots[3].kind = "empty"
 	arena.start_match(slots, false)
 	b = arena.fighters[0]; tgt = arena.fighters[1]
@@ -83,7 +82,7 @@ func run() -> void:
 	await frames(20)
 	check(b.is_grounded(), "Bobo grounded for the Down A check")
 	b.basic_attack(Vector2(0, 1), not b.is_grounded())
-	check(b.down_a_active and not b.down_air.active and b.last_move == "HYDRAULIC SWEEP", "grounded down+attack = HYDRAULIC SWEEP (last_move %s)" % b.last_move)
+	check(b.down_a_active and not b.down_air.active and b.last_move == "HYDRAULIC SWEEP", "grounded down+attack = HYDRAULIC SWEEP Down A (last_move %s)" % b.last_move)
 	await frames(10)
 	b.cancel_down_a()
 	await frames(10)
@@ -157,7 +156,8 @@ func run() -> void:
 	var dealt: float = tgt.damage_percent - d0
 	check(receiving_head.shape == native_head_shape, "planar contact leaves the native receiver resource intact")
 	print("spike: dealt=%s contacts=%s min_vy=%s vx=%s" % [dealt, b.down_air.contacts, min_vy, vx])
-	check(is_equal_approx(dealt, b.down_air.DAMAGE), "spike deals %s%% once (got %s)" % [b.down_air.DAMAGE, dealt])
+	var spike: float = b.down_air.DAMAGE * b.DAMAGE_SCALE
+	check(is_equal_approx(dealt, spike), "spike deals %s%% once (got %s)" % [spike, dealt])
 	var cf: float = b.down_air.contacts[-1].frame if b.down_air.contacts.size() else -1.0
 	check(cf >= 15.0 - 0.01 and cf <= 17.0 + 0.01, "contact happened inside active f15-17 (f%.2f)" % cf)
 	check(min_vy < -1.0, "spike sends the target downward (min vy %.2f)" % min_vy)
@@ -204,11 +204,11 @@ func run() -> void:
 	check(not b.down_air.active, "landing cut the move")
 	check(is_equal_approx(b.down_air.last_landing_lag, b.down_air.LANDING_LAG) and seen_lag > b.down_air.LANDING_LAG - 0.02, "landing lag %.2f s applied (seen %.3f)" % [b.down_air.LANDING_LAG, seen_lag])
 	b.basic_attack(Vector2(1, 0), false)
-	check(not b.thrust_active and not b.ground_attacks.active, "no ground attack during landing lag")
+	check(not b.ground_attacks.active and not b.thrust_active, "no ground attack during landing lag")
 	await frames(30)
 	b.attack_cooldown = 0.0
 	b.basic_attack(Vector2(1, 0), false)
-	check(b.ground_attacks.active, "side attack works again after the landing lag")
+	check(b.ground_attacks.active and b.ground_attacks.move == "chop", "side overhead chop works again after the landing lag")
 	print("RESULT ", "PASS" if fails == 0 else "FAIL", " fails=", fails)
 	if fails == 0: print("BOBO_DOWN_AIR_COMPLETE")
 	quit(1 if fails else 0)

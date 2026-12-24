@@ -5,6 +5,30 @@ extends "res://scripts/bobo_player.gd"
 # tables keep working until Flownium has his own entries; roster_id is what menus and results should read.
 var roster_id := "flownium"
 func roster_title() -> String: return "FLOWNIUM"
+
+# Jab, backhand and sweep hit with his own drawn glove and boot (playtests/flownium-melee-04), not Bobo's claw and shin.
+const MELEE_FIT := preload("res://scripts/flownium_melee_fit.gd")
+const MELEE_PLANE := preload("res://scripts/scoped_planar_contacts.gd")
+
+func glove_shape(move: String, elapsed: float, direction: float) -> ConvexPolygonShape3D:
+	return MELEE_FIT.shape_at(move, elapsed, direction, look.breath)
+
+func sweep_shape() -> ConvexPolygonShape3D:
+	return MELEE_FIT.shape_at("sweep", down_a_elapsed, down_a_facing)
+
+func sweep_contacts(q: PhysicsShapeQueryParameters3D) -> Array:
+	return MELEE_PLANE.sample(self, q, 32)
+
+# The bolt's damage core is the drawn ball, and it is checked at the muzzle too, so a close target is not skipped.
+func fire_charge_shot() -> void:
+	var bolt = preload("res://scripts/flownium_charge_shot.gd").new()
+	place_charge_shot(bolt)
+	var fx = get_node_or_null("FlowniumSpecialFx")
+	if fx:
+		fx.launch_at(visual_emitter("LeftHand", "neutral"), bolt.global_position)
+		bolt.confirmed.connect(fx.impact_at)
+	bolt.check_muzzle()
+
 # Mike 12-18: Flownium is the light, normal-speed one; Bobo (bobo_player.gd) is the slow, harder-hitting one.
 # Mike 12-19: Flownium's air attacks are Doge Man's (flownium_airs.gd), in place of the cannon airs and the flip.
 # Bobo keeps his own. The cannon_airs slot is reused so bobo_player.gd's guards and cancels cover the new moves.

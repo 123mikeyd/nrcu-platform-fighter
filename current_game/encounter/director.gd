@@ -74,20 +74,12 @@ func _release_effects():pass
 func _after_direct():pass
 
 func _build_hangar_backdrop():
-    # Ask only the background constructor for the existing high-detail mesh set.
-    var setting="release/small_browser"
-    var old=ProjectSettings.get_setting(setting,null)
-    ProjectSettings.set_setting(setting,false)
+    # Mike 12-23: the intro and the fight after it play in the same city as every other Fortress match.
     deck=preload("res://scripts/fortress_shootout_stage.gd").new()
+    deck.for_intro=true
     arena.add_child(deck)
-    ProjectSettings.set_setting(setting,old)
     deck.get_node("DeckAndMachineryKey").light_color=Color("ffd1a2")
     deck.get_node("ActorWarmRim").light_color=Color("ffc88a")
-    deck.cameo.hide()
-    deck.cameo.process_mode=Node.PROCESS_MODE_DISABLED
-    deck.cameo=null
-    deck.environment.fog_light_color=Color("596174")
-    deck.environment.fog_density=.45
 
 var range_z:=12.2
 var center_y:=1.65
@@ -179,14 +171,21 @@ func _begin_ready():
 
 func _pose(_id):return preload("res://scripts/accepted_taunt.gd").new()
 func _accent():pass
+const AIR_REST:=Color("415773")
+var fight_lit:=false
+## The intro dims everything for its close-ups. Once the fight starts, light it like any other Fortress match.
+func _fight_light():
+    fight_lit=true
+    for lamp in lamps:lamp.light_energy=lamps[lamp][0]
+    deck.get_node("ActorFrontFill").hide()
+    deck.shaft_rim=deck.get_node("ActorWarmRim")
+    deck._city_turn(deck.city.turn)
+    for id in ["GoldEdge","BlueEdge"]:
+        if has_node(id):get_node(id).hide()
+func _tint_air():
+    var c:Color=_world_env().fog_light_color
+    deck.city.set_mood(Vector3(c.r-AIR_REST.r,c.g-AIR_REST.g,c.b-AIR_REST.b)*.55 if intro else Vector3.ZERO)
 func _lights():
-    var short_stage=player_two.character_id=="doge_man"
-    for dir in [-1,1]:
-        deck.box(Vector3(dir*17,4,-5),Vector3(.6,29,36 if short_stage else 68),deck.ribs)
-        for z in range(-19,9 if short_stage else 28,3):
-            deck.box(Vector3(dir*16.5,4,z),Vector3(.5,22,.38),deck.steel)
-            deck.box(Vector3(dir*16.2,3,z),Vector3(.1,4,.1),deck.amber if z%2 else deck.cold)
-        for h in [-1,5,8]:deck.box(Vector3(dir*16,h,-5),Vector3(.8,.4,34 if short_stage else 65),deck.alloy)
     deck.get_node("ActorFrontFill").light_energy=.64
     deck.get_node("ActorWarmRim").light_energy=.86
     for light in arena.find_children("*","DirectionalLight3D",false,false):
@@ -202,12 +201,10 @@ func _lights():
         add_child(lamp)
     _accent()
     var fog=_world_env()
-    fog.background_color=Color("2f4658")
-    fog.fog_enabled=true
-    fog.fog_depth_begin=4
-    fog.fog_depth_end=28
-    fog.fog_light_color=Color("415773")
-    fog.fog_density=.76
+    # The city fades by distance on its own. Engine fog here would paint the fighters and the deck.
+    # The cuts still drive fog_light_color; _tint_air() hands that colour to the city.
+    fog.fog_enabled=false
+    fog.fog_light_color=AIR_REST
     _particles()
 
 func _particles():
@@ -268,6 +265,8 @@ func return_to_play():
     _frame_action(0)
 
 func _process(dt):
+    _tint_air()
+    if not intro and not fight_lit: _fight_light()
     if intro:
         _direct()
         _after_direct()

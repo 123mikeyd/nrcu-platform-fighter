@@ -9,7 +9,7 @@ var takeoff := -1.0
 var airborne := false
 var landing := -1.0
 const GAIT_SPEED := 0.4925375339290258
-const TRAVEL_SPEED := 2.0 # bobo_player.gd WALK_SPEED
+const TRAVEL_SPEED := 2.0 # fallback only; the guard reads actor.walk_speed() (Bobo 4.2, Flownium 7.5)
 var gait_phase := 0.0
 var contact
 var ground_mode := ""
@@ -58,7 +58,7 @@ func present_crouch(actor, delta: float) -> bool:
         crouch_time = 0.0
         crouch_exit = -1.0
         return false
-    if actor.look: delta *= 7.0 # Flow settles into and rises from his crouch promptly.
+    if actor.look: delta *= 7.0 # Both edges; Bobo retains his original crouch clock.
     if raw.down:
         crouch_exit = -1.0
         crouch_time = minf(37.0/30.0,crouch_time+delta)

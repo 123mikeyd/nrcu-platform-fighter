@@ -1,3 +1,5 @@
+> Old version, kept as history. [Play the current version, v0.7.5](https://legends.123mikeyd.com/v0.7.5/).
+
 # NRCU v0.3-web.4 — unfinished tester update
 
 This is a development playtest, not a finished or fully certified game. Both the browser and Windows packages contain the same completed gameplay changes.

@@ -23,7 +23,7 @@ func chainable():
 
 # Keep directional attacks on the original guitar and goalkeeper paths.
 func handles(f, aim):
-    return absf(aim.y) <= .1 and (absf(aim.x) <= .1 or f.velocity.x * signf(aim.x) >= 6.0)
+    return absf(aim.y) <= .1 and (absf(aim.x) <= .1 or f.velocity.x * signf(aim.x) >= 4.0)  # "running" threshold tracks run speed 5.0 (was 6.0 @ 7.5)
 
 func press(f, aim):
     if move != "":
@@ -31,7 +31,7 @@ func press(f, aim):
             queued = true
         return
     face = signf(aim.x) if absf(aim.x) > .1 else f.facing
-    begin(f, "PIT CHECK" if f.velocity.x * face >= 6.0 else "JAB")
+    begin(f, "PIT CHECK" if f.velocity.x * face >= 4.0 else "JAB")  # "running" threshold tracks run speed 5.0 (was 6.0 @ 7.5)
 
 func begin(f, action):
     frame = 0

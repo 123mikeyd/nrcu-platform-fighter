@@ -1,3 +1,7 @@
-Stage update audio
+Game audio
 
-Original game music and Don chop vocals by 123mikeyd, created with Suno. Music in this edition: Arctic Watch, Cabinet Battle (two versions), Dorian Waltz, Fragile Pulse (two versions), Nagado Daiko Rave, and Pursuit Alert. The cane and counter cues are original procedural sound effects; see tools/render_match_cues.py.
+Original game music and Don chop vocals by 123mikeyd, created with Suno. Music in this edition: Arctic Watch, Cabinet Battle (two versions), Dorian Waltz, Fragile Pulse (two versions), Matrix Freedom Run, Nagado Daiko Rave, and Pursuit Alert.
+
+"Noose Research x Teknium Teknium (Mashup)" by supermut, created with Suno. Included with the artist's permission.
+
+Fighter, hit and menu sounds are original procedural sound effects; see tools/render_fighter_sfx.py. The cane and counter cues are original procedural sound effects; see tools/render_match_cues.py.

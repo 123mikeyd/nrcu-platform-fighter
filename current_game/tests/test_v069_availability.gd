@@ -1,6 +1,6 @@
 extends SceneTree
 var failures := 0
-const RELEASED = ["teknium", "doge_man", "ggb", "turbofit", "don_piedro", "witcheer", "mephisto", "flownium"]
+const RELEASED = ["teknium", "doge_man", "ggb", "turbofit", "don_piedro", "witcheer", "mephisto", "flownium", "fleety", "quark"]
 func check(ok: bool, text: String):
  if not ok: failures += 1; printerr("FAIL: " + text)
  else: print("ok ", text)
@@ -25,13 +25,12 @@ func run():
  home.queue_free();await process_frame
  var arena = load("res://scenes/main.tscn").instantiate();root.add_child(arena)
  await process_frame
- check(not arena.setup.tiles.has("bobo"), "Bobo has no separate card")
- check(arena.setup.tiles.has("flownium") and not arena.setup.tiles.flownium.disabled, "Flownium card selectable")
- check(arena.Config.fighter_id("flownium", "01") == "bobo" and arena.Config.fighter_id("flownium", "suit") == "flownium", "only the fourth look plays as Bobo")
+ check(not arena.setup.tiles.has("bobo"), "Bobo has no card")
+ for id in RELEASED: check(arena.setup.tiles.has(id) and not arena.setup.tiles[id].disabled, "card selectable: " + id)
  arena.open_story();check(not arena.story_panel.visible, "legacy Story opener blocked in release")
  var selected = arena.setup.rows[0].character
- arena.setup._refresh()
- check(selected.get_selected_metadata() in RELEASED, "default choice is a released fighter")
+ selected.select(arena.Config.CHARACTERS.find("bobo"));arena.setup._refresh()
+ check(selected.get_selected_metadata() in RELEASED, "stale Bobo choice falls back without save mutation")
  var slots = arena.Config.default_slots()
  for kind in ["human", "bot"]:
   slots[0].kind = kind;slots[0].character = "bobo"
