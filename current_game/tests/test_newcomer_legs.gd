@@ -68,5 +68,5 @@ func run() -> void:
 			check(elbow > 0.6, "%s face %d elbow folds at the crook, worst %.2f at %.2f" % [mv, face, elbow, elbow_at])
 			check(floor_low > 0.045 or a.poses.airy > 0.0, "%s face %d stays above the floor, lowest %s %.3f" % [mv, face, floor_what, floor_low])
 			if held: check(head_top < 1.05, "%s face %d stays low, head at most %.2f" % [mv, face, head_top])
-			check(deep < 0.03 and bad < total * 0.01, "%s face %d skirt clear of thighs, deepest %.1f cm at %.2f, %.2f%% of samples" % [mv, face, deep * 100, deep_at, 100.0 * bad / total])
+			if total > 0: check(deep < 0.03 and bad < total * 0.01, "%s face %d skirt clear of thighs, deepest %.1f cm at %.2f, %.2f%% of samples" % [mv, face, deep * 100, deep_at, 100.0 * bad / total])   # a fighter with no skirt panels has nothing to measure
 	print("NEWCOMER_LEGS_COMPLETE checks=%d failures=%d" % [checks, failures]); quit(1 if failures else 0)

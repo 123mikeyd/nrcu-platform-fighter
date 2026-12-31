@@ -1,0 +1,402 @@
+{
+ "speed": 0.98,
+ "body": {
+  "head": [
+   0.08,
+   0.2,
+   0.17
+  ],
+  "torso": 0.22,
+  "leg": 0.13,
+  "arm": 0.095
+ },
+ "sketch": {
+  "duration": 0.5,
+  "fire_at": 0.26,
+  "ahead": 0.95,
+  "life": 8.0,
+  "refill": 4.0,
+  "arm": 0.25,
+  "touch_radius": 0.3,
+  "burst": 8.0,
+  "burst_push": 5.2,
+  "burst_radius": 0.95,
+  "splat_duration": 0.32,
+  "splat_at": 0.1
+ },
+ "ink_bolt": {
+  "duration": 0.4,
+  "fire_at": 0.13,
+  "speed": 11.0,
+  "damage": 5.0,
+  "push": 3.2,
+  "lifetime": 1.1,
+  "twin_damage": 4.0,
+  "twin_push": 2.6
+ },
+ "brush_dash": {
+  "duration": 0.36,
+  "speed": 11.5,
+  "travel": 0.22,
+  "damage": 6.0,
+  "push": 4.2,
+  "radius": 0.46,
+  "reach": 0.66
+ },
+ "flourish": {
+  "duration": 0.62,
+  "rise": 12.4,
+  "drift": 3.0,
+  "damage": 3.0,
+  "push": 1.0,
+  "last_damage": 6.0,
+  "last_push": 5.4,
+  "radius": 0.8
+ },
+ "slots": {
+  "jab": "PENCIL",
+  "side": "BROAD STROKE",
+  "run": "SMEAR",
+  "up": "HIGHLIGHT",
+  "down": "DROP SHADOW",
+  "nair": "SPLATTER",
+  "fair": "CROP",
+  "bair": "BACKGROUND",
+  "uair": "SKYLINE",
+  "dair": "DRIP"
+ },
+ "normals": {
+  "PENCIL": {
+   "duration": 0.3,
+   "hits": [
+    [
+     0.07,
+     0.15,
+     3,
+     1.4,
+     0.25
+    ]
+   ],
+   "limb": "LeftHand",
+   "offset": [
+    0.14,
+    0.0
+   ],
+   "radius": 0.26,
+   "step": [
+    0.01,
+    0.1,
+    3.6
+   ],
+   "next": "INK",
+   "next_at": 0.17,
+   "trail": true,
+   "sound": [
+    "swing_light",
+    -13
+   ]
+  },
+  "INK": {
+   "duration": 0.3,
+   "hits": [
+    [
+     0.07,
+     0.15,
+     4,
+     1.4,
+     0.25
+    ]
+   ],
+   "limb": "RightHand",
+   "offset": [
+    0.14,
+    0.0
+   ],
+   "radius": 0.28,
+   "step": [
+    0,
+    0.11,
+    5.0
+   ],
+   "next": "COLOUR",
+   "next_at": 0.17,
+   "trail": true,
+   "sound": [
+    "swing_light",
+    -11
+   ]
+  },
+  "COLOUR": {
+   "duration": 0.52,
+   "hits": [
+    [
+     0.13,
+     0.24,
+     7,
+     5.8,
+     0.45
+    ]
+   ],
+   "limb": "RightHand",
+   "offset": [
+    0.18,
+    0.0
+   ],
+   "radius": 0.4,
+   "step": [
+    0.02,
+    0.16,
+    4.6
+   ],
+   "trail": true,
+   "sound": [
+    "goo_shot",
+    -10
+   ]
+  },
+  "BROAD STROKE": {
+   "duration": 0.5,
+   "hits": [
+    [
+     0.15,
+     0.27,
+     9,
+     5.4,
+     0.32
+    ]
+   ],
+   "limb": "RightHand",
+   "offset": [
+    0.14,
+    0.0
+   ],
+   "radius": 0.4,
+   "step": [
+    0.04,
+    0.18,
+    3.4
+   ],
+   "trail": true,
+   "sound": [
+    "swing_heavy",
+    -11
+   ]
+  },
+  "SMEAR": {
+   "duration": 0.54,
+   "hits": [
+    [
+     0.08,
+     0.3,
+     8,
+     5.2,
+     0.6
+    ]
+   ],
+   "limb": "RightHand",
+   "offset": [
+    0.12,
+    0.0
+   ],
+   "radius": 0.38,
+   "dash": 10.8,
+   "trail": true,
+   "sound": [
+    "dash",
+    -10
+   ]
+  },
+  "HIGHLIGHT": {
+   "duration": 0.46,
+   "hits": [
+    [
+     0.1,
+     0.23,
+     8,
+     5.0,
+     1.7
+    ]
+   ],
+   "limb": "RightHand",
+   "offset": [
+    0.26,
+    0.1
+   ],
+   "radius": 0.4,
+   "column": 0.7,
+   "step": [
+    0.02,
+    0.1,
+    2.6
+   ],
+   "trail": true,
+   "sound": [
+    "swing_heavy",
+    -12
+   ]
+  },
+  "DROP SHADOW": {
+   "duration": 0.5,
+   "hits": [
+    [
+     0.11,
+     0.26,
+     6,
+     3.6,
+     0.6
+    ]
+   ],
+   "limb": "LeftHand",
+   "offset": [
+    0.0,
+    0.0
+   ],
+   "radius": 0.3,
+   "reach": 1.2,
+   "around": true,
+   "step": [
+    0,
+    0,
+    0
+   ],
+   "sound": [
+    "jelly",
+    -11
+   ]
+  },
+  "SPLATTER": {
+   "air": true,
+   "duration": 0.48,
+   "hits": [
+    [
+     0.07,
+     0.15,
+     3,
+     1.0,
+     0.35
+    ],
+    [
+     0.22,
+     0.33,
+     6,
+     4.6,
+     0.45
+    ]
+   ],
+   "limb": "Spine1",
+   "offset": [
+    0,
+    -0.18
+   ],
+   "radius": 1.05,
+   "around": true,
+   "land": 0.08,
+   "sound": [
+    "spin_swing",
+    -12
+   ]
+  },
+  "CROP": {
+   "air": true,
+   "duration": 0.42,
+   "hits": [
+    [
+     0.1,
+     0.22,
+     8,
+     4.8,
+     0.3
+    ]
+   ],
+   "limb": "RightHand",
+   "offset": [
+    0.2,
+    0.12
+   ],
+   "radius": 0.42,
+   "land": 0.09,
+   "sound": [
+    "swing_light",
+    -10
+   ]
+  },
+  "BACKGROUND": {
+   "air": true,
+   "duration": 0.44,
+   "hits": [
+    [
+     0.11,
+     0.22,
+     10,
+     5.8,
+     0.3
+    ]
+   ],
+   "limb": "LeftHand",
+   "offset": [
+    0.22,
+    -0.06
+   ],
+   "radius": 0.42,
+   "back": true,
+   "land": 0.11,
+   "trail": true,
+   "sound": [
+    "swing_heavy",
+    -11
+   ]
+  },
+  "SKYLINE": {
+   "air": true,
+   "duration": 0.44,
+   "hits": [
+    [
+     0.1,
+     0.24,
+     8,
+     4.4,
+     1.7
+    ]
+   ],
+   "limb": "RightHand",
+   "offset": [
+    0,
+    0.14
+   ],
+   "radius": 0.52,
+   "around": true,
+   "land": 0.08,
+   "trail": true,
+   "sound": [
+    "spin_swing",
+    -12
+   ]
+  },
+  "DRIP": {
+   "air": true,
+   "duration": 0.62,
+   "hits": [
+    [
+     0.13,
+     0.54,
+     10,
+     5.2,
+     -0.5
+    ]
+   ],
+   "limb": "LeftFoot",
+   "offset": [
+    0,
+    -0.05
+   ],
+   "radius": 0.36,
+   "around": true,
+   "dive": 12.5,
+   "land": 0.18,
+   "sound": [
+    "jelly",
+    -11
+   ]
+  }
+ }
+}

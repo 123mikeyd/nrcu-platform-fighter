@@ -87,6 +87,13 @@ o4=np.argsort(-W,1)[:,4:];np.put_along_axis(W,o4,0,1);W/=W.sum(1,keepdims=True)
 ob.vertex_groups.clear();gs=[ob.vertex_groups.new(name=P+n) for n in names]
 for i in range(len(W)):
     for j in np.nonzero(W[i]>.002)[0]:gs[j].add([i],float(W[i,j]),'REPLACE')
+# CHANGED (gottz moveset pass): "smooth_normals" clears the source's custom normals and sharp edges, as the shared tool does,
+# so the bald head and the jacket are not lit in blocky squares.
+bpy.ops.object.select_all(action='DESELECT');ob.select_set(True);bpy.context.view_layer.objects.active=ob
+if spec.get('smooth_normals') and ob.data.has_custom_normals:bpy.ops.mesh.customdata_custom_splitnormals_clear();print('SMOOTH custom normals cleared')
+if spec.get('smooth_normals'):
+    for e in ob.data.edges:e.use_edge_sharp=False
+    print('SMOOTH sharp edges cleared')
 mat=bpy.data.materials.new('body');mat.use_nodes=True;nt=mat.node_tree;bs=nt.nodes['Principled BSDF'];bs.inputs['Roughness'].default_value=.85;bs.inputs['Metallic'].default_value=0
 t=nt.nodes.new('ShaderNodeTexImage');t.image=im;nt.links.new(t.outputs[0],bs.inputs['Base Color'])
 ob.data.materials.clear();ob.data.materials.append(mat);ob.name='Body'

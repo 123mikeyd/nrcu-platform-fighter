@@ -1,0 +1,193 @@
+
+# COPY of variants/arts_bro_rig_fighter.py for glitchwave: adds the optional "cape" block.
+# The hanging back of the cloak gets its own hinged chains (bones listed under "extra", named
+# CapeSkirt<column><a|b|c>) so newcomers/glitchwave/cape.gd can hang, swing and lift it. Other
+# versions of the tool silently ignore "cape" and leave the cloth glued to the spine and thighs.
+# blender -b -P glitchwave_rig_fighter.py -- <spec.json> <source dir> <out.glb>
+# Builds a Mixamo-named skeleton from measured landmarks, skins the mesh and exports a GLB.
+import bpy,sys,json,os
+import numpy as np
+from mathutils import Vector
+spec=json.load(open(sys.argv[-3]));src=sys.argv[-2];out=sys.argv[-1]
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.import_scene.fbx(filepath=os.path.join(src,'model.fbx'))
+ms=[o for o in bpy.data.objects if o.type=='MESH']
+bpy.ops.object.select_all(action='DESELECT')
+for o in ms:o.select_set(True)
+bpy.context.view_layer.objects.active=ms[0]
+if len(ms)>1:bpy.ops.object.join()
+ob=ms[0];ob.parent=None if ob.parent is None else ob.parent
+mw=ob.matrix_world.copy();ob.parent=None;ob.data.transform(mw);ob.matrix_world.identity()
+S=spec['height'];lo=min(v.co.z for v in ob.data.vertices);hi=max(v.co.z for v in ob.data.vertices)
+raw=hi-lo;k=S/raw
+bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.mesh.remove_doubles(threshold=raw*1e-5);bpy.ops.object.mode_set(mode='OBJECT')
+conv=lambda p:Vector((p[0]*k,p[1]*k,(p[2]-lo)*k))
+for v in ob.data.vertices:v.co=conv(v.co)
+J={}
+for n,p in spec['joints'].items():
+    if n.startswith('L_'):
+        J['Left'+n[2:]]=conv(p);J['Right'+n[2:]]=conv((-p[0],p[1],p[2]))
+    else:J[n]=conv(p)
+for n,p in spec.get('override',{}).items():J[n]=conv(p)
+chain=[('Hips',None,'Spine'),('Spine','Hips','Spine1'),('Spine1','Spine','Spine2'),('Spine2','Spine1','Neck'),('Neck','Spine2','Head'),('Head','Neck','HeadTop')]
+for s in('Left','Right'):
+    chain+=[(s+'Shoulder','Spine2',s+'Arm'),(s+'Arm',s+'Shoulder',s+'ForeArm'),(s+'ForeArm',s+'Arm',s+'Hand'),(s+'Hand',s+'ForeArm',s+'HandTip'),
+            (s+'UpLeg','Hips',s+'Leg'),(s+'Leg',s+'UpLeg',s+'Foot'),(s+'Foot',s+'Leg',s+'ToeBase'),(s+'ToeBase',s+'Foot',s+'ToeTip')]
+# optional extra bones: wings, tentacles, tails, held props. {"name","parent","head","tail"}; parents first
+for e in spec.get('extra',[]):
+    J[e['name']]=conv(e['head']);J[e['name']+'__tip']=conv(e['tail']);chain.append((e['name'],e['parent'],e['name']+'__tip'))
+arm=bpy.data.objects.new('Armature',bpy.data.armatures.new('Armature'));bpy.context.scene.collection.objects.link(arm)
+bpy.context.view_layer.objects.active=arm;bpy.ops.object.mode_set(mode='EDIT')
+P='mixamorig_'
+for n,par,tail in chain:
+    b=arm.data.edit_bones.new(P+n);b.head=J[n];b.tail=J[tail]
+    if par:b.parent=arm.data.edit_bones[P+par]
+bpy.ops.object.mode_set(mode='OBJECT')
+bpy.ops.object.select_all(action='DESELECT');ob.select_set(True);arm.select_set(True);bpy.context.view_layer.objects.active=arm
+bpy.ops.object.parent_set(type='ARMATURE_NAME' if 'cloak' in spec else 'ARMATURE_AUTO') # cloak rigs do not use heat
+names=[c[0] for c in chain];ix={n:i for i,n in enumerate(names)}
+W=np.zeros((len(ob.data.vertices),len(names)))
+for v in ob.data.vertices:
+    for g in v.groups:
+        n=ob.vertex_groups[g.group].name[len(P):]
+        if n in ix:W[v.index,ix[n]]=g.weight
+bare=int((W.sum(1)<1e-4).sum());print('HEAT_UNWEIGHTED',bare,'of',len(W))
+co=np.array([v.co for v in ob.data.vertices])
+A=np.array([J[c[0]] for c in chain]);T=np.array([J[c[2]] for c in chain])
+def near(p):
+    d=T-A;t=np.clip(((p-A)*d).sum(1)/(d*d).sum(1),0,1);r=np.linalg.norm(p-(A+d*t[:,None]),axis=1);w=1/(r+.01)**5;return w/w.sum()
+for i in np.where(W.sum(1)<1e-4)[0]:W[i]=near(co[i])
+# colour under each vertex, for rules that separate hair or cloth from skin
+im=bpy.data.images.load(os.path.join(src,'albedo.png'));iw,ih=im.size;px=np.empty(iw*ih*4,np.float32);im.pixels.foreach_get(px);px=px.reshape(ih,iw,4)
+lum=np.zeros(len(co));cnt=np.zeros(len(co));uv=ob.data.uv_layers.active.data
+for l in ob.data.loops:
+    u=uv[l.index].uv;c=px[int(u[1]%1*(ih-1)),int(u[0]%1*(iw-1)),:3];lum[l.vertex_index]+=c.mean();cnt[l.vertex_index]+=1
+lum/=np.maximum(cnt,1)
+z=co[:,2]/k+lo;x=co[:,0]/k;y=co[:,1]/k
+ss=lambda a,b,v:(lambda t:t*t*(3-2*t))(np.clip((v-a)/(b-a),0,1))
+# ---- ADDED for cloaked bodies: weights come from landmarks and mesh connectivity instead of bone heat ----
+def cloak(c):
+    global W
+    p=np.stack([x,y,z],1);n=len(p);ax=abs(x);left=x>=0;q=np.stack([ax,y,z],1)
+    E=np.array([e.vertices for e in ob.data.edges]);R=lambda n_:np.array(spec['joints'][n_],float)
+    nb=[[] for _ in range(n)]
+    for i,j in E:nb[i].append(j);nb[j].append(i)
+    def flood(seed,ok):
+        s=set(np.where(seed&ok)[0]);st=list(s)
+        while st:
+            for j in nb[st.pop()]:
+                if ok[j] and j not in s:s.add(j);st.append(j)
+        m=np.zeros(n,bool);m[list(s)]=True;return m
+    comp=-np.ones(n,int);k_=0
+    for i in range(n):
+        if comp[i]<0:
+            o=np.zeros(n,bool);o[i]=True;comp[flood(o,np.ones(n,bool))]=k_;k_+=1
+    size=np.bincount(comp)
+    Sh,El,Wr,Ti=R('L_Arm'),R('L_ForeArm'),R('L_Hand'),R('L_HandTip');Up,Kn,An,To,Tt=R('L_UpLeg'),R('L_Leg'),R('L_Foot'),R('L_ToeBase'),R('L_ToeTip')
+    U=lambda v:v/np.linalg.norm(v)
+    def seg(a,b):
+        d=b-a;t=np.clip((q-a)@d/(d@d),0,1);return np.linalg.norm(q-(a+t[:,None]*d),axis=1)
+    # limb tubes: grown along mesh edges from the hand and the boot, kept inside a radius of the bone
+    da=np.minimum(np.minimum(seg(Sh,El),seg(El,Wr)),seg(Wr,Ti));along=(q-Sh)@U(El-Sh)
+    far=(q-El)@U(Wr-El)>0
+    armv=flood(far&(ax>El[0])&(da<.09),(da<c['arm_r'])&(along>c['arm_from']))
+    lx=np.interp(-z,[-Up[2],-Kn[2],-An[2]],[Up[0],Kn[0],An[0]]);ly=np.interp(-z,[-Up[2],-Kn[2],-An[2]],[Up[1],Kn[1],An[1]])
+    el=((ax-lx)/c['leg_r'][0])**2+((y-ly)/c['leg_r'][1])**2<1
+    legv=flood((z<-.47)|(el&(z<-.27)&(z>-.33)), # trouser legs may be a separate shell from the boots
+        ((z<c['boot_top'])|el)&(z<c['leg_top']))
+    cx,cy,rx,ry,ct=c['pelvis'];core=(((x-cx)/rx)**2+((y-cy)/ry)**2<1)&(z<ct)&(z>=c['leg_top']-.03)&~legv
+    names_={n_:i for i,n_ in enumerate(names)};O=np.zeros((n,len(names)))
+    side=lambda b:np.where(left,names_['Left'+b],names_['Right'+b]);ids=np.arange(n)
+    # spine column by height
+    col=['Hips','Spine','Spine1','Spine2','Neck'];jz=[R(b)[2] for b in col]+[R('Head')[2]]
+    mid=[(jz[i]+jz[i+1])/2 for i in range(5)]
+    base=np.stack([np.interp(z,mid,np.eye(5)[i]) for i in range(5)],1)
+    for i,b in enumerate(col):O[:,names_[b]]=base[:,i]
+    if 'back_z' in c: # hanging back cloth leaves the bending spine early and settles on the hips
+        m=(y>c['back_z'][2])&~armv&~legv&~core;t=ss(c['back_z'][0],c['back_z'][1],z)*m
+        O*=(1-t)[:,None];O[:,names_['Hips']]+=t
+    # shoulders and everything draped over the upper arm; cloth hanging below or behind lets go of the arm
+    sw=ss(.02,.09,ax)*ss(.19,.25,z)*.6*(1-ss(.30,.34,z));O*=(1-sw)[:,None];O[ids,side('Shoulder')]+=sw
+    up=U(np.cross(U(El-Sh),[0,1,0]));up=up if up[2]>0 else -up;h=(q-Sh)@up
+    aw=ss(*c['shoulder'],along);tube=armv
+    aw=np.where(tube,aw,aw*(1-ss(*c['drape_r'],da))*ss(*c['under'],h))
+    fo=ss(-c['elbow'],c['elbow'],(q-El)@U(U(Wr-El)+U(El-Sh)));ha=ss(-.014,.014,(q-Wr)@U(Ti-Wr))
+    fo=np.where(tube,fo,0);ha=np.where(tube,ha,0)
+    O*=(1-aw)[:,None];O[ids,side('Arm')]+=aw*(1-fo);O[ids,side('ForeArm')]+=aw*fo*(1-ha);O[ids,side('Hand')]+=aw*fo*ha
+    # legs and trousers
+    hip=ss(c['hip'][1],c['hip'][0],z);kn=ss(Kn[2]+c['knee'],Kn[2]-c['knee'],z);an=ss(An[2]+.022,An[2]-.022,z)
+    toe=ss(-.015,.015,(q-To)@U(Tt-To))*an
+    def legs(m,t,kn_,an_,toe_,sp):
+        O[m]*=(1-t)[m][:,None]
+        for s_,g in(('Left',sp),('Right',1-sp)):
+            for b,w in(('UpLeg',1-kn_),('Leg',kn_*(1-an_)),('Foot',kn_*an_*(1-toe_)),('ToeBase',kn_*an_*toe_)):O[m,names_[s_+b]]+=(t*g*w)[m]
+    zero=np.zeros(n);legs(legv,hip,kn,an,toe,left*1.);legs(core,hip,zero,zero,zero,ss(-.02,.02,x))
+    # hanging cloth: front follows the thigh, back mostly stays; below the knee it partly follows the shin
+    hang=~legv&~core&~armv&(z<c['hem'][0]);f=c['front']+(c['back']-c['front'])*ss(*c['fb'],y)
+    legs(hang,ss(c['hem'][0],c['hem'][1],z)*f*(1-aw),ss(Kn[2]+.07,Kn[2]-.12,z)*c.get('shin',.6),zero,zero,ss(-c['split'],c['split'],x))
+    # head: everything above the line, except a standing collar
+    big=comp==np.argmax(size)
+    if c.get('collar'):hd=(~big&(z>c['head'])&np.isin(comp,np.where([p[comp==i,2].min()>c['head']-.01 for i in range(k_)])[0]))|flood(big&(z>c['collar'])&(ax<.045),big&(z>c['head']))
+    else:hd=z>c['head']
+    O[hd]=0;O[hd,names_['Head']]=1
+    pin=hd.copy()
+    for _ in range(c.get('smooth',4)):
+        acc=np.zeros_like(O);deg=np.zeros(n);np.add.at(acc,E[:,0],O[E[:,1]]);np.add.at(acc,E[:,1],O[E[:,0]]);np.add.at(deg,E.ravel(),1)
+        N=.5*O+.5*acc/np.maximum(deg,1)[:,None];N[pin]=O[pin];O=N
+    # small loose parts (pouches, buckles, straps) move as one solid piece with the body under them
+    solid=np.zeros(n,bool);keep=c.get('soft',[])
+    for i in range(k_):
+        m=comp==i
+        if size[i]>c.get('solid_max',90) or any((p[m].mean(0)>=np.array(b[:3])).all() and (p[m].mean(0)<=np.array(b[3:])).all() for b in keep):continue
+        solid|=m
+    ref=np.where(~solid&(armv|legv|core|hd|big))[0]
+    for i in np.unique(comp[solid]):
+        m=comp==i;d=np.linalg.norm(p[ref][:,None]-p[m][None],axis=2).min(1);w=O[ref[np.argsort(d)[:6]]].mean(0);O[m]=w
+    # ---- ADDED for glitchwave: the hanging cape leaves the body bones for its own chains ----
+    K=spec.get('cape')
+    if K:
+        ex,ecy,ey=K['ellipse'];rr=np.sqrt((x/ex)**2+((y-ecy)/ey)**2)
+        cv=big&~armv&~legv&~core&~hd&(rr>K['r'])&(y>K['ymin'])&(z<K['ztop'])
+        t=ss(K['top'][0],K['top'][1],z);h=K['h'];z1,z2=K['z'][1],K['z'][2]
+        s1=ss(z1+h,z1-h,z);s2=ss(z2+h,z2-h,z);seg=[1-s1,s1*(1-s2),s1*s2]
+        xs=np.array(K['x'],float);C=np.zeros((n,len(names)))
+        f=np.interp(x,xs,np.arange(len(xs)));a=np.minimum(f.astype(int),len(xs)-2);u=f-a
+        for ci,wc in((a,1-u),(a+1,u)):
+            for si,sn in enumerate('abc'):
+                idx=np.array([names_['%s%d%s'%(K['prefix'],c_,sn)] for c_ in ci])
+                np.add.at(C,(ids,idx),wc*seg[si])
+        tt=(t*cv)[:,None];O=O*(1-tt)+C*tt
+        print('CAPE',int(cv.sum()),'verts',len(xs),'columns')
+    W=O;print('CLOTH parts',k_,'arm',armv.sum(),'leg',legv.sum(),'pelvis',core.sum(),'hang',hang.sum(),'head',hd.sum(),'solid',solid.sum())
+    np.savez(os.path.splitext(out)[0]+'.labels.npz',l=armv*1+legv*2+core*3) if os.environ.get('RIG_LABELS') else None
+if 'cloak' in spec:cloak(spec['cloak'])
+for r in spec.get('rules',[]):
+    m=np.ones(len(co),bool)
+    if 'z' in r:m&=(z>=r['z'][0])&(z<=r['z'][1])
+    if 'x' in r:m&=(x>=r['x'][0])&(x<=r['x'][1])
+    if 'absx' in r:m&=(abs(x)>=r['absx'][0])&(abs(x)<=r['absx'][1])
+    if 'y' in r:m&=(y>=r['y'][0])&(y<=r['y'][1])
+    if 'lum' in r:m&=(lum>=r['lum'][0])&(lum<=r['lum'][1])
+    if r['do']=='bone':
+        W[m]=0;W[m,ix[r['bone']]]=1
+    elif r['do']=='skirt':
+        t=ss(r['z'][1],r['z'][0],z)*r.get('follow',.6);side=ss(-.045,.045,x)
+        W[m]=0;W[m,ix['Hips']]=(1-t)[m];W[m,ix['LeftUpLeg']]=(t*side)[m];W[m,ix['RightUpLeg']]=(t*(1-side))[m]
+    elif r['do']=='forbid':
+        for b in r['bones']:W[m,ix[b]]=0
+    print('RULE',r['do'],int(m.sum()))
+for i in np.where(W.sum(1)<1e-4)[0]:W[i]=near(co[i])
+o4=np.argsort(-W,1)[:,4:];np.put_along_axis(W,o4,0,1);W/=W.sum(1,keepdims=True)
+ob.vertex_groups.clear();gs=[ob.vertex_groups.new(name=P+n) for n in names]
+for i in range(len(W)):
+    for j in np.nonzero(W[i]>.002)[0]:gs[j].add([i],float(W[i,j]),'REPLACE')
+bpy.ops.object.select_all(action='DESELECT');ob.select_set(True);bpy.context.view_layer.objects.active=ob
+if spec.get('smooth_normals') and ob.data.has_custom_normals:bpy.ops.mesh.customdata_custom_splitnormals_clear();print('SMOOTH custom normals cleared')
+if spec.get('smooth_normals'):
+    for e in ob.data.edges:e.use_edge_sharp=False
+mat=bpy.data.materials.new('body');mat.use_nodes=True;nt=mat.node_tree;bs=nt.nodes['Principled BSDF'];bs.inputs['Roughness'].default_value=.85;bs.inputs['Metallic'].default_value=0
+t=nt.nodes.new('ShaderNodeTexImage');t.image=im;nt.links.new(t.outputs[0],bs.inputs['Base Color'])
+ob.data.materials.clear();ob.data.materials.append(mat);ob.name='Body'
+for p in ob.data.polygons:p.use_smooth=True
+bpy.ops.export_scene.gltf(filepath=out,export_format='GLB',export_image_format='JPEG',export_image_quality=92,export_animations=False,export_yup=True,export_skins=True)
+print('RIGGED',len(co),'verts',len(names),'bones','height',S)

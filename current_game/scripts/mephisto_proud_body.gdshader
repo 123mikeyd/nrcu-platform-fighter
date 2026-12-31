@@ -8,6 +8,13 @@ uniform float fade_top = 0.14;
 uniform float backhand_light=0.0;
 uniform float proud_amount=0.0;
 uniform float proud_floor=0.0;
+// rev003 guardian: his own eyes and normal map. Both default to off, so rev002 draws exactly as before.
+uniform sampler2D eye_tex : source_color, hint_default_black;
+uniform float eye_glow=0.0;
+uniform sampler2D normal_tex : hint_normal;
+uniform float normal_depth=0.0;
+uniform float backhand_core=0.25; // how much of the backhand glow floods the whole body (the rest is rim only)
+uniform float backhand_rim=2.0; // rim falloff of the backhand glow: higher keeps it on the silhouette
 varying float world_height;
 varying float native_height;
 varying vec3 soft_normal;
@@ -15,8 +22,15 @@ void vertex(){world_height=(MODEL_MATRIX*vec4(VERTEX,1.0)).y;native_height=VERTE
 void fragment(){
  vec4 c=texture(albedo_tex,UV)*tint;
  float edge=0.025*sin(UV.x*41.0+TIME*1.5)*sin(UV.y*37.0-TIME);
- float soft_light=0.55+0.35*abs(dot(normalize(soft_normal),normalize(vec3(0.3,1.0,0.6))));
- ALBEDO=c.rgb*soft_light + vec3(.32,.13,.045)*backhand_light*(.25+.75*pow(1.0-abs(dot(normalize(NORMAL),VIEW)),2.0));ROUGHNESS=0.86;METALLIC=0.0;
+ vec3 lit_normal=normalize(soft_normal);
+ if(normal_depth>0.0){
+  vec3 bump=texture(normal_tex,UV).rgb*2.0-1.0;bump.z=sqrt(max(0.0,1.0-dot(bump.xy,bump.xy)));bump.xy*=normal_depth;
+  lit_normal=normalize((INV_VIEW_MATRIX*vec4(normalize(TANGENT*bump.x+BINORMAL*bump.y+NORMAL*bump.z),0.0)).xyz);
+ }
+ float soft_light=0.55+0.35*abs(dot(lit_normal,normalize(vec3(0.3,1.0,0.6))));
+ ALBEDO=c.rgb*soft_light + vec3(.32,.13,.045)*backhand_light*(backhand_core+.75*pow(1.0-abs(dot(normalize(NORMAL),VIEW)),backhand_rim));ROUGHNESS=0.86;METALLIC=0.0;
+ vec3 eye=texture(eye_tex,UV).rgb;
+ ALBEDO=mix(ALBEDO,eye*vec3(1.5,1.25,0.7)*(1.0+0.1*sin(TIME*2.3)+0.6*backhand_light),clamp(max(eye.r,eye.g)*2.0,0.0,1.0)*eye_glow);
  ALPHA=c.a*smoothstep(fade_bottom,fade_top,native_height+edge)*(1.0-smoothstep(mix(.45,2.7,emergence_presence)-.15,mix(.45,2.7,emergence_presence),native_height));
  ALPHA*=smoothstep(proud_floor-.3+3.8*proud_amount-.13,proud_floor-.3+3.8*proud_amount+.13,world_height+edge)*(1.0-smoothstep(.55,.8,proud_amount));
 }

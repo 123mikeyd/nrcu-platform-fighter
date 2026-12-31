@@ -326,5 +326,6 @@
     -0.145
    ]
   }
- ]
+ ],
+ "smooth_normals": true
 }

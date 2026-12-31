@@ -19,8 +19,25 @@
   "L_ToeBase": [0.112, -0.065, -0.478],
   "L_ToeTip": [0.12, -0.12, -0.485]
  },
- "rules": [
-
+ "rules": [],
+ "cloak": {"arm_from": 0.0, "leg_r": [0.06, 0.088], "leg_top": -0.04, "boot_top": -0.425, "elbow": 0.03, "knee": 0.035, "hip": [-0.075, 0.03], "shoulder": [-0.04, 0.05], "split": 0.05, "smooth": 4, "shin": 0.6, "arm_r": 0.058, "pelvis": [0, -0.045, 0.125, 0.085, 0.03], "drape_r": [0.055, 0.12], "under": [-0.06, -0.01], "hem": [0.0, -0.35], "front": 0.25, "back": 0.15, "fb": [0, 0.06], "head": 0.335},
+ "extra": [
+  {"name": "CapeSkirt0a", "parent": "Spine2", "head": [-0.2, 0.054, 0.14], "tail": [-0.2, 0.061, -0.045]},
+  {"name": "CapeSkirt0b", "parent": "CapeSkirt0a", "head": [-0.2, 0.061, -0.045], "tail": [-0.2, 0.07, -0.2]},
+  {"name": "CapeSkirt0c", "parent": "CapeSkirt0b", "head": [-0.2, 0.07, -0.2], "tail": [-0.2, 0.05, -0.41]},
+  {"name": "CapeSkirt1a", "parent": "Spine2", "head": [-0.1, 0.063, 0.14], "tail": [-0.1, 0.072, -0.045]},
+  {"name": "CapeSkirt1b", "parent": "CapeSkirt1a", "head": [-0.1, 0.072, -0.045], "tail": [-0.1, 0.085, -0.2]},
+  {"name": "CapeSkirt1c", "parent": "CapeSkirt1b", "head": [-0.1, 0.085, -0.2], "tail": [-0.1, 0.07, -0.41]},
+  {"name": "CapeSkirt2a", "parent": "Spine2", "head": [0.0, 0.072, 0.14], "tail": [0.0, 0.088, -0.045]},
+  {"name": "CapeSkirt2b", "parent": "CapeSkirt2a", "head": [0.0, 0.088, -0.045], "tail": [0.0, 0.106, -0.2]},
+  {"name": "CapeSkirt2c", "parent": "CapeSkirt2b", "head": [0.0, 0.106, -0.2], "tail": [0.0, 0.121, -0.41]},
+  {"name": "CapeSkirt3a", "parent": "Spine2", "head": [0.1, 0.063, 0.14], "tail": [0.1, 0.072, -0.045]},
+  {"name": "CapeSkirt3b", "parent": "CapeSkirt3a", "head": [0.1, 0.072, -0.045], "tail": [0.1, 0.085, -0.2]},
+  {"name": "CapeSkirt3c", "parent": "CapeSkirt3b", "head": [0.1, 0.085, -0.2], "tail": [0.1, 0.07, -0.41]},
+  {"name": "CapeSkirt4a", "parent": "Spine2", "head": [0.2, 0.054, 0.14], "tail": [0.2, 0.061, -0.045]},
+  {"name": "CapeSkirt4b", "parent": "CapeSkirt4a", "head": [0.2, 0.061, -0.045], "tail": [0.2, 0.07, -0.2]},
+  {"name": "CapeSkirt4c", "parent": "CapeSkirt4b", "head": [0.2, 0.07, -0.2], "tail": [0.2, 0.05, -0.41]}
  ],
- "cloak": {"arm_from": 0.0, "leg_r": [0.06, 0.088], "leg_top": -0.04, "boot_top": -0.425, "elbow": 0.03, "knee": 0.035, "hip": [-0.075, 0.03], "shoulder": [-0.04, 0.05], "split": 0.05, "smooth": 4, "shin": 0.6, "arm_r": 0.058, "pelvis": [0, -0.045, 0.125, 0.085, 0.03], "drape_r": [0.055, 0.12], "under": [-0.06, -0.01], "hem": [0.0, -0.35], "front": 0.25, "back": 0.15, "fb": [0, 0.06], "head": 0.335}
+ "smooth_normals": true,
+ "cape": {"prefix": "CapeSkirt", "x": [-0.2, -0.1, 0.0, 0.1, 0.2], "z": [0.14, -0.045, -0.2], "top": [0.19, 0.1], "h": 0.04, "r": 1.25, "ellipse": [0.105, -0.045, 0.085], "ymin": 0.015, "ztop": 0.2}
 }

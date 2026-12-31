@@ -18,6 +18,9 @@ var mist_history:Array[Vector3]=[]
 @export var mist_spread=.22
 @export var mist_speed=.65
 const BODY_SCALE=1.5
+const RUST_PALETTE=false # true: draw the guardian in the old flat rust colour instead of his own skin texture
+const OWN_TINT=Color(1,1,1) # multiplies his own texture when RUST_PALETTE is false
+const RUST_TINT=Color(.444,.227,.039) # the old body colour (average of the donor texture), used flat when RUST_PALETTE is true
 func setup(owner_view):
  view=owner_view
  var scene=load("res://assets/mephisto03/mephisto03.glb") as PackedScene
@@ -25,7 +28,7 @@ func setup(owner_view):
  donor_model=scene.instantiate();add_child(donor_model);donor_model.visible=false
  donor_skeleton=donor_model.find_children("*","Skeleton3D",true,false)[0]
  player=donor_model.find_children("*","AnimationPlayer",true,false)[0]
- model=preload("res://assets/shadow_beast_rev002/shadow_beast_rev002.glb").instantiate();add_child(model)
+ model=preload("res://assets/shadow_beast_rev003/shadow_beast_rev003.glb").instantiate();add_child(model) # rev002 is still in assets/ for rollback
  skeleton=model.find_children("*","Skeleton3D",true,false)[0]
  adapter.setup(donor_skeleton,skeleton);model.position=adapter.offset
  for key in ["Idle","Grasp","Swipe"]:
@@ -38,6 +41,12 @@ func setup(owner_view):
    var mat=ShaderMaterial.new();mat.shader=preload("res://scripts/mephisto_proud_body.gdshader")
    if source is StandardMaterial3D:
     mat.set_shader_parameter("albedo_tex",source.albedo_texture);mat.set_shader_parameter("tint",source.albedo_color)
+   var own=mesh.mesh.surface_get_material(i)
+   if own is BaseMaterial3D and own.albedo_texture: # rev003 carries his own skin, glowing eyes and normal map
+    if not RUST_PALETTE:mat.set_shader_parameter("albedo_tex",own.albedo_texture);mat.set_shader_parameter("tint",OWN_TINT);mat.set_shader_parameter("backhand_core",.02);mat.set_shader_parameter("backhand_rim",4.5) # grey skin: glow on the edges only, a flood turns him flat brown
+    else:mat.set_shader_parameter("albedo_tex",null);mat.set_shader_parameter("tint",RUST_TINT) # the donor texture does not fit his UVs (blotches), so flat rust
+    mat.set_shader_parameter("eye_tex",own.emission_texture);mat.set_shader_parameter("eye_glow",1.0)
+    mat.set_shader_parameter("normal_tex",own.normal_texture);mat.set_shader_parameter("normal_depth",1.0 if own.normal_texture else 0.0)
 
    mat.set_shader_parameter("fade_bottom",.64);mat.set_shader_parameter("fade_top",1.06)
    mesh.set_surface_override_material(i,mat)

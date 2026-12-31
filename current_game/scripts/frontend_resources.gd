@@ -31,7 +31,7 @@ const PATHS = [
  "res://assets/mephisto_four/proud.res",
  "res://assets/mephisto_four/side.res",
  "res://assets/mephisto_girl2/axe_approved.res",
- "res://assets/shadow_beast_rev002/shadow_beast_rev002.glb",
+ "res://assets/shadow_beast_rev003/shadow_beast_rev003.glb",
  "res://assets/teknium/grenade/grenadada.glb",
  "res://assets/witcheer/idle/dapper_cane_idle_v004.tres",
  "res://assets/witcheer/idle/dapper_cane_v004.scn",

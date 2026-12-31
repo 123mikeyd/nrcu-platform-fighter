@@ -116,8 +116,8 @@ func run_suite():
 		# Standalone Flownium keeps Bobo's internal character id; his own script is who he is.
 		var made: String = "flownium" if id == "flownium" and arena.player_one.get_script().resource_path.ends_with("flownium_player.gd") else arena.player_one.character_id
 		check(made == id, "actor created " + id)
-		check(arena.player_one.get_script().resource_path == {"flownium": "res://scripts/flownium_player.gd", "bobo": "res://scripts/bobo_player.gd", "fleety": "res://fleet/runner.gd", "quark": "res://quark/fighter.gd", "nous_girl": "res://newcomers/nous_girl/fighter.gd"}.get(id, "res://scripts/fighter.gd"), "current factory " + id)
-		check((arena.player_one.ledge_grab != null) == (id in ["teknium", "doge_man", "turbofit", "fleety", "quark", "nous_girl"]) if id not in ["flownium", "bobo"] else true, "ledge component only for Tek/Doge/Turbo/Fleety/Quark " + id)
+		check(arena.player_one.get_script().resource_path == {"flownium": "res://scripts/flownium_player.gd", "bobo": "res://scripts/bobo_player.gd", "fleety": "res://fleet/runner.gd", "quark": "res://quark/fighter.gd", "nous_girl": "res://newcomers/nous_girl/fighter.gd"}.get(id, load("res://newcomers/index.gd").FIGHTERS[id].script if load("res://newcomers/index.gd").has(id) else "res://scripts/fighter.gd"), "current factory " + id)
+		check((arena.player_one.ledge_grab != null) == (id in ["teknium", "doge_man", "turbofit", "fleety", "quark", "nous_girl"] or load("res://newcomers/index.gd").has(id)) if id not in ["flownium", "bobo"] else true, "ledge component only for Tek/Doge/Turbo/Fleety/Quark " + id)
 		if id == "turbofit": check(arena.player_one.turbofit_snapline != null, "TurboFit Snapline installed")
 		if id == "mephisto": check(arena.player_one.mephisto_moves != null and arena.player_one.mephisto_moves.grasp() != null and arena.player_one.mephisto_moves.grasp().get_script().resource_path == "res://scripts/mephisto_dream_grasp.gd", "Mephisto Dream Grasp installed")
 	U.path_override = SAVE
