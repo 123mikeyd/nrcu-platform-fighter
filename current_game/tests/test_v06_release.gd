@@ -187,7 +187,7 @@ func run_suite():
 
 	wipe(); await new_arena()
 	for id in ["teknium", "turbofit", "doge_man", "ggb", "don_piedro", "flownium", "fleety", "quark"]: check(U.is_playable(id), "starter playable " + id)
-	check(U.is_locked("bobo"), "Bobo stays hidden")
+	check(U.is_playable("bobo"), "Hermes Crab (bobo) playable from the start")
 	for id in ["witcheer", "mephisto"]: check(U.is_locked(id), "locked on fresh save " + id)
 	for i in U.mephisto_match_threshold(): U.record_versus_match()
 	check(U.next_challenger() == "mephisto", "Mephisto challenger after configured versus threshold")

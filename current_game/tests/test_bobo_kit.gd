@@ -52,7 +52,7 @@ func run():
  # 1 walk
  await fresh(8.0);G=b.ground_attacks
  key(KEY_D,true);await tick(30);var x0:float=b.global_position.x;await tick(60);key(KEY_D,false)
- check(absf(b.global_position.x-x0-2.0)<.1,"walk speed about 2.0 per second (%.2f)"%(b.global_position.x-x0))
+ check(absf(b.global_position.x-x0-4.2)<.1,"walk speed about 4.2 per second, Mike 12-18 (%.2f)"%(b.global_position.x-x0))
  await tick(30)
  # 2 single jab
  for face in [1,-1]:
@@ -61,7 +61,7 @@ func run():
   await tap(KEY_F)
   check(G.active and G.move=="jab","f%d: F starts the quick jab"%face)
   var n:int=await until_idle()
-  check(is_equal_approx(foe.damage_percent,3.0) and n<=38,"f%d: jab hits once for 3; whole move %d ticks incl. hit pause (0.47 s on a miss)"%[face,n+2])
+  check(absf(foe.damage_percent-3.36)<.01 and n<=38,"f%d: jab hits once for 3 x1.12; whole move %d ticks incl. hit pause (0.47 s on a miss)"%[face,n+2])
   await tick(30)
   check(not G.active and b.last_move=="QUICK JAB","f%d: no backhand without a second press"%face)
   # 3 jab then backhand on second press
@@ -75,7 +75,7 @@ func run():
    if G.active and G.move=="backhand":seen_back=true
    if seen_back and not G.active:break
   check(seen_back and b.last_move=="BACKHAND SWIPE","f%d: backhand follows the jab"%face)
-  check(is_equal_approx(foe.damage_percent-d0,8.0),"f%d: jab 3 + backhand 5 (%.1f)"%[face,foe.damage_percent-d0])
+  check(absf(foe.damage_percent-d0-8.96)<.01,"f%d: jab 3 + backhand 5, x1.12 (%.1f)"%[face,foe.damage_percent-d0])
   await tick(20);stop_record()
  # 4 grace window and reset
  await fresh(1.8);G=b.ground_attacks
@@ -94,7 +94,7 @@ func run():
    await tick()
    if G.active and G.move=="backhand":saw=true
    if saw and not G.active:break
-  check(saw and is_equal_approx(foe.damage_percent,8.0),"f%d: tip-range jab then backhand both hit (%.1f)"%[face,foe.damage_percent])
+  check(saw and absf(foe.damage_percent-8.96)<.01,"f%d: tip-range jab then backhand both hit (%.1f)"%[face,foe.damage_percent])
   var moved:float=(b.global_position.x-bx0)*face
   check(moved>.5 and moved<1.0 and b.is_grounded(),"f%d: backhand steps forward a little (%.2f)"%[face,moved])
  # 5 chop on side input, both sides
@@ -107,14 +107,14 @@ func run():
   key(side,true);key(KEY_SPACE,true);await tick(6);key(KEY_SPACE,false);key(side,false)
   check(G.active and absf(b.global_position.x-bx)<.01 and b.is_grounded(),"f%d: no walking or jumping during the chop"%face)
   var n2:int=await until_idle()
-  check(is_equal_approx(foe.damage_percent,8.0),"f%d: chop hits once for 8 (%.1f), total %d ticks"%[face,foe.damage_percent,n2+8])
+  check(absf(foe.damage_percent-8.96)<.01,"f%d: chop hits once for 8 x1.12 (%.1f), total %d ticks"%[face,foe.damage_percent,n2+8])
   await tick(20);stop_record()
  # turn-around chop
  await fresh(2.0,1);G=b.ground_attacks
  foe.position.x=b.position.x-2.0;await tick(10)
  key(KEY_A,true);key(KEY_F,true);await tick(2);key(KEY_F,false);key(KEY_A,false)
  await until_idle()
- check(is_equal_approx(foe.damage_percent,8.0) and b.facing<0,"side + F away from facing turns and chops")
+ check(absf(foe.damage_percent-8.96)<.01 and b.facing<0,"side + F away from facing turns and chops")
  # 6 piston uppercut
  await fresh(0.3);G=b.ground_attacks;record("sky_poke");await tick(10)
  key(KEY_W,true);key(KEY_F,true);await tick(2);key(KEY_F,false);key(KEY_W,false)
@@ -125,7 +125,7 @@ func run():
   await tick()
   peak_vy=maxf(peak_vy,foe.velocity.y)
   if not G.active:break
- check(is_equal_approx(foe.damage_percent,6.0) and peak_vy>0,"piston uppercut hits a fighter overhead for 6 and sends them up (%.1f, vy %.1f)"%[foe.damage_percent,peak_vy])
+ check(absf(foe.damage_percent-6.72)<.01 and peak_vy>0,"piston uppercut hits a fighter overhead for 6 x1.12 and sends them up (%.1f, vy %.1f)"%[foe.damage_percent,peak_vy])
  await tick(20);stop_record()
  await fresh(1.6);G=b.ground_attacks
  key(KEY_W,true);key(KEY_F,true);await tick(2);key(KEY_F,false);key(KEY_W,false);await until_idle()

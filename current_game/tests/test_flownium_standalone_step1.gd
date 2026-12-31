@@ -16,7 +16,7 @@ func run():
  var U=load("res://scripts/unlocks.gd");U.path_override=D+"evidence/scratch_unlocks.json";U.bag_path_override=D+"evidence/scratch_bag.json"
  var Config=load("res://scripts/match_config.gd");var Roster=load("res://scripts/roster.gd");var Look=load("res://scripts/flownium_look.gd")
  check("bobo" in Roster.ids() and "flownium" in Roster.ids() and Roster.ids().size()==9,"roster has nine ids with bobo and flownium")
- check(Roster.display_name("bobo")=="Bobo" and Roster.display_name("flownium")=="Flownium","display names")
+ check(Roster.display_name("bobo")=="Hermes Crab" and Roster.display_name("flownium")=="Flownium","display names")
  check(Config.costume_ids("bobo")==["01","02","03","04"],"Bobo has his four palettes back")
  check(Config.costume_ids("flownium")==["flownium","suit","jacket"] and Look.ids()==Config.costume_ids("flownium"),"Flownium has three looks")
  for c in Config.costume_ids("flownium"):check(ResourceLoader.exists(Config.costume_portrait("flownium",c)),"portrait "+c)
@@ -32,7 +32,7 @@ func run():
   var f=game.fighters[i];var isf=pick[i][0]=="flownium"
   var path:String=f.get_script().resource_path
   check(path.ends_with("flownium_player.gd")==isf and (isf or path.ends_with("bobo_player.gd")),"P%d script %s"%[i+1,path.get_file()])
-  check(f.fighter_name==("FLOWNIUM" if isf else "BOBO"),"P%d name %s"%[i+1,f.fighter_name])
+  check(f.fighter_name==("FLOWNIUM" if isf else "HERMES CRAB"),"P%d name %s"%[i+1,f.fighter_name])
   check((f.look!=null)==isf,"P%d look model present=%s"%[i+1,f.look!=null])
   var v=f._visual_root.get_node("BoboVisual")
   check(v.costume_id==("01" if isf else pick[i][1]),"P%d base costume %s"%[i+1,v.costume_id])

@@ -16,6 +16,7 @@ const NAVY := Color("0d2038")
 const CYAN := Color("58c7e0")
 const CARD_W := {2: 430.0, 3: 330.0, 4: 270.0}
 const CLEAR := Color(0, 0, 0, 0)
+const ONE_ROW_MAX := 10   # more fighters than this and the roster takes two rows
 
 var temple_built := false
 var t_cards: Array = []
@@ -28,6 +29,7 @@ var stage_preview: TextureRect
 var stage_plate: Label
 var squad: Control
 var crop_cache := {}
+var roster_low: HBoxContainer   # second roster row; null while one row is enough
 var f_imp: Font
 var f_pal: Font
 var empty_box := StyleBoxEmpty.new()
@@ -158,6 +160,17 @@ func head(t: Texture2D) -> Texture2D:
 	a.region = Rect2(r.position.x + (r.size.x - side) * 0.5, r.position.y, side, side)
 	return a
 
+func bust(t: Texture2D, aspect: float) -> Texture2D:
+	# The top of a portrait, cut to a tile's exact shape (width / height), so it is never squashed to fit.
+	if t == null: return null
+	var base: Texture2D = t; var r := Rect2(Vector2.ZERO, t.get_size())
+	if t is AtlasTexture: base = t.atlas; r = t.region
+	var w := r.size.x; var h := w / aspect
+	if h > r.size.y: h = r.size.y; w = h * aspect
+	var a := AtlasTexture.new(); a.atlas = base
+	a.region = Rect2(r.position.x + (r.size.x - w) * 0.5, r.position.y, w, h)
+	return a
+
 func figure_texture(id: String, costume: String) -> Texture2D:
 	var path := Config.costume_portrait(id, costume)
 	if not costume_previews.has(path) and ResourceLoader.exists(path): costume_previews[path] = tex(path)
@@ -177,28 +190,48 @@ func _build_fighter_page() -> void:
 	pill(back, Color("5c2a30"), Color("b9756c"), Color("f6dcd2"), 14, 15)
 	mode.position = Vector2(1072, 18); mode.size = Vector2(168, 30)
 	pill(mode, NAVY, CYAN, Color("cfeaf2"), 14, 15)
-	# roster inside the temple
-	tile_width = floorf((1056.0 - 8.0 * (ORDER.size() - 1)) / ORDER.size())   # 125 for eight fighters
-	roster.position = Vector2(112, 126); roster.size = Vector2(1056, 140)
+	# roster inside the temple. Mike 12-31: "the char select screen is getting crowded". Past ONE_ROW_MAX fighters the tiles
+	# go in two rows of bust portraits, so every name fits. The second row is its own box under the first.
+	var per_row: int = ORDER.size() if ORDER.size() <= ONE_ROW_MAX else ceili(ORDER.size() / 2.0)
+	var two_rows: bool = per_row < ORDER.size()
+	tile_width = minf(floorf((1056.0 - 8.0 * (per_row - 1)) / per_row), 96.0 if two_rows else 125.0)   # 125 for eight fighters
+	var tile_height := 67.0 if two_rows else 140.0
+	roster.position = Vector2(112, 126); roster.size = Vector2(1056, tile_height)
 	roster.add_theme_constant_override("separation", 8)
+	if two_rows:
+		roster.alignment = BoxContainer.ALIGNMENT_CENTER
+		roster_low = HBoxContainer.new(); roster_low.name = "RosterGridLow"; roster_low.alignment = BoxContainer.ALIGNMENT_CENTER
+		roster_low.position = Vector2(112, 126 + tile_height + 6); roster_low.size = Vector2(1056, tile_height)
+		roster_low.add_theme_constant_override("separation", 8)
+		canvas.add_child(roster_low); canvas.move_child(roster_low, roster.get_index() + 1)
+		for i in range(per_row, ORDER.size()): tiles[ORDER[i]].reparent(roster_low, false)
 	for id in ORDER:
 		var b: Button = tiles[id]
-		b.custom_minimum_size = Vector2(tile_width, 140)
+		b.custom_minimum_size = Vector2(tile_width, tile_height)
 		var p: TextureRect = b.get_node("Portrait")
-		p.position = Vector2(3, 3); p.size = Vector2(tile_width - 6, 108); p.stretch_mode = TextureRect.STRETCH_SCALE
-		p.texture = head(figure_texture(id, Config.default_costume(id))) if id in ["flownium", "fleety", "quark"] or preload("res://newcomers/index.gd").has(id) else tex(ART + "tile_" + id + ".png")
+		var name_h := 16.0 if two_rows else 26.0
+		p.position = Vector2(3, 3); p.size = Vector2(tile_width - 6, tile_height - 6 if two_rows else 108.0); p.stretch_mode = TextureRect.STRETCH_SCALE
+		var source: Texture2D = head(figure_texture(id, Config.default_costume(id))) if id in ["flownium", "fleety", "quark"] or preload("res://newcomers/index.gd").has(id) else tex(ART + "tile_" + id + ".png")
+		p.texture = bust(source, p.size.x / p.size.y) if two_rows else source
 		var nm: Label = b.get_node("Name")
-		nm.position = Vector2(3, 111); nm.size = Vector2(tile_width - 6, 26)
-		nm.add_theme_font_override("font", f_imp); nm.add_theme_font_size_override("font_size", 15 if ORDER.size() > 8 else 17)
+		nm.position = Vector2(3, tile_height - 3 - name_h); nm.size = Vector2(tile_width - 6, name_h)
+		var font_size := 15 if ORDER.size() > 8 else 17
+		if two_rows:   # the largest size at which the whole name fits its tile
+			font_size = 14
+			while font_size > 8 and f_imp.get_string_size(nm.text.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > tile_width - 12: font_size -= 1
+		nm.add_theme_font_override("font", f_imp); nm.add_theme_font_size_override("font_size", font_size)
 		nm.uppercase = true; nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; nm.clip_text = true
-		var bar := StyleBoxFlat.new(); bar.bg_color = INK; bar.border_color = GOLD_LO; bar.border_width_top = 2
+		var bar := StyleBoxFlat.new(); bar.bg_color = Color(INK, 0.86) if two_rows else INK; bar.border_color = GOLD_LO; bar.border_width_top = 1 if two_rows else 2
 		nm.add_theme_stylebox_override("normal", bar)
 		b.get_node("Markers").hide()
 		var coins := HBoxContainer.new(); coins.name = "Coins"; coins.position = Vector2(0, -1)
 		coins.add_theme_constant_override("separation", -5); coins.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		coins.set_meta("coin_size", Vector2(25, 26) if two_rows else Vector2(36, 38))
 		b.add_child(coins)
 		b.mouse_exited.connect(_tile_exit)
-	roster.queue_sort()
+	# Size the rows only now: a box cannot be made smaller than its tiles' old minimum size.
+	roster.size = Vector2(1056, tile_height); roster.queue_sort()
+	if roster_low: roster_low.size = Vector2(1056, tile_height); roster_low.queue_sort()
 	# player cards
 	for i in 4: _build_card(i)
 	rows[2].kind.select(2); rows[3].kind.select(2)   # start as P1 vs P2; + PLAYER brings in P3 and P4
@@ -351,7 +384,7 @@ func refresh_tiles():
 		for ch in owners:
 			var coin := TextureRect.new(); coin.texture = tex(ART + "coin_p" + ch + ".png")
 			coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; coin.stretch_mode = TextureRect.STRETCH_SCALE
-			coin.custom_minimum_size = Vector2(36, 38); coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			coin.custom_minimum_size = coins.get_meta("coin_size", Vector2(36, 38)); coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			coins.add_child(coin)
 
 func _refresh():

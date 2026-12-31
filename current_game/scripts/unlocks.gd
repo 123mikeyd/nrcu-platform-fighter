@@ -11,7 +11,7 @@ const PATH := "user://nrcu_unlocks.json"
 const BAG_PATH := "user://heavy_bag_best.json"
 const STARTERS := ["teknium", "turbofit", "doge_man"]
 const CHALLENGERS := ["witcheer", "mephisto"]   # all other registered fighters start available
-const NEVER_PLAYABLE: Array[String] = ["bobo"]   # Mike 12-18: hidden fighter, story opponent only; never unlocked
+const NEVER_PLAYABLE: Array[String] = []   # Mike 12-31: Bobo (Hermes Crab) is playable again; nobody is hidden now
 const MEPHISTO_MATCHES := 3 # provisional assistant default; see header
 
 const GGB_MATCHES := 2
@@ -149,7 +149,7 @@ static func apply_to_option(option: OptionButton, ids: Array, names: Array = [])
 		if id == "" or option.is_item_separator(i): continue
 		var locked := is_locked(id)
 		option.set_item_disabled(i, locked)
-		option.set_item_text(i, "Bobo — Coming soon" if ReleaseScope.coming_soon(id) else (locked_text() if locked else (names[i] if i < names.size() else roster.display_name(id))))
+		option.set_item_text(i, "Hermes Crab — Coming soon" if ReleaseScope.coming_soon(id) else (locked_text() if locked else (names[i] if i < names.size() else roster.display_name(id))))
 	if option.item_count > 0 and option.selected >= 0 and option.is_item_disabled(option.selected):
 		for i in option.item_count:
 			if not option.is_item_disabled(i) and not option.is_item_separator(i):

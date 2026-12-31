@@ -2,7 +2,7 @@
 
 Every new fighter must pass all of this before Mike sees it. Each item comes from something Mike
 caught on Nous Girl, so nobody should need telling twice. Status: **approved by Mike, with his
-changes to 15 and 18.** New critiques from Mike get added here.
+changes to 15 and 18.** Items 23 to 26 are his critiques of RealtimeUK (12-31). New critiques from Mike get added here.
 
 Run commands from `current_game/` with `godot --path .` (add `--headless --fixed-fps 60` for tests).
 
@@ -66,6 +66,17 @@ Run commands from `current_game/` with `godot --path .` (add `--headless --fixed
 19. **Lore and likes are Mike's.** Follow `DESIGN_NOTES.md`. A move Mike has said he likes stays;
     fix the visual problem around it. Anything that changes who the character is goes to Mike as a
     question with a recommendation.
+
+23. **No three-hit string by default.** Mike does not want every fighter to have a three-press combo on the
+    basic attack. Give each fighter the basic attack that suits them: one heavy hit, a two-hit, a held or
+    charged strike, a flurry. A three-hit string needs a reason that belongs to that fighter.
+24. **Attacks come from the body, not from one effect.** A prop or effect may carry a few moves. It may not be
+    every move (RealtimeUK: every attack was cards coming out of his hands).
+25. **Nothing is held up all the time.** The habit in item 11 is a gesture. It is not a prop on permanent
+    display (RealtimeUK: a card in his hand at all times).
+26. **Build from who the character is.** One background moment is not a kit (RealtimeUK played cards once in a
+    film; he is a British man in a suit). Where two characters are the same kind of person, say so and propose
+    a shared kit before building a second one.
 
 ## F. Proof (all must pass before the video goes out)
 

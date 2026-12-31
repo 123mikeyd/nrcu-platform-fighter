@@ -56,7 +56,7 @@ func run():
   for i in 110:
    await tick()
    if o.size()>0 and is_instance_valid(o[0]) and o[0].exploded:blast_x=o[0].global_position.x
-  check(is_equal_approx(foe.damage_percent,9.0),"f%d: explosion hits Doge once for 9 (%.1f); blast %.2f from Bobo, Doge at %.2f"%[face,foe.damage_percent,(blast_x-b.global_position.x)*face,(foe.global_position.x-b.global_position.x)*face])
+  check(absf(foe.damage_percent-10.08)<.01,"f%d: explosion hits Doge once for 9 x1.12 (%.1f); blast %.2f from Bobo, Doge at %.2f"%[face,foe.damage_percent,(blast_x-b.global_position.x)*face,(foe.global_position.x-b.global_position.x)*face])
   check(b.damage_percent==0.0,"f%d: Bobo is not hurt by his own orb"%face)
   await tick(30)
   check(orbs().is_empty(),"f%d: orb is gone after the blast"%face)

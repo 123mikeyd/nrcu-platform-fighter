@@ -225,7 +225,7 @@ func _process(_delta: float) -> void:
         if heavy_bag_mode:   # mini-game: no damage %, and no label for the bag
             hud_labels[i].text = "" if fighter.has_method("is_heavy_bag") else "P%d  %s\nSTOCKS %d" % [fighter.player_index, fighter.fighter_name, fighter.stocks]
         if fighter.get_script().resource_path == "res://scripts/bobo_fighter.gd":
-            hud_labels[i].text = "BOBO\n%d / 400 HP" % ceili(fighter.health)
+            hud_labels[i].text = "HERMES CRAB\n%d / 400 HP" % ceili(fighter.health)
             bobo_health_bar.value = fighter.health
 
 
@@ -614,8 +614,8 @@ func open_story() -> void:
     story_route = []
     setup.hide()
     story_state = "ready"
-    story_title.text = "STORY 01 / BOBO"
-    story_detail.text = "THE GAUNTLET · your hero is skipped\n\nFirst up: Bobo, a big goofball with a slow two-hit claw attack.\nDeplete Bobo's 400 HP. Dodge his claws, then punish the recovery!\nHe stays put. You have three stocks — watch the edges!\n\n" + _story_controls_text()
+    story_title.text = "STORY 01 / HERMES CRAB"
+    story_detail.text = "THE GAUNTLET · your hero is skipped\n\nFirst up: Hermes Crab, a big goofball with a slow two-hit claw attack.\nDeplete his 400 HP. Dodge his claws, then punish the recovery!\nHe stays put. You have three stocks — watch the edges!\n\n" + _story_controls_text()
     story_choice_row.show()
     Unlocks.apply_to_option(story_character, [])
     story_action.text = "START ENCOUNTER"
@@ -702,7 +702,7 @@ func start_story() -> void:
     if started:
         story_state = "playing"
         hud_title.text = "STORY %02d — %s VS %s" % [story_encounter + 1, player_one.fighter_name, _story_name(opponent)]
-        hud_controls.text = "YOU / P1: WASD move & aim · Space jump · J basic · K special\n%s · Esc: pause" % ("Bobo: 400 HP · slow two-hit claws · punish his recovery!" if opponent == "bobo" else "%s: Normal bot · three stocks" % _story_display(opponent))
+        hud_controls.text = "YOU / P1: WASD move & aim · Space jump · J basic · K special\n%s · Esc: pause" % ("Hermes Crab: 400 HP · slow two-hit claws · punish his recovery!" if opponent == "bobo" else "%s: Normal bot · three stocks" % _story_display(opponent))
         player_one.reset_fighter(p1_spawn, true)
 
         player_two.reset_fighter(Vector3(0.6, 1.0, 0.0) if opponent == "bobo" else p2_spawn, true)
@@ -1020,7 +1020,7 @@ func _on_fighter_eliminated(_loser: CharacterBody3D) -> void:
         story_choice_row.hide()
         winner_label.visible = false
         if won:
-            story_detail.text = "Bobo is all tuckered out. You win this first encounter!" if opponent == "bobo" else "%s defeated! %d of %d cleared." % [_story_display(opponent), story_encounter + 1, story_route.size()]
+            story_detail.text = "Hermes Crab is all tuckered out. You win this first encounter!" if opponent == "bobo" else "%s defeated! %d of %d cleared." % [_story_display(opponent), story_encounter + 1, story_route.size()]
             story_action.text = "NEXT ENCOUNTER"
             _show_story_victory(story_title.text, opponent)
             if last:
@@ -1033,7 +1033,7 @@ func _on_fighter_eliminated(_loser: CharacterBody3D) -> void:
                 return
             _layout_story_panel(true)
         else:
-            story_detail.text = "Out of stocks! Bobo is still standing.\nRetry with three fresh stocks and Bobo at 400 HP." if opponent == "bobo" else "Out of stocks! %s wins this encounter.\nRetry with three fresh stocks for both fighters." % _story_display(opponent)
+            story_detail.text = "Out of stocks! Hermes Crab is still standing.\nRetry with three fresh stocks and Hermes Crab at 400 HP." if opponent == "bobo" else "Out of stocks! %s wins this encounter.\nRetry with three fresh stocks for both fighters." % _story_display(opponent)
             story_action.text = "RETRY"
             _layout_story_panel(false)
         story_panel.show()

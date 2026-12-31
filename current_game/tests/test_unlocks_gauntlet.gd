@@ -112,7 +112,7 @@ func run():
 	for score in [U.BOBO_SCORE - 1, U.BOBO_SCORE]:
 		var file := FileAccess.open(BAG, FileAccess.WRITE)
 		file.store_string(JSON.stringify({"doge_man": score})); file.close()
-		check(U.best_bag_score() == score and U.is_locked("bobo") and U.next_challenger() == "", "bag score persists and never unlocks hidden Bobo")
+		check(U.best_bag_score() == score and U.is_playable("bobo") and U.next_challenger() == "", "bag score persists and unlocks nothing; Hermes Crab is already playable")
 
 
 	arena.open_story()

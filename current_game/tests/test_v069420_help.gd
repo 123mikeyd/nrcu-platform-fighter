@@ -18,7 +18,7 @@ func run():
   check(scroll.position.y + scroll.size.y < page.get_node("HelpBack").position.y, "move column never covers Back")
   check(scroll.get_child(0).text == load("res://scripts/demo_style.gd").MOVES, "entire move guide remains present")
   check(scroll.get_child(0).text.contains("Ground: hold Down+Special") and scroll.get_child(0).text.contains("Release either to end"), "Turbo hold and release instructions")
-  check(scroll.get_child(0).text.contains("BOBO · Coming soon; not playable in v0.7") and not scroll.get_child(0).text.contains("Air Down+basic: Claw Hammer Drop"), "Bobo deferred instead of advertised as playable")
+  check(scroll.get_child(0).text.contains("HERMES CRAB · F Quick Jab") and scroll.get_child(0).text.contains("Claw Hammer Drop") and not scroll.get_child(0).text.contains("BOBO"), "Hermes Crab has a move list; the old name is gone")
   for who in ["FLEETY", "QUARK", "FLOWNIUM"]: check(scroll.get_child(0).text.contains(who + " ·"), who + " has a move list")
   scroll.scroll_vertical = 10000
   for i in 3: await process_frame

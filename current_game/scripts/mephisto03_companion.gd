@@ -21,6 +21,11 @@ const BODY_SCALE=1.5
 const RUST_PALETTE=false # true: draw the guardian in the old flat rust colour instead of his own skin texture
 const OWN_TINT=Color(1,1,1) # multiplies his own texture when RUST_PALETTE is false
 const RUST_TINT=Color(.444,.227,.039) # the old body colour (average of the donor texture), used flat when RUST_PALETTE is true
+# Mike 12-31: "It should be golden brown, and rust colored", then "a bit darker, he is a shadow beast after all".
+# His own skin keeps its detail and is recoloured in two tones.
+const GOLDEN_RUST=true # false: his own grey skin
+const GOLDEN_BROWN=Color(.47,.30,.09) # lit and pale parts
+const RUST=Color(.27,.085,.025) # shaded and dark parts
 func setup(owner_view):
  view=owner_view
  var scene=load("res://assets/mephisto03/mephisto03.glb") as PackedScene
@@ -44,6 +49,9 @@ func setup(owner_view):
    var own=mesh.mesh.surface_get_material(i)
    if own is BaseMaterial3D and own.albedo_texture: # rev003 carries his own skin, glowing eyes and normal map
     if not RUST_PALETTE:mat.set_shader_parameter("albedo_tex",own.albedo_texture);mat.set_shader_parameter("tint",OWN_TINT);mat.set_shader_parameter("backhand_core",.02);mat.set_shader_parameter("backhand_rim",4.5) # grey skin: glow on the edges only, a flood turns him flat brown
+    if not RUST_PALETTE and GOLDEN_RUST:
+     mat.set_shader_parameter("grade_dark",RUST);mat.set_shader_parameter("grade_light",GOLDEN_BROWN);mat.set_shader_parameter("grade_amount",1.0)
+     mat.set_shader_parameter("backhand_core",.06);mat.set_shader_parameter("backhand_rim",3.0) # a little more flood than on grey; more turns him flat orange
     else:mat.set_shader_parameter("albedo_tex",null);mat.set_shader_parameter("tint",RUST_TINT) # the donor texture does not fit his UVs (blotches), so flat rust
     mat.set_shader_parameter("eye_tex",own.emission_texture);mat.set_shader_parameter("eye_glow",1.0)
     mat.set_shader_parameter("normal_tex",own.normal_texture);mat.set_shader_parameter("normal_depth",1.0 if own.normal_texture else 0.0)
