@@ -3,10 +3,12 @@ extends "res://scripts/ledge_grab.gd"
 # Rules, timing and input come from ledge_grab.gd. This file places the body around the
 # corner and solves arms and legs, so hands stay on the lip and feet land on the floor.
 
-const BODIES := {
+const OWN := {
 	"fleety": {"skeleton": "sk", "prefix": "", "spine": ["Spine02", "Spine01"], "neck": ["neck", "Head"], "out": 0.31, "yaw": 1.25, "catch": 0.3, "climb": 1.25},
 	"quark": {"skeleton": "skeleton", "prefix": "mixamorig_", "spine": ["Spine", "Spine1"], "neck": ["Neck", "Head"], "out": 0.31, "yaw": 1.35, "catch": 0.3, "climb": 1.25},
+	"nous_girl": {"skeleton": "skeleton", "prefix": "mixamorig_", "spine": ["Spine", "Spine1"], "neck": ["Neck", "Head"], "out": 0.27, "yaw": 1.35, "catch": 0.3, "climb": 1.15},
 }
+static var BODIES: Dictionary = preload("res://newcomers/index.gd").table(OWN, "ledge")
 const GRIP := Vector2(0.03, 0.045)   # wrist: a little outside and above the corner
 const FADE := 0.13
 

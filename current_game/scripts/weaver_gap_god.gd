@@ -40,6 +40,8 @@ func setup(owner_trial, belt: float, z: float) -> bool:
 	if body_mi:
 		body_mi.material_override = marble_material(true, belt_y)
 		body_mi.material_override.set_shader_parameter("scale", 0.45)
+		body_mi.material_override.set_shader_parameter("rim_strength", 0.38)
+		body_mi.material_override.set_shader_parameter("fill_strength", 0.55)
 	for k in ARMS:
 		var a = ARMS[k]
 		for role in ["upper","fore"]:
@@ -77,6 +79,14 @@ uniform bool dissolve = false;
 uniform float belt_y = -0.2;
 // Preserve the authored world-space finish when the backdrop is translated.
 uniform vec3 presentation_offset = vec3(0.0);
+// Sky light caught on edges that turn away from the camera. Off for the decks.
+uniform vec3 rim : source_color = vec3(0.62,0.74,0.95);
+uniform float rim_strength = 0.0;
+// Sky fill on the faces turned away from the sun, so his shadows go blue instead of muddy.
+uniform vec3 fill : source_color = vec3(0.34,0.45,0.70);
+uniform float fill_strength = 0.0;
+uniform float grain = 0.0;           // fine speckle for weathered stone
+uniform vec3 sun_dir = vec3(-0.36,0.47,0.81);   // towards the key light in weaver_gap_art.gd
 varying vec3 wpos;
 float h(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7)))*43758.5453); }
 float n3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
@@ -90,21 +100,31 @@ void fragment(){
 	float cloud = fbm(p*0.45 + 3.1);
 	float v = abs(sin((p.x*0.7 + p.y*1.3 + p.z*0.4) + f*7.0));
 	float v2 = abs(sin((p.x*-1.1 + p.y*0.6 + p.z*0.9)*1.7 + fbm(p*1.9+7.0)*5.0));
-	float veins = 1.0 - smoothstep(0.0, 0.16, v);
-	float soft = (1.0 - smoothstep(0.0, 0.35, v2))*0.45;
-	vec3 base = tint*(0.80 + 0.2*cloud);
-	vec3 col = mix(base, vein, clamp(veins*0.85 + soft*0.6, 0.0, 1.0));
+	// Thin veins that wander and break up, hairlines between them and a faint stain along each.
+	// Broad dark bands read as dirt on a statue this size.
+	float v3 = abs(sin((p.x*1.9 - p.y*0.8 + p.z*1.3)*3.1 + fbm(p*3.7+2.0)*4.0));
+	float veins = (1.0 - smoothstep(0.0, 0.075, v)) * clamp(0.25 + 1.3*fbm(p*0.8+11.0), 0.0, 1.0);
+	float fine = (1.0 - smoothstep(0.0, 0.05, v2))*0.5 + (1.0 - smoothstep(0.0, 0.045, v3))*0.28;
+	float stain = (1.0 - smoothstep(0.0, 0.5, v))*0.16;
+	vec3 base = tint*(0.86 + 0.14*cloud)*(1.0 + grain*(fbm(p*14.0) - 0.5));
+	vec3 col = mix(base, vein, clamp(veins*0.8 + fine*0.5 + stain, 0.0, 0.9));
 	ALBEDO = col; ROUGHNESS = 0.32 + 0.25*veins; SPECULAR = 0.6;
-	if (dissolve && (abs(wpos.x) < 3.5 || wpos.y < -3.0)) {
-		// Smoky dithered dissolve: fully gone a little below the belt, solid a little above.
-		float edge = smoothstep(belt_y - 1.1, belt_y + 0.35, wpos.y + (fbm(wpos*1.7)-0.5)*0.9);
-		ALBEDO *= 0.10 + 0.90*smoothstep(belt_y-0.8,belt_y+1.4,wpos.y);
-		if (edge < h(floor(FRAGCOORD.xyz))) discard;
-	}
+	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	EMISSION = rim * rim_strength * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0)
+		+ col * fill * fill_strength * (0.5 - 0.5*dot(wn, normalize(sun_dir)));
+	//DISSOLVE
 }"""
+	if dissolve_below_belt:
+		# Smoky dissolve: gone a little below the belt, solid a little above. Blended haze, not
+		# per-pixel dither, which read as a spray of dots at his hips. The sides keep their low arms.
+		sh.code = sh.code.replace("render_mode depth_draw_opaque;", "render_mode blend_mix, depth_prepass_alpha;").replace("//DISSOLVE", """float region = max(1.0 - smoothstep(3.0, 4.6, abs(wpos.x)), 1.0 - smoothstep(-3.6, -2.6, wpos.y));
+	float edge = smoothstep(belt_y - 1.1, belt_y + 0.35, wpos.y + (fbm(wpos*1.7)-0.5)*0.9);
+	ALBEDO *= mix(1.0, 0.10 + 0.90*smoothstep(belt_y-0.8, belt_y+1.4, wpos.y), region);
+	ALPHA = mix(1.0, edge, region);""")
 	var m := ShaderMaterial.new(); m.shader = sh
 	m.set_shader_parameter("tint", tint)
 	m.set_shader_parameter("dissolve", dissolve_below_belt)
+	if dissolve_below_belt: m.render_priority = -50   # blended now, so draw him before name tags and effects
 	m.set_shader_parameter("belt_y", belt)
 	return m
 

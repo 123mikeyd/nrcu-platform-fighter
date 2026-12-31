@@ -7,15 +7,16 @@ extends Control
 
 
 const DemoStyle = preload("res://scripts/demo_style.gd")
-const LIBS := {
+const OWN_LIBS := {
 	"teknium": "res://assets/victory/teknium_victory_v2.tres",   # v2 = dance pool + clap (v1 kept for rollback)
 	"doge_man": "res://assets/victory/doge_man_victory_v1.tres",
 	"turbofit": "res://assets/victory/turbofit_victory_v1.tres",
 	"witcheer": "res://assets/victory/witcheer_victory_v1.tres",
 	"fleety": "res://assets/victory/fleety_victory_v1.res",
 	"quark": "res://assets/victory/quark_victory_v1.res",
+	"nous_girl": "res://assets/victory/nous_girl_victory_v1.res",
 }
-const VISUALS := {
+const OWN_VISUALS := {
 	"don_piedro": "res://scripts/don_results_idle.gd",
 	"teknium": "res://scripts/teknium_visual.gd",
 	"doge_man": "res://scripts/doge_visual.gd",
@@ -26,10 +27,13 @@ const VISUALS := {
 	"ice_mage": "res://scripts/ice_mage_visual.gd",
 	"fleety": "res://scripts/posed_results.gd",
 	"quark": "res://scripts/posed_results.gd",
+	"nous_girl": "res://scripts/posed_results.gd",
 	"mephisto": "res://scripts/posed_results.gd",
 }
 
 
+static var LIBS: Dictionary = preload("res://newcomers/index.gd").table(OWN_LIBS, "victory")
+static var VISUALS: Dictionary = preload("res://newcomers/index.gd").table(OWN_VISUALS, "results")
 const NATIVE_POSE := {"witcheer": "Celebration"}
 
 # Flownium plays with character_id "bobo" and one of his look ids as costume. Draw him like the match does

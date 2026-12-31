@@ -1,0 +1,56 @@
+extends RefCounted
+# Every newcomer. A fighter joins the game as soon as newcomers/<id>/fighter.gd exists; its
+# folder holds everything it needs, so nobody has to edit the shared roster files:
+#   fighter.gd  moves.json  poses.gd  <id>.glb   required
+#   taunt.gd    const DATA := {duration, line, prefix, spine, head, neck, keys}  (see posed_taunt.gd)
+#   ledge.gd    const DATA := {...}   optional, see procedural_ledge.gd
+const FIGHTERS := {
+	"nous_girl": {"name": "Nous Girl", "script": "res://newcomers/nous_girl/fighter.gd", "model": "res://newcomers/nous_girl/nous_girl.glb", "hue": 0.55, "cushion": "ring"},
+	"adolan": {"name": "Adolan", "script": "res://newcomers/adolan/fighter.gd", "model": "res://newcomers/adolan/adolan.glb", "hue": 0.12, "cushion": "puff"},
+	"arts_bro": {"name": "Arts Bro", "script": "res://newcomers/arts_bro/fighter.gd", "model": "res://newcomers/arts_bro/arts_bro.glb", "hue": 0.78, "cushion": "whoosh"},
+	"glitchwave": {"name": "Glitchwave", "script": "res://newcomers/glitchwave/fighter.gd", "model": "res://newcomers/glitchwave/glitchwave.glb", "hue": 0.5, "cushion": "ring"},
+	"gottz": {"name": "Gottz", "script": "res://newcomers/gottz/fighter.gd", "model": "res://newcomers/gottz/gottz.glb", "hue": 0.08, "cushion": "puff"},
+	"tinuviel": {"name": "Tinuviel", "script": "res://newcomers/tinuviel/fighter.gd", "model": "res://newcomers/tinuviel/tinuviel.glb", "hue": 0.64, "cushion": "ring"},
+	"realtimeuk": {"name": "RealtimeUK", "script": "res://newcomers/realtimeuk/fighter.gd", "model": "res://newcomers/realtimeuk/realtimeuk.glb", "hue": 0.6, "cushion": "whoosh"},
+	"sahil": {"name": "Sahil", "script": "res://newcomers/sahil/fighter.gd", "model": "res://newcomers/sahil/sahil.glb", "hue": 0.75, "cushion": "puff"},
+	"sidbin": {"name": "Sidbin", "script": "res://newcomers/sidbin/fighter.gd", "model": "res://newcomers/sidbin/sidbin.glb", "hue": 0.98, "cushion": "whoosh"},
+	"tunacookie": {"name": "TunaCookie", "script": "res://newcomers/tunacookie/fighter.gd", "model": "res://newcomers/tunacookie/tunacookie.glb", "hue": 0.05, "cushion": "puff"},
+	"user123321": {"name": "User123321", "script": "res://newcomers/user123321/fighter.gd", "model": "res://newcomers/user123321/user123321.glb", "hue": 0.14, "cushion": "ring"},
+	"gille": {"name": "Gille", "script": "res://newcomers/gille/fighter.gd", "model": "res://newcomers/gille/gille.glb", "hue": 0.1, "cushion": "puff"},
+	"coffeeblender": {"name": "CoffeeBlender", "script": "res://newcomers/coffeeblender/fighter.gd", "model": "res://newcomers/coffeeblender/coffeeblender.glb", "hue": 0.07, "cushion": "puff"},
+	"cthulhu": {"name": "Cthulhu", "script": "res://newcomers/cthulhu/fighter.gd", "model": "res://newcomers/cthulhu/cthulhu.glb", "hue": 0.38, "cushion": "whoosh"},
+	"sudonightwing": {"name": "SudoNightwing", "script": "res://newcomers/sudonightwing/fighter.gd", "model": "res://newcomers/sudonightwing/sudonightwing.glb", "hue": 0.58, "cushion": "whoosh"},
+	"emo": {"name": "Emo", "script": "res://newcomers/emo/fighter.gd", "model": "res://newcomers/emo/emo.glb", "hue": 0.15, "cushion": "puff"},
+}
+const LEDGE := {"skeleton": "skeleton", "prefix": "mixamorig_", "spine": ["Spine", "Spine1"], "neck": ["Neck", "Head"], "out": 0.29, "yaw": 1.35, "catch": 0.3, "climb": 1.2}
+
+static func has(id: String) -> bool:
+	return FIGHTERS.has(id) and ResourceLoader.exists(FIGHTERS[id].script)
+
+static func create(id: String) -> Node:
+	return load(FIGHTERS[id].script).new()
+
+static func ready_ids() -> Array:
+	return FIGHTERS.keys().filter(func(id): return has(id))
+
+static func part(id: String, file: String) -> Dictionary:
+	var path := "res://newcomers/%s/%s.gd" % [id, file]
+	return load(path).DATA if FIGHTERS.has(id) and ResourceLoader.exists(path) else {}
+
+# Shared tables call this once to add the newcomers to their own entries.
+static func table(base: Dictionary, kind: String) -> Dictionary:
+	var out := base.duplicate()
+	for id in ready_ids():
+		if out.has(id): continue
+		match kind:
+			"model": out[id] = FIGHTERS[id].model
+			"ledge":
+				out[id] = LEDGE.duplicate(); out[id].merge(part(id, "ledge"), true)
+			"taunt":
+				var d := part(id, "taunt")
+				if not d.is_empty(): out[id] = d
+			"results": out[id] = "res://scripts/posed_results.gd"
+			"victory":
+				var path := "res://assets/victory/%s_victory_v1.res" % id
+				if ResourceLoader.exists(path): out[id] = path
+	return out

@@ -738,6 +738,7 @@ func _create_fighter(slot: Dictionary, index: int, bobo_encounter: bool, heavy_b
     if slot.character == "flownium": return load("res://scripts/flownium_player.gd").new()
     if slot.character == "fleety": return load("res://fleet/runner.gd").new()
     if slot.character == "quark": return load("res://quark/fighter.gd").new()
+    if preload("res://newcomers/index.gd").has(slot.character): return preload("res://newcomers/index.gd").create(slot.character)
     return FighterScript.new()
 
 

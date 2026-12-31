@@ -1,6 +1,6 @@
 extends SceneTree
 var failures := 0
-const RELEASED = ["teknium", "doge_man", "ggb", "turbofit", "don_piedro", "witcheer", "mephisto", "flownium", "fleety", "quark"]
+const RELEASED = ["teknium", "doge_man", "ggb", "turbofit", "don_piedro", "witcheer", "mephisto", "flownium", "fleety", "quark", "nous_girl"]
 func check(ok: bool, text: String):
  if not ok: failures += 1; printerr("FAIL: " + text)
  else: print("ok ", text)

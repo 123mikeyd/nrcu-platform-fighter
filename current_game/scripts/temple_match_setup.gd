@@ -186,7 +186,7 @@ func _build_fighter_page() -> void:
 		b.custom_minimum_size = Vector2(tile_width, 140)
 		var p: TextureRect = b.get_node("Portrait")
 		p.position = Vector2(3, 3); p.size = Vector2(tile_width - 6, 108); p.stretch_mode = TextureRect.STRETCH_SCALE
-		p.texture = head(figure_texture(id, Config.default_costume(id))) if id in ["flownium", "fleety", "quark"] else tex(ART + "tile_" + id + ".png")
+		p.texture = head(figure_texture(id, Config.default_costume(id))) if id in ["flownium", "fleety", "quark"] or preload("res://newcomers/index.gd").has(id) else tex(ART + "tile_" + id + ".png")
 		var nm: Label = b.get_node("Name")
 		nm.position = Vector2(3, 111); nm.size = Vector2(tile_width - 6, 26)
 		nm.add_theme_font_override("font", f_imp); nm.add_theme_font_size_override("font_size", 15 if ORDER.size() > 8 else 17)

@@ -3,7 +3,17 @@ extends RefCounted
 # here in code; GGB and Mephisto reuse the gestures from their 3D intros ("whole").
 # Hand targets are measured from the middle of the shoulders in arm lengths:
 # x = his left, y = up, z = in front of him. The model's own turn does the rest.
-const DATA := {
+const OWN := {
+	"nous_girl": {"duration": 2.6, "line": "Try to keep up.", "prefix": "mixamorig_", "spine": "Spine", "head": "Head", "neck": "Neck",
+		"keys": [
+			[0.00, 1.10, 0.00, Vector3(0, -0, -0), Vector3(0.35, -0.7, 0.35), Vector3(-0.35, -0.7, 0.35), 0.0, 0.0],
+			[0.35, 0.60, 0.02, Vector3(0.12, -0, -0.1), Vector3(0.45, -0.8, 0.15), Vector3(-0.34, 0.42, 0.14), 0.0, 0.0],
+			[0.60, 0.60, 0.05, Vector3(0.28, -0, -0.12), Vector3(0.5, -0.7, 0.25), Vector3(-0.34, 0.42, 0.14), 0.0, 0.0],
+			[0.85, 0.60, 0.00, Vector3(0.02, -0, -0.12), Vector3(0.45, -0.8, 0.15), Vector3(-0.34, 0.42, 0.14), 0.0, 0.0],
+			[1.10, 0.60, 0.05, Vector3(0.28, -0, -0.12), Vector3(0.5, -0.7, 0.25), Vector3(-0.34, 0.42, 0.14), 0.0, 0.0],
+			[1.35, 0.70, 0.00, Vector3(0, 0.1, -0.05), Vector3(0.3, -0.1, 0.85), Vector3(-0.34, 0.42, 0.14), 0.6, 0.0],
+			[2.05, 0.80, -0.02, Vector3(-0.06, 0.2, -0.05), Vector3(0.22, 0.05, 0.92), Vector3(-0.34, 0.42, 0.14), 1.0, 0.0],
+			[2.60, 1.10, 0.00, Vector3(0, -0, -0), Vector3(0.35, -0.7, 0.35), Vector3(-0.35, -0.7, 0.35), 0.0, 0.0]]},
 	"ggb": {"duration": 2.18, "line": "Your problem.", "whole": true},
 	"mephisto": {"duration": 1.9, "line": "You're outnumbered.", "whole": true},
 	"fleety": {"duration": 3.0, "line": "This better be billable.", "prefix": "", "spine": "Spine02", "head": "Head", "neck": "neck",
@@ -34,6 +44,7 @@ const DATA := {
 			[2.55, 1.20, 0.00, Vector3(0, -0.2, 0), Vector3(0.38, -0.85, 0.10), Vector3(-0.30, -0.60, 0.50), 0.0, 0.4],
 			[2.80, 1.40, 0.00, Vector3(0, 0, 0), Vector3(0.35, -0.80, 0.20), Vector3(-0.35, -0.80, 0.20), 0.0, 0.0]]},
 }
+static var DATA: Dictionary = preload("res://newcomers/index.gd").table(OWN, "taunt")
 var actor
 var info: Dictionary
 var sk: Skeleton3D

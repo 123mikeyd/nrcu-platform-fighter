@@ -14,11 +14,12 @@ func run() -> void:
 	check(room != null and room.is_visible_in_tree(), "Toy Room shows the bedroom")
 	check(room.find_children("*", "CollisionObject3D", true, false).is_empty() and room.find_children("*", "Light3D", true, false).is_empty(), "no collision and no lights in the scenery")
 	check(room.find_children("*", "Skeleton3D", true, false).is_empty() and room.find_children("*", "AnimationPlayer", true, false).is_empty(), "the toys are not live fighters")
-	var playable: Array = load("res://scripts/roster.gd").ids(); var toys := []
+	# Newcomers get their toys in a later pass (newcomers/CHECKLIST.md), so the shelves hold the released ten.
+	var playable: Array = load("res://scripts/release_scope.gd").RELEASED.duplicate(); var toys := []
 	for n in room.get_children():
 		if str(n.name).begins_with("Toy_"): toys.append(str(n.name).trim_prefix("Toy_"))
 	toys.sort(); playable.sort()
-	check(toys == playable, "the toys are exactly the playable fighters: %s" % str(toys))
+	check(toys == playable, "the toys are exactly the released fighters: %s" % str(toys))
 	var draws := 0; var prims := 0
 	for n in room.find_children("*", "GeometryInstance3D", true, false):
 		draws += 1

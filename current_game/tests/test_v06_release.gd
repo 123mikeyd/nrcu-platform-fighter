@@ -116,8 +116,8 @@ func run_suite():
 		# Standalone Flownium keeps Bobo's internal character id; his own script is who he is.
 		var made: String = "flownium" if id == "flownium" and arena.player_one.get_script().resource_path.ends_with("flownium_player.gd") else arena.player_one.character_id
 		check(made == id, "actor created " + id)
-		check(arena.player_one.get_script().resource_path == {"flownium": "res://scripts/flownium_player.gd", "bobo": "res://scripts/bobo_player.gd", "fleety": "res://fleet/runner.gd", "quark": "res://quark/fighter.gd"}.get(id, "res://scripts/fighter.gd"), "current factory " + id)
-		check((arena.player_one.ledge_grab != null) == (id in ["teknium", "doge_man", "turbofit", "fleety", "quark"]) if id not in ["flownium", "bobo"] else true, "ledge component only for Tek/Doge/Turbo/Fleety/Quark " + id)
+		check(arena.player_one.get_script().resource_path == {"flownium": "res://scripts/flownium_player.gd", "bobo": "res://scripts/bobo_player.gd", "fleety": "res://fleet/runner.gd", "quark": "res://quark/fighter.gd", "nous_girl": "res://newcomers/nous_girl/fighter.gd"}.get(id, "res://scripts/fighter.gd"), "current factory " + id)
+		check((arena.player_one.ledge_grab != null) == (id in ["teknium", "doge_man", "turbofit", "fleety", "quark", "nous_girl"]) if id not in ["flownium", "bobo"] else true, "ledge component only for Tek/Doge/Turbo/Fleety/Quark " + id)
 		if id == "turbofit": check(arena.player_one.turbofit_snapline != null, "TurboFit Snapline installed")
 		if id == "mephisto": check(arena.player_one.mephisto_moves != null and arena.player_one.mephisto_moves.grasp() != null and arena.player_one.mephisto_moves.grasp().get_script().resource_path == "res://scripts/mephisto_dream_grasp.gd", "Mephisto Dream Grasp installed")
 	U.path_override = SAVE
@@ -146,7 +146,7 @@ func run_suite():
 
 	dev.enabled = true   # all heroes selectable for the route check
 	# Story is switched off in this release. Its route is still kept working for the seven original heroes.
-	var heroes: Array = arena._story_playable_ids().filter(func(id): return id not in ["bobo", "flownium", "fleety", "quark"])
+	var heroes: Array = arena._story_playable_ids().filter(func(id): return id not in ["bobo", "flownium", "fleety", "quark"] and not load("res://newcomers/index.gd").FIGHTERS.has(id))
 	check(heroes.size() == 7 and "don_piedro" in heroes and not "ice_mage" in heroes, "seven original Story heroes; no NPC")
 	var clears_before := U.story_clears()
 	for hero in heroes:

@@ -9,7 +9,7 @@ func run() -> void:
 	var config = load("res://scripts/match_config.gd")
 	var screen = load("res://scripts/victory_screen.gd").new()
 	root.add_child(screen)
-	for who in ["teknium", "doge_man", "ggb", "turbofit", "don_piedro", "witcheer", "mephisto", "flownium", "fleety", "quark"]:
+	for who in ["teknium", "doge_man", "ggb", "turbofit", "don_piedro", "witcheer", "mephisto", "flownium", "fleety", "quark", "nous_girl"]:
 		# Flownium fights as "bobo" plus one of his looks.
 		var entry := {"id": "bobo" if who == "flownium" else who, "color": Color.WHITE, "costume": config.default_costume(who)}
 		for pair in [[entry, {"id": "teknium", "color": Color.WHITE, "costume": "01"}], [{"id": "teknium", "color": Color.WHITE, "costume": "01"}, entry]]:
