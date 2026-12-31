@@ -2,7 +2,8 @@ extends "res://newcomers/film_base.gd"
 # godot --path . --write-movie out.avi --fixed-fps 60 --resolution 1280x720 -s res://newcomers/realtimeuk/showcase.gd
 # RealtimeUK through the kit he shares with Fleety: real key presses in real matches, close camera, HUD hidden.
 # Staged: a passive Teknium, positions and damage reset behind the navy cuts, air moves started from a set
-# height, and Teknium's one attack (for the counter) pressed by this script on his own key.
+# height with Teknium held in the air where the move reaches, and Teknium's one attack (for the counter) pressed
+# by this script on his own key.
 var curtain: ColorRect
 var cut := false
 var both := false       # frame the two men side by side
@@ -125,11 +126,21 @@ func run() -> void:
 		if absf(a.global_position.x - b.global_position.x) <= 2.4: break
 	key(KEY_F, true); await ticks(3); key(KEY_F, false); key(KEY_D, false); await ticks(48); await score(b)
 	wide = 3.3
-	for row in [["SPINNING DOUBLE KICK", "Air F    •    Two kicks", "", 0.9, 0.85], ["FLYING DROPKICK", "Air forward + F", "D", 1.0, 0.9], ["REAR HEEL", "Air back + F    •    Hits behind him", "A", -1.25, 1.25],
-			["OVERHEAD SCISSORS", "Air up + F", "W", 1.0, 0.9], ["TWO-FOOT STOMP", "Air down + F", "S", 1.02, 1.25]]:
-		await shot(a, b, row[3], row[0], row[1] + "    (air attacks are Fleety's for now)", row[4])
-		a.velocity = Vector3.ZERO; await ticks(1)
-		await press(row[2], "F"); await ticks(50); await score(b)
+	# His own five air attacks. Both men are set in the air and Teknium is held where the move reaches until it
+	# lands; for Queue Jump Teknium stands and he drops on him. (The air-attack film is separate and fuller.)
+	for row in [["PARDON ME", "Air F    •    Knees tucked, both elbows wide", "", 0.85, 0.0], ["MIND THE GAP", "Air forward + F    •    One huge stride", "D", 1.5, 0.0], ["AFTER YOU", "Air back + F    •    Sends him past to the other side", "A", -1.1, 0.0],
+			["CHANGING OF THE GUARD", "Air up + F    •    A guardsman's high kick", "W", 0.35, 1.4], ["QUEUE JUMP", "Air down + F    •    Lands on his head and hops off", "S", 0.12, -2.25]]:
+		var down: bool = row[4] < -1.0
+		await shot(a, b, row[3], row[0], row[1], 2.25 if down else 2.4)
+		a.velocity = Vector3.ZERO
+		var offset := Vector3(row[3], row[4], 0)
+		if not down: b.global_position = a.global_position + offset; b.velocity = Vector3.ZERO
+		await ticks(1)
+		await press(row[2], "F")
+		for t in 50:
+			if b.damage_percent == 0 and not down: b.global_position = a.global_position + offset; b.velocity = Vector3.ZERO
+			await ticks(1)
+		await score(b)
 	wide = 2.95
 	await shot(a, b, 1.0, "LOOSE CHANGE", "G    •    Pats his pockets, then a push kick")
 	await press("", "G"); await ticks(40); await score(b)

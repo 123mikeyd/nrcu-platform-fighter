@@ -8,7 +8,8 @@ extends "res://fleet/runner.gd"
 const BODY := preload("res://newcomers/realtimeuk/realtimeuk.glb")
 const NAVY := Color(0.20, 0.38, 1.0)   # his blazer, lit: trails are drawn by adding light, so true navy would not show
 # Moves whose own pose uses his hands; through every other kick they stay behind his back.
-const HANDS_BUSY := ["Business Casual", "Loose Change", "Overdraft", "Insufficient Funds", "Late for Work", "Corporate Ladder"]
+const HANDS_BUSY := ["Business Casual", "Loose Change", "Overdraft", "Insufficient Funds", "Late for Work", "Corporate Ladder",
+	"Pardon Me", "Mind the Gap", "After You", "Changing of the Guard"]
 var skeleton: Skeleton3D               # the name the shared newcomer tools use
 var behind := 1.0                      # camera-side (right) hand at the small of his back
 var joined := 1.0                      # the left hand clasped over it
@@ -16,6 +17,100 @@ var tall := 1.0                        # straight back, chin level
 
 func _body() -> PackedScene: return BODY
 func _cloth() -> Color: return NAVY
+
+# His own five air attacks (airs.json) in place of Fleety's; the ground kit and the specials are Fleety's.
+func _load_kit() -> Dictionary:
+	var shared: Dictionary = super()
+	for move in shared.keys():
+		if shared[move].has("air"): shared.erase(move)
+	shared.merge(JSON.parse_string(FileAccess.get_file_as_string("res://newcomers/realtimeuk/airs.json")))
+	return shared
+func _air_move(aim: Vector2, side: float) -> String:
+	if aim.y > 0.1: return "Queue Jump"
+	if aim.y < -0.1: return "Changing of the Guard"
+	if side > 0.1: return "Mind the Gap"
+	if side < -0.1: return "After You"
+	return "Pardon Me"
+func _air_touchdown(landed: String) -> void:
+	if landed == "Queue Jump": fx.dust(global_position, 0.0, 6)
+
+# British manners: a polite name on a rude move. Directions: _b() is in his own body (his left, toward his
+# head, out of his chest), _w() is on the stage (toward the opponent, up, toward the camera).
+func _air_pose(name: String, t: float, w: float) -> void:
+	if name == "Pardon Me":
+		# Knees tucked underneath, forearms folded, elbows out. He turns his back with one elbow thrust forward and
+		# the other back along the stage, whips half a turn so the elbows sweep round, and shows it again from the
+		# front, leaning into whichever elbow leads.
+		var tuck := _ah(t, 0.0, 0.08, 0.33, 0.44) * w
+		var whip := smoothstep(0.14, 0.23, t)
+		var from: float = model.rotation.y
+		var turn := (PI - from) * smoothstep(0.0, 0.08, t) + PI * whip + from * smoothstep(0.31, 0.42, t)
+		_body_turn(0.22 * tuck * (1.0 - 2.0 * whip), lerp_angle(0.0, turn, w))
+		_kick_aim("Spine02", "Spine01", _b(Vector3(0, 1, 0.16)), tuck)
+		for s in [1.0, -1.0]:
+			var side := "Left" if s > 0 else "Right"
+			_aim2(side + "UpLeg", side + "Leg", side + "Foot", _b(Vector3(s * 0.42, -0.22, 0.88)), _b(Vector3(-s * 0.22, -0.93, -0.30)), tuck)
+			_aim2(side + "Arm", side + "ForeArm", side + "Hand", _b(Vector3(s, 0.14, 0.02)), _b(Vector3(-s * 0.92, 0.02, 0.40)), tuck)
+	elif name == "Mind the Gap":
+		# One huge stride: the knee comes up, then the front leg snaps out flat with the toe pointed.
+		var whole := _ah(t, 0.0, 0.09, 0.36, 0.50) * w
+		var out := smoothstep(0.09, 0.16, t)
+		_body_turn(0.36 * whole, 0.30 * whole)
+		_aim2("RightUpLeg", "RightLeg", "RightFoot", _w(Vector3(0.80, 0.50, 0.05).lerp(Vector3(1, 0.03, 0.05), out)), _w(Vector3(0.30, -1, 0).lerp(Vector3(1, 0.0, 0.02), out)), whole)
+		_kick_aim("RightFoot", "RightToeBase", _w(Vector3(1, -0.12, 0)), whole)
+		_aim2("LeftUpLeg", "LeftLeg", "LeftFoot", _w(Vector3(-0.72, -0.68, -0.05)), _w(Vector3(-0.92, -0.36, 0)), whole)
+		_kick_aim("LeftFoot", "LeftToeBase", _w(Vector3(-0.8, -0.6, 0)), whole)
+		_aim2("LeftArm", "LeftForeArm", "LeftHand", _w(Vector3(0.80, -0.10, -0.30)), _w(Vector3(0.90, 0.35, -0.10)), whole)
+		_aim2("RightArm", "RightForeArm", "RightHand", _w(Vector3(-0.78, -0.45, 0.30)), _w(Vector3(-0.92, -0.10, 0.20)), whole)
+	elif name == "After You":
+		# One-sided: the torso twists hard round to look behind him and the camera-side arm goes out straight behind
+		# at shoulder height, palm open. The other arm folds across his chest and the legs scissor with the turn.
+		var whole := _ah(t, 0.0, 0.10, 0.32, 0.46) * w
+		var sweep := smoothstep(0.09, 0.17, t)
+		_body_turn(lerpf(0.22, -0.26, sweep) * whole, -0.70 * whole * lerpf(0.3, 1.0, sweep))
+		for bone in ["Spine02", "Spine01", "Spine", "neck", "Head"]:
+			var i := sk.find_bone(bone); var p := sk.get_bone_global_pose(i)
+			p.basis = Basis(p.basis.y.normalized(), (-0.32 if bone.begins_with("Spine") else -0.45) * whole * sweep) * p.basis
+			sk.set_bone_global_pose(i, p); sk.force_update_all_bone_transforms()
+		_aim2("RightArm", "RightForeArm", "RightHand", _b(Vector3(0.60, -0.10, 0.80)).lerp(_w(Vector3(-1, -0.04, 0.16)), sweep), _b(Vector3(0.90, 0.25, 0.30)).lerp(_w(Vector3(-1, -0.02, 0.12)), sweep), whole)
+		# the other arm folded across his chest, hand on the far side of his tie
+		var top := sk.find_bone("Spine")
+		var chest := sk.get_bone_global_pose(top) * sk.get_bone_global_rest(top).affine_inverse()
+		var far := sk.get_bone_global_rest(sk.find_bone("RightArm")).origin
+		var before := _keep(["LeftArm", "LeftForeArm", "LeftHand"])
+		_reach("Left", chest * Vector3(far.x * 0.55, far.y - 0.16, 0.20), chest.basis * Vector3(0.55, -0.80, 0.20))
+		_blend(["LeftArm", "LeftForeArm", "LeftHand"], before, whole)
+		# the legs scissor: the far leg swings forward as the near one goes back with the arm
+		_aim2("LeftUpLeg", "LeftLeg", "LeftFoot", _w(Vector3(0.52, -0.85, -0.08)), _w(Vector3(0.32, -0.95, -0.05)), whole)
+		_kick_aim("LeftFoot", "LeftToeBase", _w(Vector3(0.75, -0.66, 0)), whole)
+		_aim2("RightUpLeg", "RightLeg", "RightFoot", _w(Vector3(-0.40, -0.92, 0.10)), _w(Vector3(-0.66, -0.75, 0.05)), whole)
+		_kick_aim("RightFoot", "RightToeBase", _w(Vector3(-0.35, -0.94, 0)), whole)
+	elif name == "Changing of the Guard":
+		# A guardsman's high kick: one leg snaps straight up past his head, the rest of him stays at attention.
+		var whole := _ah(t, 0.0, 0.07, 0.38, 0.48) * w
+		var swing := lerpf(-0.75, 1.64, smoothstep(0.06, 0.24, t) * (1.0 - smoothstep(0.31, 0.45, t)))
+		_body_turn(-0.10 * whole, 0.30 * whole)
+		_kick_aim("Spine02", "Spine01", _w(Vector3(-0.04, 1, 0)), whole)
+		_kick_aim("neck", "Head", _w(Vector3(0, 1, 0)), whole)
+		var leg := _w(Vector3(cos(swing), sin(swing), 0.10))
+		_aim2("RightUpLeg", "RightLeg", "RightFoot", leg, leg, whole)
+		_kick_aim("RightFoot", "RightToeBase", leg, whole)
+		_aim2("LeftUpLeg", "LeftLeg", "LeftFoot", _w(Vector3(0.0, -1, -0.04)), _w(Vector3(-0.03, -1, 0)), whole)
+		_kick_aim("LeftFoot", "LeftToeBase", _w(Vector3(0.35, -1, 0)), whole)
+		for s in [1.0, -1.0]:
+			var side := "Left" if s > 0 else "Right"
+			_aim2(side + "Arm", side + "ForeArm", side + "Hand", _b(Vector3(s * 0.14, -1, 0.0)), _b(Vector3(s * 0.04, -1, 0.06)), whole)
+	elif name == "Queue Jump":
+		# Feet first, bolt upright, heels together. His hands stay clasped behind his back (see _bearing).
+		var whole := _ah(t, 0.0, 0.06, 0.46, 0.56) * w
+		var drop := smoothstep(0.08, 0.14, t)
+		_body_turn(-0.03 * whole, 0.22 * whole)
+		_kick_aim("Spine02", "Spine01", _w(Vector3(0, 1, 0)), whole)
+		_kick_aim("neck", "Head", _w(Vector3(0, 1, 0)), whole)
+		for s in [1.0, -1.0]:
+			var side := "Left" if s > 0 else "Right"
+			_aim2(side + "UpLeg", side + "Leg", side + "Foot", _b(Vector3(s * 0.06, -0.80, 0.60).lerp(Vector3(-s * 0.03, -1, 0.02), drop)), _b(Vector3(s * 0.03, -0.75, -0.65).lerp(Vector3(-s * 0.02, -1, 0.0), drop)), whole)
+			_kick_aim(side + "Foot", side + "ToeBase", _b(Vector3(0, -0.9, 0.45)), whole * drop)
 func _build_visuals():
 	super()
 	skeleton = sk
@@ -147,9 +242,10 @@ func _keep(bones: Array) -> Array:
 func _bearing() -> void:
 	var dt := get_physics_process_delta_time()
 	var reeling: bool = hitstun > 0 or (not controls_enabled and stocks <= 0)
-	var hands_busy: bool = reeling or ladder_visual_clock >= 0 or move_name in HANDS_BUSY
+	var hands_busy: bool = reeling or ladder_visual_clock >= 0 or move_name in HANDS_BUSY or air_name in HANDS_BUSY
 	var afoot := clampf(run_mix * (1.0 - lift) + lift, 0.0, 1.0)      # running or in the air: the left arm swings free
 	behind = move_toward(behind, 0.0 if hands_busy else 1.0, dt * (16.0 if hands_busy else 6.0))
+	if air_name == "Queue Jump": afoot = 0.0      # both hands clasped all the way down
 	joined = move_toward(joined, 0.0 if hands_busy else 1.0 - afoot, dt * (16.0 if hands_busy else 7.0))
 	tall = move_toward(tall, 0.0 if hands_busy else 1.0, dt * (16.0 if hands_busy else 5.0))
 	if move_name == "Business Casual":   # Fleety's own arm and spine, exactly, before the elbow's first active frame (0.08 s)

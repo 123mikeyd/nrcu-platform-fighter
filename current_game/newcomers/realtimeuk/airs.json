@@ -1,0 +1,7 @@
+{
+  "Pardon Me": {"air": true, "duration": 0.44, "active": [0.09, 0.30], "damage": 7, "push": 3.8, "limb": "RightForeArm", "limbs": ["RightForeArm", "LeftForeArm", "RightLeg", "LeftLeg"], "radius": 0.32, "around": true, "launch": [1.0, 0.35], "voice": ["spin_swing", -11]},
+  "Mind the Gap": {"air": true, "duration": 0.50, "active": [0.14, 0.30], "damage": 10, "push": 5.4, "limb": "RightFoot", "limbs": ["RightFoot", "RightLeg"], "sour": [1.1, 6, 3.0], "radius": 0.30, "launch": [1.0, 0.28], "voice": ["kick_swing", -10]},
+  "After You": {"air": true, "duration": 0.46, "active": [0.13, 0.27], "damage": 7, "push": 6.2, "limb": "RightHand", "limbs": ["RightHand"], "radius": 0.30, "behind": true, "through": true, "launch": [1.0, 0.45], "recoil": [-3.5, 0.0], "voice": ["swing_light", -10]},
+  "Changing of the Guard": {"air": true, "duration": 0.48, "active": [0.11, 0.29], "damage": 8, "push": 5.0, "limb": "RightFoot", "limbs": ["RightFoot"], "radius": 0.28, "around": true, "launch": [0.25, 1.0], "voice": ["kick_swing", -11]},
+  "Queue Jump": {"air": true, "duration": 0.56, "active": [0.14, 0.46], "damage": 9, "push": 4.2, "limb": "RightFoot", "limbs": ["RightFoot", "LeftFoot"], "radius": 0.28, "around": true, "launch": [0.8, -0.45], "dive": [0.12, 14.0], "recoil": [0.0, 9.0], "voice": ["kick_swing", -11]}
+}

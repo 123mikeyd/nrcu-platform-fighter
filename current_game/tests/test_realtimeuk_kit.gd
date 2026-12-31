@@ -1,11 +1,13 @@
 extends "res://tests/newcomer_kit_base.gd"
-# RealtimeUK plays Fleety's kit (fleet/runner.gd, fleet/kit.json) on his own body.
+# RealtimeUK plays Fleety's ground kit and specials (fleet/runner.gd, fleet/kit.json) on his own body.
+# His five air attacks are his own (newcomers/realtimeuk/airs.json); tests/test_fleety_airs.gd covers both men's.
 # 1. every move by real keys, both facings   2. the same inputs at the same distances on Fleety and on RealtimeUK:
 # move, damage, the tick the hit lands and the path of the striking limb must be equal   3. reach: a distance sweep
 # on both   4. every playable opponent   5. specials, Last Cent, recovery limit, cleanup, CPU play.
 # godot --headless --fixed-fps 60 --path . -s res://tests/test_realtimeuk_kit.gd [-- quick]
 const KIT_MOVES := ["Business Casual", "Double Kick", "Low Kick", "Spinning Back Kick", "Executive Decision", "Promotion", "Budget Cuts", "Late for Work",
-	"Spinning Double Kick", "Flying Dropkick", "Rear Heel", "Overhead Scissors", "Two-Foot Stomp", "Loose Change", "Overdraft", "Corporate Ladder", "Insufficient Funds"]
+	"Loose Change", "Overdraft", "Corporate Ladder", "Insufficient Funds"]
+const HIS_AIRS := {"Pardon Me": 0, "Mind the Gap": 1, "After You": -1, "Changing of the Guard": KEY_W, "Queue Jump": KEY_S}
 # label: [button, direction (0 none, 1 toward, -1 away, or a key), start height, preparation, gap that hits]
 const PLAYS := {
 	"Business Casual": [KEY_F, 0, 0.0, "", 1.05],
@@ -16,11 +18,6 @@ const PLAYS := {
 	"Promotion": [KEY_F, KEY_W, 0.0, "", 1.05],
 	"Budget Cuts": [KEY_F, KEY_S, 0.0, "", 1.05],
 	"Late for Work": [KEY_F, 1, 0.0, "run", 2.4],      # runs in from 7 m and presses F this far away
-	"Spinning Double Kick": [KEY_F, 0, 0.85, "", 0.9],
-	"Flying Dropkick": [KEY_F, 1, 0.9, "", 1.0],
-	"Rear Heel": [KEY_F, -1, 1.25, "", -1.25],
-	"Overhead Scissors": [KEY_F, KEY_W, 0.9, "", 1.0],
-	"Two-Foot Stomp": [KEY_F, KEY_S, 1.25, "", 1.02],
 	"Loose Change": [KEY_G, 0, 0.0, "", 1.0],
 	"Overdraft": [KEY_G, 1, 0.0, "", 1.6],
 	"Corporate Ladder": [KEY_G, KEY_W, 0.0, "", 1.0],
@@ -70,9 +67,7 @@ func play(a, b, label: String, face: int, gap: float) -> Array:
 		if a.move_name != "" and a.kit.has(a.move_name):
 			var data: Dictionary = a.strike_data(); var window: Array = data.get("second", data.active) if a.double_second_started else data.active
 			if a.move_clock >= float(window[0]) - 0.035 and a.move_clock <= float(window[1]) + 0.001:
-				var limb: String = data.limb
-				if a.move_name == "Spinning Double Kick" and a.move_clock > 0.24: limb = "RightFoot"
-				path.append(a._limb_at(limb))
+				path.append(a._limb_at(str(data.limb)))
 	if prep in ["second", "second low", "third"]: name = "%s step %d" % [a.last_move, a.combo_step]
 	return [name, b.damage_percent, hit_tick, path, a.global_position, a.damage_percent, rows]
 func same_path(x: PackedVector3Array, y: PackedVector3Array) -> float:
@@ -84,8 +79,6 @@ func gaps_for(label: String) -> Array:
 	var out := []
 	if label == "Late for Work":
 		for i in 12: out.append(1.2 + 0.3 * i)
-	elif label == "Rear Heel":
-		for i in 12: out.append(-0.5 - 0.2 * i)
 	else:
 		for i in 16: out.append(0.5 + 0.2 * i)
 	return out
@@ -96,12 +89,16 @@ func run() -> void:
 	for who in ["fleety", "realtimeuk", "fleety again"]:     # the second Fleety run shows how exactly the test repeats itself
 		await launch(who.trim_suffix(" again"), "teknium")
 		var a = arena.fighters[0]; var b = arena.fighters[1]
-		if who == "realtimeuk":
-			check(a.get_script().resource_path == "res://newcomers/realtimeuk/fighter.gd" and a.character_id == "realtimeuk", "RealtimeUK runs his own script")
-			check(a.sk.get_bone_count() == 24 and a.kit.size() == 17, "24-bone body on the shared kit data (%d bones, %d moves)" % [a.sk.get_bone_count(), a.kit.size()])
-		book[who] = {}
+		book[who] = {"kit": a.kit.duplicate(true)}
 		var cap: CollisionShape3D = a._body_capsule(a)
 		book[who]["body"] = [cap.shape.radius, cap.shape.height, cap.position, a.ground_speed_multiplier(), a.get_hurtbox_shapes().size()]
+		if who == "realtimeuk":
+			check(a.get_script().resource_path == "res://newcomers/realtimeuk/fighter.gd" and a.character_id == "realtimeuk", "RealtimeUK runs his own script")
+			check(a.sk.get_bone_count() == 24 and a.kit.size() == 17, "24-bone body, 12 shared moves and 5 air attacks of his own (%d bones, %d moves)" % [a.sk.get_bone_count(), a.kit.size()])
+			var shared := 0
+			for move in KIT_MOVES:
+				if a.kit.has(move) and a.kit[move] == book["fleety"]["kit"][move]: shared += 1
+			check(shared == KIT_MOVES.size(), "all %d ground moves and specials use Fleety's own numbers" % KIT_MOVES.size())
 		for face in [1, -1]:
 			for label in PLAYS:
 				book[who]["%s %d" % [label, face]] = await play(a, b, label, face, PLAYS[label][4])
@@ -116,7 +113,11 @@ func run() -> void:
 			for face in [1, -1]:
 				for label in PLAYS:
 					var sweep := []
-					for gap in gaps_for(label): sweep.append((await play(a, b, label, face, gap))[1])
+					for gap in gaps_for(label):
+						var r: Array = await play(a, b, label, face, gap)
+						# Closer than the two bodies can stand, one is pushed up onto the other and the press comes out as
+						# an air attack. The men's air attacks differ, so that distance is marked and not compared.
+						sweep.append(r[1] if a.kit.has(a.last_move) and not a.kit[a.last_move].has("air") else -1.0)
 					book[who]["%s %d sweep" % [label, face]] = sweep
 	check(book["fleety"]["body"] == book["realtimeuk"]["body"], "same body capsule, hurtbox and ground speed as Fleety: radius %.3f height %.3f speed x%.2f" % [book["realtimeuk"]["body"][0], book["realtimeuk"]["body"][1], book["realtimeuk"]["body"][3]])
 	for face in [1, -1]:
@@ -138,7 +139,11 @@ func run() -> void:
 			var far := 0.0; var gaps: Array = gaps_for(label)
 			for i in gaps.size():
 				if rs[i] > 0: far = maxf(far, absf(gaps[i]))
-			check(fs == rs, "%s face %d reach sweep equals Fleety at %d distances, farthest hit %.1f m" % [label, face, gaps.size(), far] + ("" if fs == rs else " fleety=%s realtimeuk=%s" % [fs, rs]))
+			var aired := []
+			for i in gaps.size():
+				if fs[i] < 0 or rs[i] < 0: aired.append(gaps[i])
+			check(fs == rs, "%s face %d reach sweep equals Fleety at %d distances, farthest hit %.1f m" % [label, face, gaps.size() - aired.size(), far] + ("" if fs == rs else " fleety=%s realtimeuk=%s" % [fs, rs]))
+			if not aired.is_empty(): print("NOTE %s face %d: at %s m the bodies overlap and the press comes out as an air attack on both men; not compared" % [label, face, aired])
 	# ---- 4: every playable opponent, both facings, every move: same result as Fleety
 	var foes: Array = Array(preload("res://scripts/release_scope.gd").PLAYABLE)
 	if quick: foes = ["doge_man", "witcheer"]
@@ -163,6 +168,14 @@ func run() -> void:
 	# ---- 5: the kit's rules on RealtimeUK
 	await launch("realtimeuk", "teknium")
 	var a = arena.fighters[0]; var b = arena.fighters[1]
+	# his own air attacks, by real keys (a match of their own: the ground plays above follow the same sequence on both men)
+	for move in HIS_AIRS:
+		check(a.kit.has(move) and not book["fleety"]["kit"].has(move), "%s is his and not Fleety's" % move)
+		for face in [1, -1]:
+			await place(a, b, 6.0, face, 2.5); await ticks(2)
+			await hit(dir_key(HIS_AIRS[move], face)); await ticks(2)
+			check(a.last_move == move, "air %s face %d: real keys route to %s" % [move, face, a.last_move])
+			await ticks(50)
 	await place(a, b, 3.8, 1); await special_key(0); await ticks(30)
 	check(a.last_move == "Loose Change" and b.damage_percent == 0, "Loose Change is a push kick, not a projectile")
 	await place(a, b, 1.3, 1)

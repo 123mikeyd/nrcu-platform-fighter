@@ -3,15 +3,16 @@ extends "res://tests/newcomer_kit_base.gd"
 # kit_fighter poses by mixamorig_ bone names, so it cannot run on this rig). Every move is played with real
 # keys on both facings and measured on every tick:
 #   knees fold forward, nothing below the floor while grounded, feet clear of the floor plane, and the hands
-#   stay behind his back through the kicks that do not need them.
+#   stay behind his back through the kicks that do not need them. The five air attacks start 1.6 m up, so each
+#   one lands part-way through and the landing is measured too.
 # godot --headless --fixed-fps 60 --path . -s res://tests/test_realtimeuk_body.gd [-- fleety]
 const ROWS := {
 	"idle": ["ground", [], 60], "run": ["ground", [[0, "D", "HOLD"]], 70], "jump": ["ground", [[0, "", "SPACE"]], 60],
 	"Business Casual": ["ground", [[0, "", "F"]], 24], "Double Kick": ["ground", [[0, "", "F"], [8, "", "F"]], 54], "Low Kick": ["ground", [[0, "", "F"], [8, "S", "F"]], 44],
 	"Spinning Back Kick": ["cent", [[0, "", "F"], [8, "", "F"], [30, "", "F"]], 82],
 	"Executive Decision": ["ground", [[0, "D", "F"]], 38], "Promotion": ["ground", [[0, "W", "F"]], 32], "Budget Cuts": ["ground", [[0, "S", "F"]], 32],
-	"Late for Work": ["run", [[0, "D", "F"]], 40], "Spinning Double Kick": ["air", [[0, "", "F"]], 34], "Flying Dropkick": ["air", [[0, "D", "F"]], 32],
-	"Rear Heel": ["air", [[0, "A", "F"]], 30], "Overhead Scissors": ["air", [[0, "W", "F"]], 32], "Two-Foot Stomp": ["air", [[0, "S", "F"]], 40],
+	"Late for Work": ["run", [[0, "D", "F"]], 40], "air F": ["air", [[0, "", "F"]], 34], "air forward F": ["air", [[0, "D", "F"]], 36],
+	"air back F": ["air", [[0, "A", "F"]], 34], "air up F": ["air", [[0, "W", "F"]], 38], "air down F": ["air", [[0, "S", "F"]], 44],
 	"Loose Change": ["ground", [[0, "", "G"]], 26], "Overdraft": ["ground", [[0, "D", "G"]], 34], "Corporate Ladder": ["ground", [[0, "W", "G"]], 100], "Insufficient Funds": ["ground", [[0, "S", "G"]], 30],
 	"taunt": ["ground", [[0, "", "E"]], 170],
 }
@@ -75,9 +76,10 @@ func run() -> void:
 				if id == "realtimeuk": hands = maxf(hands, a.behind)
 			for h in held: key(h[1], false)
 			key(fwd(face), false); b.set_physics_process(true); await ticks(20)
+			if label.begins_with("air "): label = "%s (%s)" % [a.last_move, label]
 			check(knee > 0.2, "%s face %d knees fold forward, worst %.2f at tick %d" % [label, face, knee, knee_at])
 			check(low > 0.03, "%s face %d joints stay above the floor, lowest %s %.3f at tick %d" % [label, face, low_what, low, low_at])
 			check(mesh_low > -0.03, "%s face %d drawn body stays above the floor, lowest point %.3f (%s) at tick %d" % [label, face, mesh_low, mesh_bone, mesh_at])
-			if id == "realtimeuk" and label in ["Executive Decision", "Promotion", "Budget Cuts", "Rear Heel", "Flying Dropkick", "Overhead Scissors", "Two-Foot Stomp", "Spinning Double Kick", "idle", "run", "jump"]:
+			if id == "realtimeuk" and label in ["Executive Decision", "Promotion", "Budget Cuts", "Queue Jump (air down F)", "idle", "run", "jump"]:
 				check(hands > 0.99, "%s face %d camera-side hand stays behind his back" % [label, face])
 	print("REALTIMEUK_BODY_COMPLETE id=%s checks=%d failures=%d" % [id, checks, failures]); quit(1 if failures else 0)

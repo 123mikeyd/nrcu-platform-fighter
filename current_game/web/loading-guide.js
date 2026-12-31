@@ -19,7 +19,7 @@ const loadingGuide = (() => {
   ['flownium','Flownium','Tap Attack again after Quick Jab for Backhand Swipe. A running forward attack can become Thruster Shoulder.',
    ['Quick Jab','Overhead Chop','Piston Uppercut','Hydraulic Sweep'],['Claw Blast (hold, then release)','Thruster dash','Thruster recovery','Bomb Drop'],['Air Superman','Air Drop Kick','Air Backflip','Air Down Kick']],
   ['fleety','Fleety','Press Attack for each Business Casual follow-up. Last Cent lets a fourth press extend the string.',
-   ['Business Casual','Forward: Executive Decision; running: Late for Work','Promotion','Budget Cuts'],['Loose Change','Overdraft','Corporate Ladder','Insufficient Funds'],['Spinning Double Kick','Forward: Flying Dropkick; back: Rear Heel','Overhead Scissors','Two-Foot Stomp']],
+   ['Business Casual','Forward: Executive Decision; running: Late for Work','Promotion','Budget Cuts'],['Loose Change','Overdraft','Corporate Ladder','Insufficient Funds'],['Pocket Check','Forward: Bounced Cheque; back: Kickback','Shakedown','Bear Market']],
   ['quark','Quark','Quantum Leap leaves rings behind. Phase Rush reaches farther with rings in play and bursts each one it crosses; Collapse jumps to a ring in reach.',
    ['Palm Strike → Spark Cross → Ring Breaker','Phase Swipe; running: Phase Lunge','Spark Uppercut','Energy Sweep'],['Overload (hold, then release)','Phase Rush','Quantum Leap','Collapse / Relocate'],['Crackling Field','Forward: Phase Slash; back: Back-Phase Elbow','Energy Pop','Phase Dive']]
  ];
