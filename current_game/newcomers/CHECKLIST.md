@@ -2,7 +2,8 @@
 
 Every new fighter must pass all of this before Mike sees it. Each item comes from something Mike
 caught on Nous Girl, so nobody should need telling twice. Status: **approved by Mike, with his
-changes to 15 and 18.** Items 23 to 26 are his critiques of RealtimeUK (12-31). New critiques from Mike get added here.
+changes to 15 and 18.** Items 23 to 26 are his critiques of RealtimeUK (12-31). Items 27 to 29 (being hit, being launched, the
+mid-air jump) were added at his request on 12-31. New critiques from Mike get added here.
 
 Run commands from `current_game/` with `godot --path .` (add `--headless --fixed-fps 60` for tests).
 
@@ -49,6 +50,20 @@ Run commands from `current_game/` with `godot --path .` (add `--headless --fixed
 14. **Report what the crouch ducks.** Test G, F and side+F from every fighter against the crouch
     and list what now misses. That is a balance change and Mike decides on it.
 
+## D2. Being hit, and the second jump
+
+27. **A flinch on every hit.** A light hit visibly moves the body: head and chest snap away from the
+    blow. It is the fighter's own `poses.hurt`, not Quark's unchanged.
+28. **A tumble when launched.** A hit strong enough to launch turns the body over in the air. Holding
+    the hurt pose upright for the whole flight is a fail. The tumble must not look like one of the
+    fighter's own attacks (Gottz's Cannonball is already a tucked somersault), nothing may pass
+    through clothing while it turns (item 3), and the fighter opens out before control returns.
+    The shared base has no tumble yet: one was pitched to Mike on 12-31. Until it is built every
+    newcomer fails this item, and the report says so.
+29. **A mid-air jump of its own.** The second jump is visibly different from the first: the body
+    does something at the moment of the jump (a kick-off, a flip, a flap). Replaying the first
+    jump's rise pose over the cushion effect is a fail.
+
 ## E. The moves
 
 15. **Aim for every move to say who they are**, crouch attacks included. That is the goal for
@@ -85,6 +100,8 @@ Run commands from `current_game/` with `godot --path .` (add `--headless --fixed
 | Knees, elbows, floor, cloth, crouch height, every frame of every move, both facings | `-s res://tests/test_newcomer_legs.gd -- <id>` | 0 failures |
 | Every attack on every roster member from both sides, specials, mechanic rules, recovery, CPU play | `-s res://tests/test_<id>_kit.gd` (model: `test_nous_girl_kit.gd`, helpers: `newcomer_kit_base.gd`) | 0 failures |
 | Neighbours | `test_v069_availability`, `test_v06_release`, `test_results_roster`, `test_posed_taunts`, `test_ledge_procedural`, `test_quark_roster`, `test_fleety_select` | all pass |
+| Flinch on a light hit, tumble on a launch, mid-air jump different from the first jump | `-s res://tests/test_newcomer_reactions.gd -- <id>` | 0 failures |
+| A light hit, a launch and both jumps, 8 moments each | `--fixed-fps 60 --resolution 1920x1080 -s res://newcomers/reaction_strip.gd -- <id> <out.png> [height in metres]` | looked at |
 | Close-ups of every move, 8 moments each, plus `@low` from below for anything that lifts cloth | `-s res://newcomers/move_strip.gd -- <id> <folder>` | every move judged (item 18), clean |
 | Run, sprint and idle | `-s res://newcomers/loco_strip.gd -- <id> <out.png> <speeds>` | looked at |
 | Crouch, held and released, down+F, down+G | `--fixed-fps 60 -s res://newcomers/crouch_strip.gd -- <id> <out.png>` | looked at |
@@ -99,13 +116,14 @@ instant.)
 
 20. **A captioned video of real gameplay**: real key presses, close camera, HUD hidden, sound on.
     It opens with run and sprint, then every ground, running and air attack, each special (in both
-    states where it has two), the crouch and crouch attacks, and the taunt. Damage is shown.
+    states where it has two), the crouch and crouch attacks, the taunt, then the fighter taking a light hit, being launched,
+    and jumping twice. Damage is shown.
     Numbered versions, so older ones stay comparable.
 21. **Close-up stills** of whatever is most likely to be questioned: under lifted cloth, the
     signature item, the held gesture.
 22. **A short plain report**: what the fighter does, what was staged for the film, what the crouch
-    ducks, which moves are plain, which moves are still in doubt, every check that fails, and what
-    is still missing.
+    ducks, which moves are plain, which moves are still in doubt, what the body does when hit, when
+    launched and on the mid-air jump, every check that fails, and what is still missing.
 
 ## Not part of this pass (the same for every newcomer, Nous Girl included)
 
