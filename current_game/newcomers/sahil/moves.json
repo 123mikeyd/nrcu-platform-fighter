@@ -1,0 +1,276 @@
+{
+  "speed": 1,
+  "body": {
+    "head": [
+      0.085,
+      0.16,
+      0.155
+    ],
+    "torso": 0.22,
+    "leg": 0.125,
+    "arm": 0.1
+  },
+  "slots": {
+    "jab": "FOCUS",
+    "side": "PARALLAX",
+    "up": "SKYLIGHT",
+    "down": "HORIZON",
+    "run": "SLIPSTREAM",
+    "nair": "APERTURE",
+    "fair": "VANISHING POINT",
+    "bair": "BLIND SPOT",
+    "uair": "ZENITH",
+    "dair": "BLACKOUT"
+  },
+  "normals": {
+    "FOCUS": {
+      "duration": 0.29,
+      "hits": [
+        [
+          0.067,
+          0.162,
+          3,
+          1,
+          0.18
+        ]
+      ],
+      "limb": "LeftHand",
+      "offset": [
+        0.24,
+        0
+      ],
+      "radius": 0.37,
+      "next": "EXPOSE",
+      "next_at": 0.16
+    },
+    "EXPOSE": {
+      "duration": 0.29,
+      "hits": [
+        [
+          0.07,
+          0.165,
+          4,
+          1,
+          0.24
+        ]
+      ],
+      "limb": "RightHand",
+      "offset": [
+        0.32,
+        0
+      ],
+      "radius": 0.4,
+      "next": "FLASH",
+      "next_at": 0.17
+    },
+    "FLASH": {
+      "duration": 0.43,
+      "hits": [
+        [
+          0.12,
+          0.215,
+          7,
+          5,
+          0.52
+        ]
+      ],
+      "limb": "LeftHand",
+      "offset": [
+        0.34,
+        0
+      ],
+      "radius": 0.44
+    },
+    "PARALLAX": {
+      "duration": 0.45,
+      "hits": [
+        [
+          0.13,
+          0.225,
+          10,
+          5.6,
+          0.38
+        ]
+      ],
+      "limb": "RightHand",
+      "offset": [
+        0.36,
+        0
+      ],
+      "radius": 0.39
+    },
+    "SKYLIGHT": {
+      "duration": 0.43,
+      "hits": [
+        [
+          0.115,
+          0.21,
+          8,
+          4.8,
+          2.25
+        ]
+      ],
+      "limb": "LeftHand",
+      "offset": [
+        0.34,
+        0
+      ],
+      "radius": 0.52,
+      "column": 0.78
+    },
+    "HORIZON": {
+      "duration": 0.46,
+      "hits": [
+        [
+          0.14,
+          0.235,
+          7,
+          4.1,
+          0.27
+        ]
+      ],
+      "limb": "Hips",
+      "offset": [
+        1.06,
+        0
+      ],
+      "radius": 0.424
+    },
+    "SLIPSTREAM": {
+      "duration": 0.49,
+      "hits": [
+        [
+          0.09,
+          0.185,
+          9,
+          5,
+          0.47
+        ]
+      ],
+      "limb": "RightForeArm",
+      "offset": [
+        0.36,
+        0
+      ],
+      "radius": 0.45,
+      "dash": 8.6
+    },
+    "APERTURE": {
+      "duration": 0.4,
+      "hits": [
+        [
+          0.09,
+          0.185,
+          7,
+          4,
+          0.48
+        ]
+      ],
+      "limb": "Spine",
+      "offset": [
+        0,
+        -0.1
+      ],
+      "radius": 1.03,
+      "around": true,
+      "air": true,
+      "land": 0.12
+    },
+    "VANISHING POINT": {
+      "duration": 0.43,
+      "hits": [
+        [
+          0.107,
+          0.202,
+          10,
+          5.5,
+          0.34
+        ]
+      ],
+      "limb": "LeftHand",
+      "offset": [
+        0.3,
+        -0.13
+      ],
+      "radius": 0.43,
+      "air": true,
+      "land": 0.12
+    },
+    "BLIND SPOT": {
+      "duration": 0.43,
+      "hits": [
+        [
+          0.097,
+          0.192,
+          11,
+          6,
+          0.35
+        ]
+      ],
+      "limb": "RightHand",
+      "offset": [
+        0.34,
+        -0.18
+      ],
+      "radius": 0.47,
+      "back": true,
+      "air": true,
+      "land": 0.12
+    },
+    "ZENITH": {
+      "duration": 0.42,
+      "hits": [
+        [
+          0.1,
+          0.195,
+          9,
+          5,
+          2.4
+        ]
+      ],
+      "limb": "RightHand",
+      "offset": [
+        0,
+        0.16
+      ],
+      "radius": 0.54,
+      "around": true,
+      "air": true,
+      "land": 0.12
+    },
+    "BLACKOUT": {
+      "duration": 0.6,
+      "hits": [
+        [
+          0.14,
+          0.53,
+          12,
+          5,
+          -0.65
+        ]
+      ],
+      "limb": "RightFoot",
+      "offset": [
+        0,
+        0
+      ],
+      "radius": 0.56,
+      "dive": 14,
+      "around": true,
+      "air": true,
+      "land": 0.12
+    }
+  },
+  "ink": {
+    "speed": 13,
+    "lifetime": 0.95,
+    "push": 3.7,
+    "damage": 6
+  },
+  "drive": {
+    "speed": 8,
+    "lifetime": 0.25,
+    "push": 6.3,
+    "damage": 11
+  }
+}

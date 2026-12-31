@@ -1,0 +1,421 @@
+{
+ "speed": 1.0,
+ "body": {
+  "head": [
+   0.26,
+   0.6,
+   0.27
+  ],
+  "torso": 0.24,
+  "leg": 0.06,
+  "arm": 0.05
+ },
+ "horn": {
+  "blow_at": 0.16,
+  "hold_step": 0.3,
+  "note": 0.1,
+  "recover": 0.3,
+  "longest": 1.4,
+  "gap": 0.12,
+  "toot_damage": 2.0,
+  "toot_push": 2.0,
+  "toot_range": 1.5
+ },
+ "brothers": {
+  "count": 3,
+  "home": 6.0,
+  "speed": 9.0,
+  "life": 1.3,
+  "fly_life": 0.8,
+  "leave": 0.22,
+  "damage": 6.0,
+  "push": 4.6,
+  "lift": 0.35,
+  "radius": 0.3
+ },
+ "vault": {
+  "duration": 0.7,
+  "plant": 0.08,
+  "speed": 6.4,
+  "jump": 6.6,
+  "travel": 0.5,
+  "air_speed": 9.0,
+  "air_hop": 4.0,
+  "damage": 8.0,
+  "push": 5.4,
+  "radius": 0.45,
+  "reach": 1.25
+ },
+ "lift": {
+  "duration": 0.66,
+  "rise": 12.8,
+  "solo_rise": 9.4,
+  "drift": 3.0,
+  "damage": 3.0,
+  "push": 1.0,
+  "last_damage": 5.0,
+  "last_push": 5.4,
+  "solo": 0.6,
+  "radius": 0.85
+ },
+ "hypno": {
+  "duration": 0.7,
+  "fire_at": 0.26,
+  "range": 2.6,
+  "height": 1.3,
+  "hold": 0.35,
+  "glance": 2.0,
+  "push": 1.6
+ },
+ "slots": {
+  "jab": "PRICK",
+  "side": "LANCE",
+  "run": "JOUST",
+  "up": "SUN SPIKES",
+  "down": "ANKLE BITER",
+  "nair": "SUN WHEEL",
+  "fair": "SKY LANCE",
+  "bair": "TOLL",
+  "uair": "FANFARE",
+  "dair": "PIKE DROP"
+ },
+ "normals": {
+  "PRICK": {
+   "duration": 0.28,
+   "hits": [
+    [
+     0.07,
+     0.14,
+     3,
+     1.2,
+     0.2
+    ]
+   ],
+   "spear": "tail",
+   "limb": "Spear",
+   "offset": [
+    0,
+    0
+   ],
+   "radius": 0.2,
+   "step": [
+    0.01,
+    0.1,
+    3.0
+   ],
+   "next": "PROD",
+   "next_at": 0.16,
+   "sound": [
+    "swing_light",
+    -12
+   ]
+  },
+  "PROD": {
+   "duration": 0.3,
+   "hits": [
+    [
+     0.07,
+     0.15,
+     3,
+     1.4,
+     0.25
+    ]
+   ],
+   "spear": "tail",
+   "limb": "Spear",
+   "offset": [
+    0,
+    0
+   ],
+   "radius": 0.2,
+   "step": [
+    0,
+    0.11,
+    3.6
+   ],
+   "next": "BELL RINGER",
+   "next_at": 0.17,
+   "sound": [
+    "swing_light",
+    -11
+   ]
+  },
+  "BELL RINGER": {
+   "duration": 0.52,
+   "hits": [
+    [
+     0.15,
+     0.25,
+     7,
+     5.6,
+     0.5
+    ]
+   ],
+   "spear": "bell",
+   "limb": "Spear",
+   "offset": [
+    0,
+    0
+   ],
+   "radius": 0.32,
+   "step": [
+    0.02,
+    0.16,
+    3.6
+   ],
+   "trail": true,
+   "sound": [
+    "swing_heavy",
+    -10
+   ]
+  },
+  "LANCE": {
+   "duration": 0.52,
+   "hits": [
+    [
+     0.16,
+     0.27,
+     9,
+     5.6,
+     0.3
+    ]
+   ],
+   "spear": "tail",
+   "limb": "Spear",
+   "offset": [
+    0,
+    0
+   ],
+   "radius": 0.22,
+   "step": [
+    0.05,
+    0.2,
+    3.4
+   ],
+   "sound": [
+    "swing_heavy",
+    -11
+   ]
+  },
+  "SUN SPIKES": {
+   "duration": 0.46,
+   "hits": [
+    [
+     0.11,
+     0.23,
+     8,
+     5.0,
+     1.7
+    ]
+   ],
+   "limb": "Head",
+   "offset": [
+    0.5,
+    0.45
+   ],
+   "radius": 0.42,
+   "column": 0.7,
+   "step": [
+    0.02,
+    0.1,
+    2.6
+   ],
+   "trail": true,
+   "sound": [
+    "swing_heavy",
+    -11
+   ]
+  },
+  "ANKLE BITER": {
+   "duration": 0.44,
+   "hits": [
+    [
+     0.1,
+     0.22,
+     6,
+     3.4,
+     0.5
+    ]
+   ],
+   "spear": "tail",
+   "limb": "Spear",
+   "offset": [
+    0,
+    0
+   ],
+   "radius": 0.2,
+   "step": [
+    0.02,
+    0.1,
+    1.6
+   ],
+   "sound": [
+    "swing_light",
+    -11
+   ]
+  },
+  "JOUST": {
+   "duration": 0.54,
+   "hits": [
+    [
+     0.06,
+     0.32,
+     8,
+     5.2,
+     0.5
+    ]
+   ],
+   "spear": "tail",
+   "limb": "Spear",
+   "offset": [
+    0,
+    0
+   ],
+   "radius": 0.26,
+   "dash": 10.5,
+   "sound": [
+    "dash",
+    -10
+   ]
+  },
+  "SUN WHEEL": {
+   "air": true,
+   "duration": 0.5,
+   "hits": [
+    [
+     0.06,
+     0.16,
+     3,
+     1.0,
+     0.35
+    ],
+    [
+     0.22,
+     0.34,
+     6,
+     4.6,
+     0.45
+    ]
+   ],
+   "limb": "Spine2",
+   "offset": [
+    0,
+    0.25
+   ],
+   "radius": 1.1,
+   "around": true,
+   "land": 0.08,
+   "sound": [
+    "spin_swing",
+    -12
+   ]
+  },
+  "SKY LANCE": {
+   "air": true,
+   "duration": 0.42,
+   "hits": [
+    [
+     0.1,
+     0.22,
+     8,
+     4.8,
+     0.3
+    ]
+   ],
+   "spear": "tail",
+   "limb": "Spear",
+   "offset": [
+    0,
+    0
+   ],
+   "radius": 0.24,
+   "land": 0.09,
+   "trail": true,
+   "sound": [
+    "swing_light",
+    -10
+   ]
+  },
+  "TOLL": {
+   "air": true,
+   "duration": 0.44,
+   "hits": [
+    [
+     0.12,
+     0.23,
+     10,
+     5.8,
+     0.3
+    ]
+   ],
+   "spear": "bell",
+   "limb": "Spear",
+   "offset": [
+    0,
+    0
+   ],
+   "radius": 0.32,
+   "back": true,
+   "land": 0.11,
+   "trail": true,
+   "sound": [
+    "swing_heavy",
+    -10
+   ]
+  },
+  "FANFARE": {
+   "air": true,
+   "duration": 0.44,
+   "hits": [
+    [
+     0.1,
+     0.24,
+     8,
+     4.4,
+     1.7
+    ]
+   ],
+   "spear": "bell",
+   "limb": "Spear",
+   "offset": [
+    0,
+    0
+   ],
+   "radius": 0.4,
+   "around": true,
+   "land": 0.08,
+   "trail": true,
+   "sound": [
+    "swing_light",
+    -11
+   ]
+  },
+  "PIKE DROP": {
+   "air": true,
+   "duration": 0.62,
+   "hits": [
+    [
+     0.13,
+     0.54,
+     10,
+     5.2,
+     -0.5
+    ]
+   ],
+   "spear": "tail",
+   "limb": "Spear",
+   "offset": [
+    0,
+    0
+   ],
+   "radius": 0.3,
+   "around": true,
+   "dive": 12.5,
+   "land": 0.18,
+   "sound": [
+    "fleety_stomp",
+    -11
+   ]
+  }
+ }
+}

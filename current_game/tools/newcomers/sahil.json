@@ -1,5 +1,6 @@
 {
  "height": 1.8,
+ "smooth_normals": true,
  "joints": {
   "Hips": [
    0,

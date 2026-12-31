@@ -90,6 +90,11 @@ for i in range(len(W)):
 mat=bpy.data.materials.new('body');mat.use_nodes=True;nt=mat.node_tree;bs=nt.nodes['Principled BSDF'];bs.inputs['Roughness'].default_value=.85;bs.inputs['Metallic'].default_value=0
 t=nt.nodes.new('ShaderNodeTexImage');t.image=im;nt.links.new(t.outputs[0],bs.inputs['Base Color'])
 ob.data.materials.clear();ob.data.materials.append(mat);ob.name='Body'
+if spec.get('smooth_normals'):
+    bpy.ops.object.select_all(action='DESELECT')
+    ob.select_set(True); bpy.context.view_layer.objects.active=ob
+    if ob.data.has_custom_normals:bpy.ops.mesh.customdata_custom_splitnormals_clear()
+    for e in ob.data.edges:e.use_edge_sharp=False
 for p in ob.data.polygons:p.use_smooth=True
 bpy.ops.export_scene.gltf(filepath=out,export_format='GLB',export_image_format='JPEG',export_image_quality=92,export_animations=False,export_yup=True,export_skins=True)
 print('RIGGED',len(co),'verts',len(names),'bones','height',S)

@@ -52,7 +52,9 @@ func run():
  check(arena.setup.rows.size() == 4, "four player panels")
  await capture("selector")
  var total := 0
- check(not arena.setup.tiles.has("bobo") and arena.setup.tiles.size() == 10, "ten fighter cards; Bobo hidden")
+ var newcomers: Array = preload("res://newcomers/index.gd").ready_ids()
+ check(not arena.setup.tiles.has("bobo") and arena.setup.tiles.size() == 10 + newcomers.size(), "ten original fighter cards plus %d finished newcomers; Bobo hidden" % newcomers.size())
+ for id in newcomers: check(arena.setup.tiles.has(id), "newcomer card present: " + id)
  for id in ["teknium", "doge_man", "ggb", "witcheer"]:
   for costume in Config.costume_ids(id):
    arena.show_setup(); arena.setup.return_to_fighters()
