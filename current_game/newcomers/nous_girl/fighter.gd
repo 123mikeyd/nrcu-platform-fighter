@@ -31,7 +31,7 @@ func _setup_poses() -> void:
 	poses.body_feet = {"FEEDBACK": true, "BREAKBEAT": true}
 	poses.bounce = 0.022
 	# The hand nearer the camera stays on her headphones unless a move needs it.
-	poses.ear = {"side": "Right", "at": Vector3(0.190, 1.366, 0.026), "point": Vector3(0.163, 1.490, -0.008),
+	poses.ear = {"side": "Right", "tumble": true, "at": Vector3(0.190, 1.366, 0.026), "point": Vector3(0.163, 1.490, -0.008),
 		"free": ["HI-HAT", "CROWD SURF", "FEEDBACK", "BASS STOMP", "Bass Note", "Volume Up", "Drop the Beat"]}
 	poses.bounce_rate = PI / float(kit.beat.period)   # she nods exactly on the beat
 

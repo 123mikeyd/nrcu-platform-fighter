@@ -31,6 +31,8 @@ func _setup_poses() -> void:
 	poses.land.merge(P.LAND, true)
 	poses.low_moves = ["DOORSTOP", "Brace"]
 	poses.tumble_moves = {"CANNONBALL": true}
+	poses.tumble = P.SPRAWL.duplicate()      # launched: a flailing sprawl, not the Cannonball's tuck
+	poses.tumble_flail = 1.0
 	poses.bounce_rate = 1.7
 	var run_speed := MOVE_SPEED * float(kit.speed)
 	poses.gait = {"jog": run_speed, "sprint": minf(run_speed * 1.3, 12.0), "bounce": 1.25, "sway": 1.35, "arm": 0.8}

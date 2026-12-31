@@ -41,6 +41,12 @@ const TUCK := {"hip": Vector2(0, 0), "lean": 0.95, "twist": 0.0, "yaw": -0.25, "
 	"LA": Vector3(0.62, -0.72, 0.30), "LF": Vector3(0.70, -0.30, -0.62), "LH": Vector3(0.3, -0.2, -0.9),
 	"RA": Vector3(0.62, -0.72, 0.30), "RF": Vector3(0.70, -0.30, -0.62), "RH": Vector3(0.3, -0.2, -0.9),
 	"LK": Vector3(0.24, 0.72, 0.13), "RK": Vector3(0.29, 0.76, 0.13)}
+# Launched, he sprawls: spread out and flailing. CANNONBALL is his tucked somersault, and a tumble
+# must never look like one of his own attacks.
+const SPRAWL := {"hip": Vector2(0, 0), "lean": -0.28, "twist": 0.2, "yaw": -0.50, "head": -0.25,
+	"LA": Vector3(-0.50, 0.70, 0.50), "LF": Vector3(-0.72, 0.60, 0.34), "LH": Vector3(-0.7, 0.6, 0.3),
+	"RA": Vector3(0.72, 0.48, 0.50), "RF": Vector3(0.86, 0.40, 0.30), "RH": Vector3(0.8, 0.5, 0.3),
+	"LK": Vector3(-0.40, 0.42, 0.16), "RK": Vector3(0.44, 0.52, 0.14)}
 const SEATED := {"hip": Vector2(-0.05, -0.64), "lean": 0.30, "roll": -0.45, "twist": 0.0, "yaw": -0.42, "head": 0.30}
 const BRACED := {"hip": Vector2(-0.03, -0.17), "lean": 0.34, "twist": 0.55, "yaw": -0.25, "head": 0.34,
 	"LA": Vector3(0.58, -0.42, 0.22), "LF": Vector3(0.22, 0.92, -0.30), "LH": Vector3(0, 1, 0),

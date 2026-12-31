@@ -36,6 +36,11 @@ func setup(a) -> void:
 	grip_at = hand.affine_inverse() * s.origin
 
 func _write(p: Dictionary) -> void:
+	# The shared launch tumble turns him as his own wheel does, once the horn is in his fist, so the horn turns with him.
+	if absf(float(p.get("spin", 0.0))) > 0.0005:
+		p = p.duplicate()
+		p.W = float(p.get("W", 0.0)) + float(p.spin)
+		p.spin = 0.0
 	_p = p
 	super(p)
 	_carry(p)
@@ -45,6 +50,21 @@ func _write(p: Dictionary) -> void:
 		var m: Node3D = actor.model
 		var pivot := Vector3(m.position.x, hub + m.position.y, 0)
 		m.transform = Transform3D(Basis(Vector3.BACK, -w), pivot) * Transform3D(Basis.IDENTITY, -pivot) * m.transform
+		if aerial.on: _horn_off_floor()
+
+# Turning over close to the ground, the low end of the horn would dip under it: the shaft slides
+# through his fist toward the high end until it clears.
+func _horn_off_floor() -> void:
+	var t := sk.global_transform * sk.get_bone_global_pose(spear)
+	var axis := t.basis.y.normalized()
+	if absf(axis.y) < 0.12: return
+	var tail: float = t.origin.y - axis.y * TAIL * size
+	var bell: float = t.origin.y + axis.y * BELL * size
+	var under: float = aerial.floor_y + 0.03 - minf(tail, bell)
+	if under <= 0.0: return
+	var push: float = minf(under / absf(axis.y), 0.9 * size) * (1.0 if tail < bell else -1.0)
+	sk.set_bone_pose_position(spear, sk.get_bone_pose_position(spear) + spear_rest.basis.y.normalized() * push / size)
+	sk.force_update_all_bone_transforms()
 
 func _ankle(side: String, a: Vector3) -> Vector3:
 	var out := -1.0 if side == "Left" else 1.0

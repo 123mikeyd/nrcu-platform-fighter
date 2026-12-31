@@ -130,9 +130,17 @@ func setup(a) -> void:
 	key("Mecha Boost",shape(LOCK,LOCK,.4,-.05,0,-.21),shape(DROP,DROP,-.14,.04,0,-.025,.08),.085,.66,.32)
 	key("Chibi Pop",shape(LOCK,LOCK,.5,0,-.03,-.3,.14),shape(FLARE,FLARE,-.12,0,0,-.03,.2),.1,.36,.12)
 
+# Launched in the mecha armour he braces instead of tucking: knees half up, fists in front of the chest plate.
+# Knees to chest would push the thigh plates through the chest plate.
+const MECHA_TUMBLE := {"hip": Vector2(0, 0), "lean": 0.55, "twist": 0.0, "yaw": -0.30, "head": 0.45,
+	"LA": Vector3(0.30, -0.80, 0.52), "LF": Vector3(0.80, 0.50, -0.34), "LH": Vector3(0.6, 0.8, -0.1),
+	"RA": Vector3(0.30, -0.80, 0.52), "RF": Vector3(0.80, 0.50, -0.34), "RH": Vector3(0.6, 0.8, -0.1),
+	"LK": Vector3(0.12, 0.44, 0.13), "RK": Vector3(0.22, 0.52, 0.13)}
+
 func base_pose(dt:float) -> Dictionary:
 	stand=stands[actor.form]
 	crouch=crouches[actor.form]
+	tumble=MECHA_TUMBLE if actor.form=="mecha" else LAUNCH_TUCK      # hard plates cannot fold into a ball
 	return super(dt)
 
 func _gait(dt:float, speed:float) -> Dictionary:

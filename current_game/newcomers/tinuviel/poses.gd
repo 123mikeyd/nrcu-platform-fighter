@@ -28,6 +28,19 @@ const FALL := {
 	"RA": Vector3(0.22, -0.70, 0.62), "RF": Vector3(0.66, 0.60, 0.40), "RH": Vector3(0.7, 0.6, 0.2),
 	"LK": Vector3(-0.05, 0.20, 0.06), "RK": Vector3(0.07, 0.27, 0.06), "LP": 0.95, "RP": 0.95, "GW": 1.0, "palm": 1.0, "hair": Vector3.ZERO}
 const HURT := {"palm": 0.0}
+# Launched, she does not tuck: knees to chest would drag her legs out through the front of the gown.
+# She turns over laid out, like a dancer in a back walkover: arched, arms trailing, feet together
+# and pointed, the gown streaming after her.
+const TUMBLE := {
+	"hip": Vector2(0, 0), "lean": -0.34, "twist": 0.0, "yaw": -0.34, "head": -0.28,
+	"LA": Vector3(-0.34, 0.60, 0.72), "LF": Vector3(-0.50, 0.66, 0.56), "LH": Vector3(-0.5, 0.7, 0.5),
+	"RA": Vector3(0.30, 0.62, 0.72), "RF": Vector3(0.46, 0.70, 0.54), "RH": Vector3(0.5, 0.7, 0.5),
+	"LK": Vector3(0.10, 0.25, 0.06), "RK": Vector3(0.19, 0.31, 0.06), "LP": 0.95, "RP": 0.95, "GW": 1.0, "palm": 0.0, "hair": Vector3.ZERO}
+# The mid-air jump: her knees lift the front of the gown a little, then she springs straight, the star held high.
+const HOP_UP := {
+	"hip": Vector2(0, 0), "lean": 0.24, "twist": 0.0, "yaw": -0.40, "head": 0.08,
+	"LA": Vector3(-0.30, -0.90, 0.32), "LF": Vector3(-0.22, -0.94, 0.26), "LH": Vector3(-0.1, -1, 0.2),
+	"LK": Vector3(0.08, 0.42, 0.07), "RK": Vector3(0.14, 0.47, 0.07), "LP": 0.95, "RP": 0.95, "GW": 1.0}
 const LAND := {"hip": Vector2(-0.02, -0.15), "lean": 0.12, "twist": 0.10, "head": -0.05, "LK": Vector3(-0.11, G, 0.09), "RK": Vector3(0.12, G, 0.09)}
 # She kneels on both knees, sitting back on her heels in the pooled gown, the star held low before her.
 const CROUCH := {

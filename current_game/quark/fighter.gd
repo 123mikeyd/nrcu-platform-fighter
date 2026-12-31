@@ -307,6 +307,11 @@ func read_controls(delta: float) -> Dictionary:
         input.right = false
     return input
 
+# The mid-air jump animation starts with the cushion effect. Looks only: scripts/tumble_turn.gd.
+func _fire_air_cushion() -> void:
+    super()
+    if poses: poses.aerial.second_jump()
+
 func try_jump() -> bool:
     if move_name != "" and move_name != "Quantum Leap": return false
     return super()

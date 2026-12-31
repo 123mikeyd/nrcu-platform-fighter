@@ -33,6 +33,12 @@ func _setup_poses() -> void:
 	poses.hurt = P.HURT.duplicate()
 	poses.crouch = P.CROUCH.duplicate()
 	poses.land = P.LAND.duplicate()
+	poses.thrown = P.THROWN.duplicate()      # launched: his own poses, he has no knees to tuck
+	poses.tumble = P.TUMBLE.duplicate()
+	poses.tumble_flail = 0.8
+	poses.open_out = P.OPEN_OUT.duplicate()
+	poses.hop_up = P.HOP_UP.duplicate()      # the mid-air jump
+	poses.hop_down = P.HOP_DOWN.duplicate()
 	poses.moves = P.moves()
 	poses.low_moves = ["ANKLE BITER"]
 

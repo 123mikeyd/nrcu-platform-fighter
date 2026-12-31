@@ -34,6 +34,8 @@ func _setup_poses() -> void:
 	poses.rise = P.RISE.duplicate()
 	poses.fall = P.FALL.duplicate()
 	poses.hurt.merge(P.HURT, true)
+	poses.tumble = P.TUMBLE.duplicate()      # launched: laid out, so her legs stay inside the gown
+	poses.hop_up = P.HOP_UP.duplicate()      # the mid-air jump: knees only as high as the gown allows
 	poses.land.merge(P.LAND, true)
 	poses.crouch.merge(P.CROUCH, true)
 	poses.carry = P.CARRY.duplicate()

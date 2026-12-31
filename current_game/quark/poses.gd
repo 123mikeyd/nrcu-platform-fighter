@@ -37,6 +37,33 @@ const HURT := {
 const CROUCH := {
 	"hip": Vector2(-0.02, -0.20), "lean": 0.34, "twist": 0.24, "head": -0.25,
 	"LK": Vector3(-0.19, 0.148, 0.16), "RK": Vector3(0.17, 0.148, 0.16)}
+# Launched (timing in scripts/tumble_turn.gd): thrown back, then tucked while he rolls, then opened out.
+const LAUNCH_THROWN := {
+	"hip": Vector2(-0.06, 0.0), "lean": -0.62, "twist": 0.0, "yaw": -0.30, "head": 0.10,
+	"LA": Vector3(0.80, 0.25, 0.50), "LF": Vector3(0.92, 0.30, 0.20), "LH": Vector3(0.9, 0.1, 0.2),
+	"RA": Vector3(0.74, 0.10, 0.62), "RF": Vector3(0.90, 0.22, 0.30), "RH": Vector3(0.9, 0.0, 0.2),
+	"LK": Vector3(0.30, 0.30, 0.10), "RK": Vector3(0.42, 0.42, 0.12)}
+const LAUNCH_TUCK := {
+	"hip": Vector2(0, 0), "lean": 1.25, "twist": 0.0, "yaw": -0.25, "head": 0.95,
+	"LA": Vector3(0.40, -0.84, 0.36), "LF": Vector3(0.45, -0.62, -0.64), "LH": Vector3(0.3, -0.4, -0.85),
+	"RA": Vector3(0.40, -0.84, 0.36), "RF": Vector3(0.45, -0.62, -0.64), "RH": Vector3(0.3, -0.4, -0.85),
+	"LK": Vector3(0.21, 0.72, 0.09), "RK": Vector3(0.25, 0.76, 0.10)}
+const LAUNCH_OPEN := {
+	"hip": Vector2(0, 0), "lean": -0.06, "twist": 0.0, "yaw": -0.36, "head": 0.05,
+	"LA": Vector3(-0.36, 0.52, 0.78), "LF": Vector3(-0.44, 0.70, 0.56), "LH": Vector3(-0.4, 0.8, 0.4),
+	"RA": Vector3(0.58, 0.42, 0.70), "RF": Vector3(0.70, 0.56, 0.44), "RH": Vector3(0.6, 0.7, 0.3),
+	"LK": Vector3(-0.16, 0.22, 0.14), "RK": Vector3(0.16, 0.30, 0.13)}
+# The mid-air jump: knees snap up over the cushion, then both legs drive down and the arms go up.
+const AIR_JUMP_UP := {
+	"hip": Vector2(0, 0), "lean": 0.30, "twist": 0.0, "yaw": -0.36, "head": 0.10,
+	"LA": Vector3(-0.30, -0.90, 0.32), "LF": Vector3(-0.22, -0.94, 0.26), "LH": Vector3(-0.1, -1, 0.2),
+	"RA": Vector3(-0.22, -0.92, 0.34), "RF": Vector3(-0.12, -0.96, 0.26), "RH": Vector3(0, -1, 0.2),
+	"LK": Vector3(0.12, 0.64, 0.10), "RK": Vector3(0.18, 0.68, 0.10)}
+const AIR_JUMP_DOWN := {
+	"hip": Vector2(0, 0.03), "lean": -0.10, "twist": 0.0, "yaw": -0.36, "head": -0.18,
+	"LA": Vector3(-0.08, 0.95, 0.30), "LF": Vector3(0.0, 0.98, 0.18), "LH": Vector3(0, 1, 0.1),
+	"RA": Vector3(0.12, 0.95, 0.30), "RF": Vector3(0.12, 0.98, 0.16), "RH": Vector3(0.1, 1, 0.1),
+	"LK": Vector3(-0.02, 0.150, 0.07), "RK": Vector3(0.05, 0.165, 0.07)}
 
 # Shared pieces of the attack poses.
 const LEFT_BACK := {"LA": Vector3(-0.42, -0.86, 0.34), "LF": Vector3(0.18, 0.10, -0.98), "LH": Vector3(0.4, 0.3, -0.9)}
@@ -145,9 +172,60 @@ var ouch := 0.0
 var bones := {}
 var rest := {}
 
+# ---------------- launched, and the second jump ----------------
+# The timing lives in scripts/tumble_turn.gd; these are the poses it lays over the body. Each
+# fighter may replace any of them (poses.tumble, like poses.hurt). A light hit is untouched.
+var aerial = preload("res://scripts/tumble_turn.gd").new()
+var thrown := LAUNCH_THROWN.duplicate()       # the first tenth of a second of a launch
+var tumble := LAUNCH_TUCK.duplicate()         # what he rolls in
+var open_out := LAUNCH_OPEN.duplicate()   # upright again, before he lands or control returns
+var hop_up := AIR_JUMP_UP.duplicate()       # the mid-air jump: knees snapped up
+var hop_down := AIR_JUMP_DOWN.duplicate()   # then legs driven down, arms thrown up
+var tumble_flail := 0.0                # limbs wave this much while he rolls (a sprawl, not a tuck)
+var spin_centre := 0.3                 # what he turns about: 0 the hips, 1 the chest
+
+static func mix_in(a: Dictionary, b: Dictionary, w: float) -> Dictionary:
+	var out := a.duplicate()
+	for key in b: out[key] = lerp(a[key], b[key], w) if a.has(key) else b[key] * w
+	return out
+
+func air_shape(pose: Dictionary, delta: float) -> Dictionary:
+	aerial.update(delta)
+	if aerial.thrown > 0.0: pose = mix_in(pose, thrown, aerial.thrown)
+	if aerial.tuck > 0.0: pose = mix_in(pose, _flail(tumble) if tumble_flail > 0.0 else tumble, aerial.tuck)
+	if aerial.open > 0.0: pose = mix_in(pose, open_out, aerial.open)
+	var hop: Vector2 = aerial.hop_weights()
+	if hop.x > 0.0: pose = mix_in(pose, hop_up, hop.x)
+	if hop.y > 0.0: pose = mix_in(pose, hop_down, hop.y)
+	pose["spin"] = aerial.spin()
+	return pose
+
+func _flail(pose: Dictionary) -> Dictionary:
+	var out := pose.duplicate()
+	var t: float = aerial.clock * 13.0
+	var n := 0.0
+	for key in ["LA", "RF", "RA", "LF"]:
+		if out.has(key): out[key] = out[key] + Vector3(sin(t + n), cos(t * 0.8 + n * 1.7), 0.0) * 0.30 * tumble_flail
+		n += 1.9
+	for key in ["LK", "RK"]:
+		if out.has(key): out[key] = out[key] + Vector3(sin(t * 0.9 + n), cos(t * 1.1 + n), 0.0) * 0.10 * tumble_flail
+		n += 2.6
+	return out
+
+# The roll: the finished pose is turned about the hips, so every limb turns with the body.
+func _spin_body(p: Dictionary) -> void:
+	var turn: float = p.get("spin", 0.0)
+	if absf(turn) < 0.0005: return
+	var model: Node3D = actor.model
+	var hips: Vector3 = sk.get_bone_global_pose(bones.Hips).origin.lerp(sk.get_bone_global_pose(bones.Spine1).origin, spin_centre)
+	var centre: Vector3 = model.get_parent().global_transform.affine_inverse() * (sk.global_transform * hips)
+	var roll := Basis(Vector3.BACK, -turn)
+	model.transform = Transform3D(roll * model.basis, centre + roll * (model.position - centre))
+
 func setup(a) -> void:
 	actor = a
 	sk = a.skeleton
+	aerial.setup(a)
 	for n in ["Hips", "Spine", "Spine1", "Head", "LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand", "LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase", "RightUpLeg", "RightLeg", "RightFoot", "RightToeBase"]:
 		bones[n] = sk.find_bone(H + n)
 		rest[n] = sk.get_bone_global_rest(bones[n])
@@ -195,7 +273,7 @@ func base_pose(delta: float) -> Dictionary:
 	if airy > 0.0:
 		pose = blend(pose, blend(RISE, FALL, smoothstep(2.5, -5.0, actor.velocity.y)), airy)
 	if ouch > 0.0: pose = blend(pose, HURT, ouch)
-	return pose
+	return air_shape(pose, delta)
 
 func apply(delta: float, move: String, clock: float) -> void:
 	var pose := base_pose(delta)
@@ -231,6 +309,7 @@ func _write(p: Dictionary) -> void:
 		_leg(side, p[s + "K"])
 	_fingers(0.32)
 	sk.force_update_all_bone_transforms()
+	_spin_body(p)
 
 func _dir(v: Vector3, side: String) -> Vector3:
 	return (sk.global_basis.inverse() * Vector3(v.x * actor.facing, v.y, v.z * (-1.0 if side == "Left" else 1.0))).normalized()

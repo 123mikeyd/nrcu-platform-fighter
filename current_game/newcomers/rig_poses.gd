@@ -66,7 +66,7 @@ func base_pose(delta: float) -> Dictionary:
 		pose.head += 0.10 * nod if bounce > 0.0 else 0.0
 	if airy > 0.0: pose = blend(pose, blend(rise, fall, smoothstep(2.5, -5.0, actor.velocity.y)), airy)
 	if ouch > 0.0: pose = blend(pose, hurt, ouch)
-	return pose
+	return air_shape(pose, delta)   # launched, or the second jump (quark/poses.gd)
 
 func apply(delta: float, move: String, clock: float) -> void:
 	var pose := base_pose(delta)
@@ -256,7 +256,8 @@ func _roll_upper(side: String, fore: Vector3) -> void:
 
 # ---------------- hand on the headphones ----------------
 func _hold_ear() -> void:
-	var busy: bool = _now in ear.free or actor.hitstun > 0.0 or actor.landing_lag > 0.12
+	var rolling: bool = ear.get("tumble", false) and aerial.tuck > 0.5 and aerial.open < 0.15   # she may keep hold while she rolls
+	var busy: bool = _now in ear.free or (actor.hitstun > 0.0 and not rolling) or actor.landing_lag > 0.12
 	var goal := 0.0 if busy else 1.0
 	ear_hold = goal if _dt <= 0.0 else move_toward(ear_hold, goal, _dt * (22.0 if busy else 7.0))
 	if ear_hold <= 0.0: return

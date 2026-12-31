@@ -36,6 +36,7 @@ func _write(p: Dictionary) -> void:
 		_aim_hand(side, _dir(p[s + "H"], side))
 		_leg(side, p[s + "K"])
 	sk.force_update_all_bone_transforms()
+	_spin_body(p)    # the shared launch tumble (quark/poses.gd)
 	if not pocket.is_empty(): _hold_pocket()
 
 # In a tumble the arms are given in his own frame, not the world's.

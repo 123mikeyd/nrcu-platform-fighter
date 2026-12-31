@@ -29,6 +29,35 @@ const HURT := {
 	"hip": Vector2(-0.03, -0.02), "lean": 0.0, "twist": -0.2, "yaw": -0.95, "head": 0.0, "T": -0.42, "HT": -0.22,
 	"LA": Vector3(0.55, 0.20, 0.70), "LF": Vector3(0.75, 0.55, 0.30), "LH": Vector3(0.8, 0.5, 0),
 	"RA": Vector3(-0.60, -0.50, 0.55), "RF": Vector3(-0.60, 0.50, 0.55), "SD": Vector3(-0.45, 0.88, 0.1), "SS": 0.12}
+# Launched (timing shared: scripts/tumble_turn.gd). He is two discs on noodle legs, so he cannot tuck:
+# he is flung back, then turns over like a thrown pinwheel, limbs out and waving, the horn turning
+# with him. It turns backward; his WHEEL attack rolls forward with the horn couched.
+const THROWN := {
+	"hip": Vector2(-0.04, 0.0), "lean": 0.0, "twist": -0.2, "yaw": -0.95, "head": 0.0, "T": -0.58, "HT": -0.26,
+	"LA": Vector3(0.70, 0.35, 0.55), "LF": Vector3(0.85, 0.45, 0.25), "LH": Vector3(0.8, 0.5, 0),
+	"RA": Vector3(-0.45, -0.50, 0.60), "RF": Vector3(-0.30, 0.65, 0.55), "SD": Vector3(-0.55, 0.80, 0.1), "SS": 0.12,
+	"LK": Vector3(0.17, 0.17, 0.05), "RK": Vector3(0.07, 0.21, 0.05)}
+const TUMBLE := {
+	"hip": Vector2(0, 0), "lean": 0.0, "twist": 0.0, "yaw": -1.05, "head": 0.0, "T": 0.0, "HT": 0.0,
+	"LA": Vector3(0.60, 0.72, 0.30), "LF": Vector3(0.66, 0.74, 0.10), "LH": Vector3(0.5, 0.85, 0),
+	"RA": Vector3(-0.60, 0.25, 0.60), "RF": Vector3(-0.70, 0.55, 0.40), "SD": Vector3(-0.30, 0.95, 0.0), "SS": 0.28,
+	"LK": Vector3(0.17, 0.20, 0.05), "RK": Vector3(-0.17, 0.24, 0.05)}
+const OPEN_OUT := {
+	"hip": Vector2(0, 0), "lean": 0.0, "twist": 0.0, "yaw": -1.05, "head": 0.0, "T": 0.0, "HT": 0.05,
+	"LA": Vector3(0.45, 0.80, 0.35), "LF": Vector3(0.50, 0.85, 0.10), "LH": Vector3(0.3, 0.95, 0),
+	"RA": Vector3(-0.50, -0.45, 0.60), "RF": Vector3(-0.45, 0.70, 0.50), "SD": Vector3(0.0, 1.0, 0.0), "SS": 0.10,
+	"LK": Vector3(0.12, 0.12, 0.06), "RK": Vector3(-0.12, 0.15, 0.06)}
+# The mid-air jump: feet snatched up under him, then both legs shot down and the horn thrust up.
+const HOP_UP := {
+	"hip": Vector2(0, 0), "lean": 0.0, "twist": 0.0, "yaw": -1.0, "head": 0.0, "T": 0.16, "HT": 0.06,
+	"LA": Vector3(0.20, -0.90, 0.35), "LF": Vector3(0.30, -0.90, 0.20), "LH": Vector3(0.3, -0.9, 0),
+	"RA": Vector3(-0.50, -0.70, 0.40), "RF": Vector3(-0.50, 0.55, 0.55), "SD": Vector3(-0.14, 1.0, 0.0), "SS": -0.06,
+	"LK": Vector3(0.10, 0.25, 0.05), "RK": Vector3(-0.04, 0.27, 0.05)}
+const HOP_DOWN := {
+	"hip": Vector2(0, 0.02), "lean": 0.0, "twist": 0.0, "yaw": -1.05, "head": 0.0, "T": -0.05, "HT": -0.08,
+	"LA": Vector3(0.15, 0.97, 0.20), "LF": Vector3(0.10, 1.0, 0.05), "LH": Vector3(0, 1, 0),
+	"RA": Vector3(-0.30, 0.20, 0.70), "RF": Vector3(-0.30, 0.90, 0.30), "SD": Vector3(0.0, 1.0, 0.0), "SS": 0.32,
+	"LK": Vector3(0.05, G, 0.05), "RK": Vector3(-0.05, G + 0.012, 0.05)}
 const CROUCH := {
 	"hip": Vector2(0.30, -0.12), "lean": 0.0, "twist": 0.0, "yaw": -1.15, "head": 0.0, "T": -1.15, "HT": 0.15, "HY": 0.0,
 	"LA": Vector3(0.70, -0.50, 0.20), "LF": Vector3(0.90, -0.10, 0.0), "LH": Vector3(1, 0, 0),

@@ -40,6 +40,8 @@ func _setup_poses() -> void:
 	poses.crouch.merge(P.CROUCH, true)
 	poses.carry = P.CARRY
 	poses.rise.merge(P.CARRY, true)
+	poses.tumble = P.TUMBLE.duplicate()      # launched: turns over almost straight, so the robe stays closed
+	poses.hop_up = P.HOP_UP.duplicate()      # the mid-air jump: lower knees, and the paint hand stays as it is
 	poses.moves = P.moves()
 	poses.low_moves = ["DROP SHADOW"]
 	poses.body_feet = {"SPLATTER": true, "Flourish": true}

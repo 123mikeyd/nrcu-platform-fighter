@@ -24,6 +24,18 @@ const CROUCH := {
 	"LA": Vector3(0.38, -0.88, 0.26), "LF": Vector3(0.52, -0.84, 0.06), "LH": Vector3(0.7, -0.7, 0.0),
 	"RA": Vector3(0.20, -0.90, 0.40), "RF": Vector3(0.90, 0.10, 0.25), "RH": Vector3(0.95, 0.25, 0.10),
 	"LK": Vector3(0.20, G, 0.15), "RK": Vector3(-0.12, G, 0.14)}
+# Launched, he does not tuck: knees to chest throws the whole robe open like an umbrella. He turns
+# over almost straight, bowed a little, arms folded into his sleeves, so the robe trails along his legs.
+const TUMBLE := {
+	"hip": Vector2(0, 0), "lean": 0.46, "twist": 0.0, "yaw": -0.34, "head": 0.55,
+	"LA": Vector3(0.22, -0.90, 0.38), "LF": Vector3(0.50, 0.26, -0.82), "LH": Vector3(0.3, 0.3, -0.9),
+	"RA": Vector3(0.22, -0.90, 0.38), "RF": Vector3(0.50, 0.36, -0.78), "RH": Vector3(0.3, 0.4, -0.85),
+	"LK": Vector3(0.10, 0.25, 0.09), "RK": Vector3(0.18, 0.31, 0.10)}
+# The mid-air jump: his knees come up under the robe, not through it.
+const HOP_UP := {
+	"hip": Vector2(0, 0), "lean": 0.30, "twist": 0.0, "yaw": -0.40, "head": 0.10,
+	"LA": Vector3(-0.30, -0.90, 0.32), "LF": Vector3(-0.22, -0.94, 0.26), "LH": Vector3(-0.1, -1, 0.2),
+	"LK": Vector3(0.08, 0.40, 0.11), "RK": Vector3(0.15, 0.46, 0.11)}
 const L_REST := {"LA": Vector3(-0.12, -0.92, 0.36), "LF": Vector3(0.08, -0.97, 0.18), "LH": Vector3(0.15, -0.97, 0.10)}
 const L_BACK := {"LA": Vector3(-0.55, -0.66, 0.50), "LF": Vector3(-0.68, -0.64, 0.36), "LH": Vector3(-0.7, -0.65, 0.3)}
 const R_BACK := {"RA": Vector3(-0.55, -0.66, 0.50), "RF": Vector3(-0.68, -0.64, 0.36), "RH": Vector3(-0.7, -0.65, 0.3)}

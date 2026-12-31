@@ -64,6 +64,9 @@ var pad_axis:=0.0
 var ghost:TakeoffDust
 # Visual-only carry through the recovery flight; never gates movement or contact.
 var ladder_visual_clock := -1.0
+# [tumble job] launch tumble and mid-air jump poses live in fleet/reactions.gd (looks only; three hook lines here)
+var reactions = preload("res://fleet/reactions.gd").new()
+func _fire_air_cushion()->void:super();reactions.second_jump() # [tumble job] the second jump starts its animation
 func _ready():
  super()
  kit=JSON.parse_string(FileAccess.get_file_as_string("res://fleet/kit.json"))
@@ -465,6 +468,7 @@ func pose():
  if move_name=="Business Casual":_combo_pose()
  if move_name in ["Loose Change","Overdraft","Insufficient Funds"]:_special_pose()
  _support_fix()
+ reactions.pose(self) # [tumble job] launched: tuck and roll; second jump: knees up, legs down. Bones only.
 # A standing (non-attacking) foot that the pose pushes under the floor is lifted back to it by bending its own leg.
 # The body, the attacking foot and all timing stay exactly as they were.
 func _sole_err(side:String)->float:
