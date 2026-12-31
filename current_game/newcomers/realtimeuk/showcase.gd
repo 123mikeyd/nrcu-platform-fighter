@@ -1,112 +1,169 @@
 extends "res://newcomers/film_base.gd"
+# godot --path . --write-movie out.avi --fixed-fps 60 --resolution 1280x720 -s res://newcomers/realtimeuk/showcase.gd
+# RealtimeUK through the kit he shares with Fleety: real key presses in real matches, close camera, HUD hidden.
+# Staged: a passive Teknium, positions and damage reset behind the navy cuts, air moves started from a set
+# height, and Teknium's one attack (for the counter) pressed by this script on his own key.
 var curtain: ColorRect
 var cut := false
+var both := false       # frame the two men side by side
+var lift := 0.0         # raise the picture (taunt line, recovery)
 
-func place(a,b,gap: float,face: int,height := 0.0) -> void:
+func place(a, b, gap: float, face: int, height := 0.0) -> void:
 	curtain.show()
-	await super(a,b,gap,face,height)
+	await super(a, b, gap, face, height)
 	cut = true
 	curtain.hide()
 
 func follow() -> void:
-	if not is_instance_valid(cam) or arena.fighters.size()<2: return
+	if not is_instance_valid(cam) or arena == null or arena.fighters.size() < 2: return
 	var a: Vector3 = arena.fighters[0].global_position
 	var b: Vector3 = arena.fighters[1].global_position
-	var gap := minf(absf(a.x-b.x),5.)
-	var height := maxf(wide+gap*.29,absf(a.y-b.y)+2.65)
-	var center := Vector3(lerpf(a.x,b.x,.43),maxf(.77,(a.y+b.y)*.5+.78),0)
+	var gap := minf(absf(a.x - b.x), 5.0)
+	var height := maxf(wide + gap * 0.29, absf(a.y - b.y) + 2.65)
+	var center := Vector3(lerpf(a.x, b.x, 0.43), maxf(0.77, (a.y + b.y) * 0.5 + 0.78) + lift, 0)
 	if close:
-		height = 2.77
-		center = Vector3(a.x+arena.fighters[0].velocity.x*.055,.79,0)
-	focus = center if cut or focus.distance_to(center)>2.8 else focus.lerp(center,.28)
-	cam.size = height if cut or height > cam.size else lerpf(cam.size,height,.15)
-	cam.global_position = focus+Vector3.BACK*12
+		height = wide
+		center = Vector3(a.x + arena.fighters[0].velocity.x * 0.055, 0.79 + lift + maxf(0.0, a.y - 0.6) * 0.8, 0)
+	if both:
+		height = wide
+		center = Vector3((a.x + b.x) * 0.5, 0.95 + maxf(0.0, maxf(a.y, b.y) - 0.5) * 0.6, 0)
+	focus = center if cut or focus.distance_to(center) > 2.8 else focus.lerp(center, 0.28)
+	cam.size = height if cut or height > cam.size else lerpf(cam.size, height, 0.15)
+	cam.global_position = focus + Vector3.BACK * 12
 	cam.current = true
 	cut = false
 
+var stills := 0
+func still() -> void:        # FILM_SHOTS=<folder>: keep a frame of each shot, to check the framing without filming
+	var dir := OS.get_environment("FILM_SHOTS")
+	if dir == "": return
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png("%s/film_%02d.png" % [dir, stills]); stills += 1
+
 func score(b) -> void:
-	print("HIT ",title.text," ",b.damage_percent)
+	print("HIT ", title.text, " ", b.damage_percent)
 	note.text += "     /     %d damage" % roundi(b.damage_percent)
-	await ticks(45)
+	await still()
+	await ticks(50)
+
+func tidy() -> void:
+	for c in arena.find_children("*", "CanvasLayer", true, false): c.hide()
+	for c in arena.find_children("*", "Control", true, false): c.hide()
+	for fighter in arena.fighters:
+		var tag = fighter.get_node_or_null("PlayerLabel")
+		if tag: tag.text = ""; tag.hide()
+
+# One input on one or both men at once: P1 on W A S D + F G, P2 on the arrows + comma and full stop.
+func press(dir: String, button: String, two := false) -> void:
+	var p1 := {"": 0, "D": KEY_D, "A": KEY_A, "W": KEY_W, "S": KEY_S, "F": KEY_F, "G": KEY_G}
+	var p2 := {"": 0, "D": KEY_RIGHT, "A": KEY_LEFT, "W": KEY_UP, "S": KEY_DOWN, "F": KEY_COMMA, "G": KEY_PERIOD}
+	var sets := [p1, p2] if two else [p1]
+	for s in sets:
+		if s[dir]: key(s[dir], true)
+	for s in sets: key(s[button], true)
+	await ticks(3)
+	for s in sets:
+		key(s[button], false)
+		if s[dir]: key(s[dir], false)
+
+# The Last Cent, earned the real way: he runs. Then, behind a cut, the opponent is brought to him.
+func earn_cent(a, b, gap: float) -> void:
+	await place(a, b, 7.0, 1); b.global_position.x = 9.0
+	say("THE LAST CENT", "Run for half a second and the gold coin appears by his shoulder"); await ticks(20)
+	key(KEY_D, true)
+	for i in 80:
+		await ticks(1)
+		if a.last_cent: break
+	key(KEY_D, false); await ticks(45)
+	curtain.show()
+	b.reset_fighter(Vector3(a.global_position.x + 5.0 * signf(gap), 0, 0), true); await ticks(10)
+	b.position.x = a.position.x + gap; a.velocity = Vector3.ZERO; b.velocity = Vector3.ZERO; a.facing = 1; b.facing = -1 if gap > 0 else 1
+	await ticks(2); cut = true; curtain.hide()
 
 func run() -> void:
 	var pair := await film("realtimeuk")
 	var a = pair[0]; var b = pair[1]
-	for fighter in pair:
-		var tag = fighter.get_node_or_null("PlayerLabel")
-		if tag: tag.text = ""; tag.hide()
+	tidy()
 	var band := ColorRect.new()
-	band.position = Vector2(0,585); band.size = Vector2(1280,135)
+	band.position = Vector2(0, 585); band.size = Vector2(1280, 135)
 	band.color = Color("0a142bf5")
 	title.get_parent().add_child(band); band.move_to_front(); title.move_to_front(); note.move_to_front()
 	title.position.y = 595; note.position.y = 653
-	curtain = ColorRect.new(); curtain.size = Vector2(1280,720); curtain.color = Color("0a142b")
+	curtain = ColorRect.new(); curtain.size = Vector2(1280, 720); curtain.color = Color("0a142b")
 	title.get_parent().add_child(curtain)
-	title.add_theme_color_override("font_color",Color("ffda80"))
-	close = true
-	for row in [["REALTIMEUK    /    RUN", "Hold a direction", false], ["SPRINT", "Double-tap and hold", true]]:
-		await place(a, b, 6.0, 1); say(row[0], row[1]); b.global_position.x = 7.6; a.global_position.x = -7.0; await ticks(25)
-		for leg in [KEY_D, KEY_A]:
-			if row[2]: key(leg, true); await ticks(3); key(leg, false); await ticks(3)
-			key(leg, true)
-			for i in 110:
-				await ticks(1)
-				if (leg == KEY_D and a.global_position.x > 4.5) or (leg == KEY_A and a.global_position.x < -5.0): break
-			key(leg, false); await ticks(22)
-	close = false
-	await shot(a, b, 1.12, "PEEK / PALM / REVEAL", "F, F, F    /    4 + 4 + 7")
-	for i in 3:
-		await hit(0, 2); await ticks(9)
-	await ticks(34); await score(b)
-	wide = 3.15
-	for row in [["FAN", "Side + F", KEY_D], ["POP-UP", "Up + F", KEY_W], ["UNDERHAND", "Down + F", KEY_S]]:
-		await shot(a, b, 1.12, row[0], row[1]); await hit(row[2]); await ticks(34); await score(b)
-	await shot(a, b, 5.0, "RUSH", "Running + F"); key(KEY_D, true)
-	for i in 60:
+	title.add_theme_color_override("font_color", Color("9fc4ff"))
+	close = true; wide = 2.77
+	await place(a, b, 6.0, 1); b.global_position.x = 9.0
+	say("REALTIMEUK", "A British man in a blazer. He plays Fleety's kit, on his own body, with his hands behind his back.")
+	await ticks(100); await still(); await ticks(50)
+	for row in [["RUN", "Hold a direction    •    Half a second at full speed earns the Last Cent, the gold coin"], ["RUN BACK", "The camera-side hand never leaves the small of his back"]]:
+		var leg: Key = KEY_D if row[0] == "RUN" else KEY_A
+		if row[0] == "RUN":
+			await place(a, b, 6.0, 1); b.global_position.x = 9.0; a.global_position.x = -6.5
+		say(row[0], row[1]); await ticks(25)
+		key(leg, true)
+		for i in 110:
+			await ticks(1)
+			if (leg == KEY_D and a.global_position.x > 4.0) or (leg == KEY_A and a.global_position.x < -4.5): break
+		await still(); key(leg, false); await ticks(40)
+	close = false; wide = 2.95
+	await shot(a, b, 1.05, "BUSINESS CASUAL", "F    •    Elbow")
+	await press("", "F"); await ticks(40); await score(b)
+	await shot(a, b, 1.05, "BUSINESS CASUAL  >  DOUBLE KICK", "F, F    •    Body, then head, off the same leg")
+	await press("", "F"); await ticks(6); await press("", "F"); await ticks(52); await score(b)
+	await shot(a, b, 1.05, "BUSINESS CASUAL  >  LOW KICK", "F, then down + F")
+	await press("", "F"); await ticks(6); await press("S", "F"); await ticks(44); await score(b)
+	await earn_cent(a, b, 1.05)
+	say("…  >  SPINNING BACK KICK", "F, F, F    •    The third F spends the Last Cent"); await ticks(28)
+	await press("", "F"); await ticks(6); await press("", "F"); await ticks(21); await press("", "F"); await ticks(58); await score(b)
+	for row in [["EXECUTIVE DECISION", "Side + F    •    Spinning heel", "D"], ["PROMOTION", "Up + F    •    Rising front kick", "W"], ["BUDGET CUTS", "Down + F    •    Low shin kick", "S"]]:
+		await shot(a, b, 1.05, row[0], row[1]); await press(row[2], "F"); await ticks(44); await score(b)
+	await shot(a, b, 7.0, "LATE FOR WORK", "Running + F    •    Dropkick")
+	key(KEY_D, true)
+	for i in 90:
 		await ticks(1)
-		if absf(a.global_position.x - b.global_position.x) < 2.0: break
-	key(KEY_F, true); await ticks(3); key(KEY_F, false); await ticks(18); key(KEY_D, false); await ticks(32); await score(b)
-	for row in [["ORBIT", "Air F", 0, 1.12, 0.9], ["PITCH", "Air side + F", KEY_D, 1.12, 0.7], ["STAMP", "Air down + F", KEY_S, 0.12, 3.0]]:
-		await shot(a, b, row[3], row[0], row[1], row[4]); await hit(row[2]); await ticks(34); await score(b)
-	await shot(a, b, -1.12, "BLIND", "Air back + F", 0.7); await hit(KEY_A, 14); await ticks(34); await score(b)
-	await place(a, b, 6.0, 1); wide = 4.6; cut = true; say("CROWN", "Air up + F"); b.set_physics_process(false)
-	a.global_position = Vector3(0, 3.0, 0); a.velocity = Vector3.ZERO; b.global_position = Vector3(0.1, 4.7, 0); await ticks(2)
-	key(KEY_W, true); key(KEY_F, true)
-	for i in 24:
-		if i == 3: key(KEY_F, false); key(KEY_W, false)
-		if b.damage_percent > 0: break
-		b.global_position = a.global_position + Vector3(0.1, 1.7, 0); await ticks(1)
-	key(KEY_F, false); key(KEY_W, false)
-	print("CROWN ", a.last_move, " dmg ", b.damage_percent)
-	b.set_physics_process(true); await ticks(34); await score(b)
+		if absf(a.global_position.x - b.global_position.x) <= 2.4: break
+	key(KEY_F, true); await ticks(3); key(KEY_F, false); key(KEY_D, false); await ticks(48); await score(b)
+	wide = 3.3
+	for row in [["SPINNING DOUBLE KICK", "Air F    •    Two kicks", "", 0.9, 0.85], ["FLYING DROPKICK", "Air forward + F", "D", 1.0, 0.9], ["REAR HEEL", "Air back + F    •    Hits behind him", "A", -1.25, 1.25],
+			["OVERHEAD SCISSORS", "Air up + F", "W", 1.0, 0.9], ["TWO-FOOT STOMP", "Air down + F", "S", 1.02, 1.25]]:
+		await shot(a, b, row[3], row[0], row[1] + "    (air attacks are Fleety's for now)", row[4])
+		a.velocity = Vector3.ZERO; await ticks(1)
+		await press(row[2], "F"); await ticks(50); await score(b)
 	wide = 2.95
-	await shot(a,b,3.25,"DEAL   /   5","G    •    Fastest card. The hand cycles 5, 8, Ace.")
-	await special_key(0); await ticks(32); await score(b)
-	b.global_position.x = a.global_position.x+3.25; b.damage_percent = 0; b.velocity = Vector3.ZERO
-	say("DEAL   /   8","G    •    Middle speed, more force"); await ticks(38)
-	await special_key(0); await ticks(32); await score(b)
-	b.global_position.x = a.global_position.x+3.25; b.damage_percent = 0; b.velocity = Vector3.ZERO
-	say("DEAL   /   ACE","G    •    Slow, heaviest hit. Back to 5."); await ticks(38)
-	await special_key(0); await ticks(39); await score(b)
-	await shot(a,b,2.45,"CUT THE DECK","Side + G    •    Cross the packets and keep your card")
-	await special_key(KEY_D); await ticks(33); await score(b)
-	wide = 4.9
-	await shot(a,b,1.12,"HOUSE OF CARDS","Up + G    •    One rise per airtime")
-	await special_key(KEY_W); await ticks(41); await score(b)
-	wide = 2.72
-	await shot(a,b,1.12,"CROUCH","Hold down    •    Keep your hand visible")
-	key(KEY_S,true); await ticks(60); say("UNDERHAND","Hold down + F    •    Slide the row low")
-	await hit(0); await ticks(34); await score(b); key(KEY_S,false); await ticks(20)
-	await shot(a,b,1.12,"STACK THE DECK","Down + G    •    Low check. Skip the 5 to get 8.")
-	key(KEY_S,true); await ticks(20); key(KEY_G,true); await ticks(3); key(KEY_G,false); await ticks(32); await score(b)
-	key(KEY_S,false); await ticks(20)
-	await shot(a,b,4.0,"STACK TWICE","Down + G twice    •    Set up an Ace outside reach")
-	for i in 2:
-		await special_key(KEY_S); await ticks(43)
-	say("DEAL   /   ACE","G    •    Cash in the hand"); await special_key(0); await ticks(43); await score(b)
-	close = true
-	await shot(a,b,5.0,"CARE TO CUT?","E    /    Taunt"); key(KEY_E,true); await ticks(2); key(KEY_E,false); await ticks(162)
-	curtain.show()
+	await shot(a, b, 1.0, "LOOSE CHANGE", "G    •    Pats his pockets, then a push kick")
+	await press("", "G"); await ticks(40); await score(b)
+	await shot(a, b, 3.0, "OVERDRAFT", "Side + G    •    Flying knee")
+	await press("D", "G"); await ticks(46); await score(b)
+	await earn_cent(a, b, -2.6)
+	say("OVERDRAFT, TURNED ROUND", "Side + G, then back + G    •    Spends the Last Cent to reverse the dash"); await ticks(34)
+	await press("D", "G"); await ticks(3); await press("A", "G"); await ticks(50); await score(b)
+	wide = 4.4
+	await shot(a, b, 1.0, "CORPORATE LADDER", "Up + G    •    Recovery, once per airtime. A Last Cent buys a higher climb")
+	await press("W", "G"); await ticks(75); await score(b)
+	wide = 2.95
+	await shot(a, b, 1.1, "INSUFFICIENT FUNDS", "Down + G    •    A shin check. Nothing to check: nothing happens")
+	await press("S", "G"); await ticks(8); await still(); await ticks(47)
+	await shot(a, b, 1.1, "INSUFFICIENT FUNDS, TIMED", "Down + G as the hit arrives    •    Blocks it, kicks back, earns the Last Cent")
+	key(KEY_S, true); key(KEY_G, true); await ticks(2); key(KEY_G, false); key(KEY_S, false)
+	key(KEY_COMMA, true); await ticks(2); key(KEY_COMMA, false); await ticks(60); await score(b)
+	close = true; wide = 4.8; lift = 0.61      # room for his line above him and his feet above the caption band
+	await shot(a, b, 5.0, "TAUNT", "E    •    Checks the time"); key(KEY_E, true); await ticks(2); key(KEY_E, false); await ticks(60); await still(); await ticks(55); await still(); await ticks(60)
+	lift = 0.0
+	# One kit, two men: the same inputs on the same frame.
+	curtain.show(); say("", "")
+	await launch("realtimeuk", "fleety")
+	a = arena.fighters[0]; b = arena.fighters[1]; tidy()
+	close = false; both = true; wide = 3.9
+	for row in [["ONE KIT, TWO MEN", "RealtimeUK left, Fleety right    •    The same input on the same frame: F, F", "", "F", 2], ["PROMOTION", "Up + F on both", "W", "F", 1],
+			["EXECUTIVE DECISION", "Side + F on both", "D", "F", 1], ["LOOSE CHANGE", "G on both", "", "G", 1], ["CORPORATE LADDER", "Up + G on both", "W", "G", 1]]:
+		await place(a, b, 3.6, 1); a.global_position.x = -2.3; b.global_position.x = 1.3; b.facing = 1; await ticks(4)
+		say(row[0], row[1]); await ticks(60)
+		for i in row[4]:
+			await press(row[2], row[3], true); await ticks(6)
+		await ticks(14); await still()
+		await ticks(81 if row[3] == "G" and row[2] == "W" else 48)
+	curtain.show(); say("", "")
 	process_frame.disconnect(follow)
 	arena.queue_free(); await ticks(4)
 	print("SHOWCASE_DONE"); quit()

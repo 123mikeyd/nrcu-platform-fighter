@@ -8,7 +8,7 @@ var model:Node3D
 func _build_visuals():
  super()
  for part in _visual_root.get_children(): part.free()
- model=preload("res://fleet/fleety.glb").instantiate();_visual_root.add_child(model)
+ model=_body().instantiate();_visual_root.add_child(model)
  sk=model.find_children("*","Skeleton3D",true,false)[0]
  # He turns left by mirroring. A double-sided material then lights him inside out (dark blue),
  # so draw front faces only.
@@ -18,6 +18,9 @@ func _build_visuals():
    if mat is BaseMaterial3D:
     mat=mat.duplicate();mat.cull_mode=BaseMaterial3D.CULL_BACK;mi.set_surface_override_material(i,mat)
  print("rig ",sk.get_bone_count()," ",sk.global_transform," ",sk.get_bone_global_rest(sk.find_bone("LeftHand")))
+# Hooks for a fighter that shares this kit on a body of his own (RealtimeUK): his model and his kick-trail colour.
+func _body()->PackedScene:return preload("res://fleet/fleety.glb")
+func _cloth()->Color:return CLOTH
 func ground_speed_multiplier():return super()*1.19
 # Mike-approved later kit, not the earlier One-Two/Haymaker proposal.
 # Values live in kit.json; all attack routing and collision stay local to Fleety.
@@ -195,7 +198,7 @@ func contact(counter:=false):
    if center.distance_to(point)>reach+c.shape.radius*maxf(c.global_basis.x.length(),c.global_basis.z.length()):continue
    connected=true;contacted[target]=true
    var hard:=float(data.damage)>=8
-   fx.burst(center.lerp(point,0.5)+Vector3(0,0,0.4),7 if hard else 5,0.62 if hard else 0.42,0.18,GOLD if combo_step==3 and move_name=="Business Casual" else CLOTH)
+   fx.burst(center.lerp(point,0.5)+Vector3(0,0,0.4),7 if hard else 5,0.62 if hard else 0.42,0.18,GOLD if combo_step==3 and move_name=="Business Casual" else _cloth())
    var rise:=0.85 if move_name in ["Promotion","Corporate Ladder","Overhead Scissors"] else (-0.4 if move_name in ["Budget Cuts","Two-Foot Stomp"] else 0.28)
    var damage:float=float(data.damage)
    preload("res://scripts/body_hurtboxes.gd").deliver_capsule(target,damage,Vector3(strike_heading,rise,0),float(data.first_push) if data.has("second") and not double_second_started else float(data.push),c,point,center,self)
@@ -212,7 +215,7 @@ func _kick_trail():
  var limb:String=data.limb
  if move_name=="Spinning Double Kick" and move_clock>0.24:limb="RightFoot"
  var paid:bool=(move_name=="Business Casual" and combo_step==3) or reversal_used
- var tint:=GOLD if paid else CLOTH
+ var tint:=GOLD if paid else _cloth()
  if limb=="LeftForeArm":fx.ribbon_point(_limb_at("LeftArm")+Vector3(0,0,0.25),_limb_at("LeftForeArm")+Vector3(heading*0.1,0,0.25),tint,0.09);return
  var side:="Left" if limb.begins_with("Left") else "Right"
  if limb.ends_with("Leg"):fx.ribbon_point(_limb_at(side+"UpLeg")+Vector3(0,0,0.25),_limb_at(side+"Leg")+Vector3(heading*0.12,0,0.25),tint,0.11)
@@ -249,7 +252,7 @@ func _physics_process(dt):
  if ledge_grab and ledge_grab.active():
   cent_tell.visible=false;ghost.advance(dt);ledge_grab.pose();return
  if move_name=="Two-Foot Stomp" and is_grounded() and stomp_live:
-  fx.ring(global_position+Vector3.UP*0.05,0.2,0.95,0.26,CLOTH,true);fx.dust(global_position,0.0,6)
+  fx.ring(global_position+Vector3.UP*0.05,0.2,0.95,0.26,_cloth(),true);fx.dust(global_position,0.0,6)
  stomp_live=move_name=="Two-Foot Stomp" and not is_grounded()
  if is_grounded() and move_name!="Corporate Ladder":recovery_used=false
  clock+=dt

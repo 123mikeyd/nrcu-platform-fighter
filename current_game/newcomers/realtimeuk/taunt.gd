@@ -1,9 +1,11 @@
 extends RefCounted
-const DATA := {"duration": 2.4, "line": "Care to cut?", "prefix": "mixamorig_", "spine": "Spine", "head": "Head", "neck": "Neck",
+# He unclasps a hand, checks the time on his wrist, then looks up at you. Posed on Fleety's bone names (scripts/posed_taunt.gd).
+# time, body turn, lean, head (down, turn, tilt), left hand, right hand, how far each palm turns up (0-1)
+const DATA := {"duration": 2.7, "line": "Quite finished?", "prefix": "", "spine": "Spine02", "head": "Head", "neck": "neck",
 	"keys": [
-		[0.0,1.1,0.0,Vector3.ZERO,Vector3(.42,-.55,.46),Vector3(-.4,-.2,.6),0.0,0.0],
-		[.45,.48,.02,Vector3(.08,.05,0),Vector3(.2,-.22,.56),Vector3(-.26,-.12,.58),0.0,0.0],
-		[.85,.45,.01,Vector3(-.08,.1,.04),Vector3(.66,-.68,.2),Vector3(-.44,.22,.52),0.0,0.0],
-		[1.3,.76,-.04,Vector3(.22,-.12,-.1),Vector3(.78,-.35,.15),Vector3(-.36,-.15,.92),.85,0.0],
-		[1.95,.76,-.04,Vector3(.12,-.12,-.1),Vector3(.78,-.35,.15),Vector3(-.36,-.15,.92),.85,0.0],
-		[2.4,1.1,0.0,Vector3.ZERO,Vector3(.42,-.55,.46),Vector3(-.4,-.2,.6),0.0,0.0]]}
+		[0.00, 1.03, 0.00, Vector3(0, 0, 0), Vector3(0.10, -0.72, -0.40), Vector3(-0.10, -0.74, -0.40), 0.0, 0.0],
+		[0.42, 0.72, 0.03, Vector3(0.36, 0.22, 0), Vector3(-0.06, -0.26, 0.52), Vector3(-0.10, -0.74, -0.40), 0.0, 0.0],
+		[1.20, 0.72, 0.03, Vector3(0.38, 0.22, 0), Vector3(-0.06, -0.25, 0.52), Vector3(-0.10, -0.74, -0.40), 0.0, 0.0],
+		[1.50, 0.62, -0.03, Vector3(-0.08, -0.12, 0.12), Vector3(0.02, -0.34, 0.48), Vector3(-0.10, -0.74, -0.40), 0.0, 0.0],
+		[2.15, 0.62, -0.03, Vector3(-0.08, -0.12, 0.12), Vector3(0.02, -0.34, 0.48), Vector3(-0.10, -0.74, -0.40), 0.0, 0.0],
+		[2.70, 1.03, 0.00, Vector3(0, 0, 0), Vector3(0.10, -0.72, -0.40), Vector3(-0.10, -0.74, -0.40), 0.0, 0.0]]}

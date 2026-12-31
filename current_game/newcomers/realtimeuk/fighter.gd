@@ -1,188 +1,179 @@
-extends "res://newcomers/kit_fighter.gd"
-# Always face up. Deal spends the card on release, not on hit; Stack skips one.
-const INKS := [Color("086e95"),Color("c02b4d"),Color("42277e")]
-var rank := 0
-var preview: Node3D
-var faces: Array[Node3D] = []
-var spread: Array[Node3D] = []
-var launch_at := Vector3.ZERO
+extends "res://fleet/runner.gd"
+# RealtimeUK: a British man in a navy blazer over a blue hoodie. He shares Fleety's kit (fleet/runner.gd,
+# fleet/kit.json) move for move. This file gives him his own body, colours and bearing: he stands tall with
+# his hands clasped behind his back, where Fleety crouches behind a boxing guard. The camera-side hand stays
+# there through every kick that does not need it; the other one joins it whenever his feet are on the floor.
+# Nothing here touches hips, legs, the model's place or any timing, and the elbow arm and spine are handed
+# back to Fleety's pose before Business Casual can connect, so reach, hit points and damage stay Fleety's.
+const BODY := preload("res://newcomers/realtimeuk/realtimeuk.glb")
+const NAVY := Color(0.20, 0.38, 1.0)   # his blazer, lit: trails are drawn by adding light, so true navy would not show
+# Moves whose own pose uses his hands; through every other kick they stay behind his back.
+const HANDS_BUSY := ["Business Casual", "Loose Change", "Overdraft", "Insufficient Funds", "Late for Work", "Corporate Ladder"]
+var skeleton: Skeleton3D               # the name the shared newcomer tools use
+var behind := 1.0                      # camera-side (right) hand at the small of his back
+var joined := 1.0                      # the left hand clasped over it
+var tall := 1.0                        # straight back, chin level
 
-func _setup_poses() -> void:
-	poses = preload("res://newcomers/realtimeuk/poses.gd").new()
-	poses.setup(self)
-	accent2 = Color("ffcb55")
-	preview = Node3D.new()
-	add_child(preview)
-	for i in 3:
-		var face := card(i)
-		preview.add_child(face)
-		faces.append(face)
-	for i in 9:
-		var back := card(-1)
-		add_child(back)
-		spread.append(back)
-		back.hide()
-	refresh()
-
-func panel(parent: Node3D, size: Vector2, color: Color, depth: float) -> MeshInstance3D:
-	var part := MeshInstance3D.new()
-	var plane := QuadMesh.new()
-	plane.size = size
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = color
-	plane.material = mat
-	part.mesh = plane
-	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(part)
-	part.position.z = depth
-	return part
-
-func card(i: int) -> Node3D:
-	var root := Node3D.new()
-	var ink: Color = INKS[i] if i >= 0 else Color("1a3974")
-	panel(root,Vector2(.237,.326),Color("131b39"),0)
-	panel(root,Vector2(.222,.311),Color("fff4d2"),.003)
-	panel(root,Vector2(.199,.287),ink,.006)
-	if i < 0:
-		panel(root,Vector2(.116,.116),accent2,.009).rotation.z = PI/4
-		panel(root,Vector2(.069,.069),ink,.012).rotation.z = PI/4
-	else:
-		var label := Label3D.new()
-		label.text = kit.cards[i].rank
-		label.pixel_size = .0031
-		label.font_size = 88
-		label.outline_size = 0
-		label.position.z = .012
-		root.add_child(label)
-	return root
-
-func refresh() -> void:
-	accent = INKS[rank].lightened(.45)
-	for i in faces.size(): faces[i].visible = i == rank
-
-func _kit_reset() -> void:
-	rank = 0
-	refresh()
-	for x in spread: x.hide()
-
-func _end_move() -> void:
+func _body() -> PackedScene: return BODY
+func _cloth() -> Color: return NAVY
+func _build_visuals():
 	super()
-	for x in spread: x.hide()
+	skeleton = sk
+func bone_at(bone: String) -> Vector3:
+	return _limb_at({"Neck": "neck", "Spine2": "Spine", "Spine1": "Spine01"}.get(bone, bone))
+func reset_fighter(new_spawn: Vector3, reset_stocks := false) -> void:
+	super(new_spawn, reset_stocks)
+	behind = 1.0; joined = 1.0; tall = 1.0
 
-func lay(i: int, at: Vector3, angle: float, size := 1.0) -> void:
-	var x := spread[i]
-	x.show()
-	x.global_position = at + Vector3.BACK * (.35 + i*.018)
-	x.rotation.z = angle * facing
-	x.scale = Vector3.ONE * size
+func pose():
+	super()
+	_knees()
+	_floor()
+	_bearing()
 
-# Follow the posed wrist in world space, so numbers never mirror on a turn.
-func arrange(mv: String, t: float) -> void:
-	if not preview: return
-	preview.visible = hitstun <= 0 and stocks > 0 and not (ledge_grab and ledge_grab.active())
-	var wrist := bone_at("RightHand")
-	var axis := (wrist - bone_at("RightForeArm")).normalized()
-	preview.scale = Vector3.ONE * .83
-	preview.global_position = wrist + axis*.133 + Vector3(.025*facing,.042,.078)
-	var head := bone_at("Head")
-	var beside := 1.0-smoothstep(.10,.29,absf(preview.global_position.x-head.x))
-	var below := 1.0-smoothstep(.0,.21,preview.global_position.y-head.y)
-	preview.global_position.y -= maxf(0,preview.global_position.y-head.y+.25)*beside*below
-	preview.rotation.z = facing * (-.17 + .08*sin(frame_clock*3))
-	if mv == "Stack the Deck": preview.rotation.z += TAU*smoothstep(.04,.31,t)
-	for x in spread: x.hide()
-	var pos := global_position
-	var dir := Vector3.RIGHT * facing
-	var d: Dictionary = kit.normals.get(mv,{})
-	if not d.is_empty():
-		var u := inverse_lerp(float(d.hits[0][0])-.04,float(d.hits[-1][1])+.055,t)
-		if u < 0 or u > 1: return
-		var p := _strike_point(d)
-		if mv == "ORBIT":
-			for i in 8:
-				var theta := TAU*(i/8.0+u*.29)
-				lay(i,p+Vector3(cos(theta),sin(theta)*.64,0),theta,.84)
-		elif mv == "STAMP" or mv == "UNDERHAND":
-			for i in 5:
-				lay(i,Vector3(p.x,pos.y+.095,0)+dir*(i-2)*.146,PI/2+.12*(i-2),.61)
-		else:
-			var count := 5 if mv in ["REVEAL","FAN","CROWN"] else 3
-			for i in count:
-				var angle := (i-(count-1)*.5)*.38
-				var offset := Vector3(cos(angle)-1,sin(angle),0)*.39
-				if mv == "CROWN": offset = offset.rotated(Vector3.BACK,PI/2)
-				offset.x *= facing * (-1 if mv == "BLIND" else 1)
-				lay(i,p+offset,angle+u-.55,.84)
-	elif mv == "Cut the Deck" and t < .31:
-		for i in 6:
-			var side := -1 if i%2 else 1
-			lay(i,pos+dir*(.34+.11*i)+Vector3.UP*(1+side*(.5-3.4*t)),side*.8)
-	elif mv == "House of Cards" and t < .54:
-		for i in 3:
-			var base := launch_at.lerp(pos,(i+.5)/3)
-			for j in 2:
-				var sign_x := j*2-1
-				lay(i*3+j,base+dir*.23*sign_x+Vector3.UP*.25,sign_x*.55,1.85)
-			lay(i*3+2,base+Vector3.UP*.64,PI/2,2.)
-	elif mv == "Stack the Deck" and t > .1 and t < .29:
-		for i in 4: lay(i,pos+dir*(.43+i*.17)+Vector3.UP*(.115+i*.025),PI/2,.83)
+# Hip to ankle with the knee toward `pole`; the shoe keeps the direction it had.
+func _leg(side: String, ankle: Vector3, pole: Vector3) -> void:
+	var up := sk.find_bone(side + "UpLeg"); var lo := sk.find_bone(side + "Leg"); var ft := sk.find_bone(side + "Foot")
+	var H := sk.get_bone_global_pose(up).origin; var K := sk.get_bone_global_pose(lo).origin; var foot := sk.get_bone_global_pose(ft)
+	var a := H.distance_to(K); var b := K.distance_to(foot.origin)
+	var d := clampf(H.distance_to(ankle), absf(a - b) + 0.001, (a + b) * 0.9995)
+	var line := (ankle - H).normalized()
+	var out := pole - line * pole.dot(line)
+	if out.length() < 0.0005: return
+	var along := (a * a - b * b + d * d) / (2.0 * d)
+	var knee := H + line * along + out.normalized() * sqrt(maxf(0.0, a * a - along * along))
+	var t := sk.get_bone_global_pose(up)
+	t.basis = Basis(Quaternion((K - H).normalized(), (knee - H).normalized())) * t.basis
+	sk.set_bone_global_pose(up, t); sk.force_update_all_bone_transforms()
+	t = sk.get_bone_global_pose(lo)
+	t.basis = Basis(Quaternion((sk.get_bone_global_pose(ft).origin - t.origin).normalized(), (H + line * d - t.origin).normalized())) * t.basis
+	sk.set_bone_global_pose(lo, t); sk.force_update_all_bone_transforms()
+	sk.set_bone_global_pose(ft, Transform3D(foot.basis, sk.get_bone_global_pose(ft).origin)); sk.force_update_all_bone_transforms()
 
-# Posed taunts write the skeleton after the regular pose pass.
-func _physics_process(dt: float) -> void:
-	super(dt)
-	if ledge_grab and ledge_grab.active(): preview.hide()
-	elif accepted_taunt and accepted_taunt.active: arrange("",0)
+# Fleety's kicking foot swings a few centimetres through the floor on its way out and back (Double Kick,
+# Low Kick, Loose Change). Before its first hit window opens and after its last one has closed, the foot is
+# lifted back onto the floor by bending its own knee. From two frames before it can hit until it no longer
+# can, it is not touched.
+func _floor() -> void:
+	if not is_grounded(): return
+	var busy := ""
+	if move_name != "" and kit.has(move_name):
+		var data: Dictionary = strike_data(); var last: Array = data.get("second", data.active)
+		if move_clock >= float(data.active[0]) - 0.035 and move_clock <= float(last[1]) + 0.02: busy = str(data.limb)
+	sk.force_update_all_bone_transforms()
+	var hips := sk.find_bone("Hips")
+	var front: Vector3 = sk.get_bone_global_pose(hips).basis * (sk.get_bone_global_rest(hips).basis.inverse() * Vector3.BACK)
+	for side in ["Left", "Right"]:
+		if busy.begins_with(side): continue
+		var under := _sole_err(side)
+		if under >= -0.001: continue
+		var ft := sk.find_bone(side + "Foot"); var tr := sk.get_bone_global_pose(ft)
+		tr.basis = tr.basis.orthonormalized().slerp(sk.get_bone_global_rest(ft).basis.orthonormalized(), clampf(-under / 0.02, 0.0, 1.0))   # sole flat as it meets the floor
+		sk.set_bone_global_pose(ft, tr); sk.force_update_all_bone_transforms()
+		under = _sole_err(side)
+		if under >= -0.001: continue
+		var K := sk.get_bone_global_pose(sk.find_bone(side + "Leg")).origin; var H := sk.get_bone_global_pose(sk.find_bone(side + "UpLeg")).origin
+		var line := (tr.origin - H).normalized()
+		var off := (K - H) - line * (K - H).dot(line)
+		_leg(side, tr.origin + Vector3(0, -under, 0), off if off.length() > 0.01 else front)
 
-func _strike_point(d: Dictionary) -> Vector3:
-	if move_name == "UNDERHAND": return global_position + Vector3(move_heading*.96,.19,0)
-	return super(d)
+# Fleety's kick poses aim thigh and shin separately, and several fold the knee backwards (Promotion most of
+# all). On a fitted trouser leg that reads as a broken knee, so the knee is put on the front of the leg here.
+# Hip and ankle stay exactly where Fleety's pose put them, and the shoe keeps its direction, so the foot that
+# carries the hit point does not move. A leg whose knee is itself the hit point (Overdraft) is left alone.
+func _knees() -> void:
+	sk.force_update_all_bone_transforms()
+	var hips := sk.find_bone("Hips")
+	var lateral: Vector3 = sk.get_bone_global_pose(hips).basis * (sk.get_bone_global_rest(hips).basis.inverse() * Vector3.RIGHT)
+	var struck := str(strike_data().limb) if move_name != "" and kit.has(move_name) else ""
+	for side in ["Left", "Right"]:
+		if struck == side + "Leg": continue
+		var up := sk.find_bone(side + "UpLeg"); var lo := sk.find_bone(side + "Leg"); var ft := sk.find_bone(side + "Foot")
+		var H := sk.get_bone_global_pose(up).origin; var K := sk.get_bone_global_pose(lo).origin; var foot := sk.get_bone_global_pose(ft)
+		var F := foot.origin
+		var d := H.distance_to(F)
+		if d < 0.05: continue
+		var line := (F - H) / d
+		var front := line.cross(lateral)
+		var sure := smoothstep(0.2, 0.4, front.length())      # a leg pointing straight out sideways has no clear front
+		if sure <= 0.0: continue
+		front = front.normalized()
+		var off := (K - H) - line * (K - H).dot(line)
+		var back := off.dot(front)
+		var least := 0.3 * off.length()                       # a knee poking out sideways is turned to the front as well
+		if back >= least: continue
+		var pole := off + (maxf(-back, least) - back) * sure * front
+		if pole.length() < 0.0005: continue
+		_leg(side, F, pole)
 
-func _show_strike(d: Dictionary, at: Vector3) -> void:
-	if move_name in ["UNDERHAND","STAMP"]:
-		fx.ring(global_position+Vector3(at.x-global_position.x,.055,0),.11,.48,.19,accent2,true)
-	else: super(d,at)
+# Everything below works in the skeleton's own space: x = his left, y = up, z = in front of him.
+func _at(bone: String) -> Vector3:
+	return sk.get_bone_global_pose(sk.find_bone(bone)).origin
+func _aim(bone: String, child: String, to: Vector3) -> void:
+	var i := sk.find_bone(bone); var p := sk.get_bone_global_pose(i)
+	p.basis = Basis(Quaternion((_at(child) - p.origin).normalized(), (to - p.origin).normalized())) * p.basis
+	sk.set_bone_global_pose(i, p); sk.force_update_all_bone_transforms()
+func _turn(bone: String, axis: Vector3, angle: float) -> void:
+	var i := sk.find_bone(bone); var p := sk.get_bone_global_pose(i)
+	p.basis = Basis(axis.normalized(), angle) * p.basis
+	sk.set_bone_global_pose(i, p); sk.force_update_all_bone_transforms()
+# Wrist to a point, elbow toward `pole`.
+func _reach(side: String, wrist: Vector3, pole: Vector3) -> void:
+	var root := _at(side + "Arm")
+	var upper := root.distance_to(_at(side + "ForeArm")); var lower := _at(side + "ForeArm").distance_to(_at(side + "Hand"))
+	var line := wrist - root
+	var d := clampf(line.length(), absf(upper - lower) + 0.02, (upper + lower) * 0.995)
+	var n := line.normalized()
+	var out := (pole - n * pole.dot(n)).normalized()
+	var along := (upper * upper - lower * lower + d * d) / (2.0 * d)
+	_aim(side + "Arm", side + "ForeArm", root + n * along + out * sqrt(maxf(0.0, upper * upper - along * along)))
+	_aim(side + "ForeArm", side + "Hand", root + n * d)
+# Fingers along `fingers`, palm facing `palm`. At rest his fingers run along the hand bone and the palm faces down.
+func _hand(side: String, fingers: Vector3, palm: Vector3) -> void:
+	var i := sk.find_bone(side + "Hand"); var p := sk.get_bone_global_pose(i)
+	var rest := sk.get_bone_global_rest(i).basis.orthonormalized()
+	var f0 := rest.y.normalized(); var p0 := (Vector3.DOWN - f0 * Vector3.DOWN.dot(f0)).normalized()
+	var f1 := fingers.normalized(); var p1 := (palm - f1 * palm.dot(f1)).normalized()
+	p.basis = (Basis(f1, p1, f1.cross(p1)) * Basis(f0, p0, f0.cross(p0)).inverse()) * rest
+	sk.set_bone_global_pose(i, p); sk.force_update_all_bone_transforms()
+func _blend(bones: Array, before: Array, weight: float) -> void:
+	for k in bones.size():
+		var i := sk.find_bone(bones[k])
+		sk.set_bone_pose_rotation(i, before[k].slerp(sk.get_bone_pose_rotation(i), weight))
+	sk.force_update_all_bone_transforms()
+func _keep(bones: Array) -> Array:
+	return bones.map(func(b): return sk.get_bone_pose_rotation(sk.find_bone(b)))
 
-func special(slot: String, _aim: Vector2) -> void:
-	match slot:
-		"neutral":
-			begin_special("Deal",.44)
-			SOUND.play(self,"swing_light",-11,.08)
-		"side":
-			begin_special("Cut the Deck",.43)
-			SOUND.play(self,"dash",-11)
-		"up":
-			begin_special("House of Cards",.60)
-			launch_at = global_position
-			recovery_spent = true
-			jumps_used = 2
-			velocity = Vector3(facing*2.8,12.6,0)
-			SOUND.play(self,"spin_swing",-10)
-		"down":
-			begin_special("Stack the Deck",.42)
-			SOUND.play(self,"swing_light",-12,.07)
-
-func _tick_special(_dt: float) -> void:
-	facing = move_heading
-	match move_name:
-		"Deal", "Stack the Deck":
-			if is_grounded(): velocity.x = 0
-			if move_clock < .15 or move_beat >= 0: return
-			move_beat = 0
-			if move_name == "Deal":
-				var projectile := shoot(global_position+Vector3(.40*facing,1.06,0),kit.cards[rank],card(rank))
-				projectile.drawing.rotation.z = -.32*facing
-			else:
-				var at := global_position+Vector3(facing*.88,.22,0)
-				hit_capsule(at,at+Vector3.UP*.12,.43,4,3.2,.65,facing)
-			rank = (rank+1)%3
-			refresh()
-		"Cut the Deck":
-			if move_clock < .24:
-				velocity.x = facing*10.7
-				var at := global_position+Vector3(facing*.69,.66,0)
-				hit_capsule(at,at+Vector3.UP*.64,.45,9,5.7,.48,facing)
-			else: velocity.x = move_toward(velocity.x,0,1.45)
-		"House of Cards":
-			if move_clock < .31:
-				hit_capsule(launch_at+Vector3.UP*.47,global_position+Vector3.UP*1.65,.89,10,5.6,1.8,facing,true)
+func _bearing() -> void:
+	var dt := get_physics_process_delta_time()
+	var reeling: bool = hitstun > 0 or (not controls_enabled and stocks <= 0)
+	var hands_busy: bool = reeling or ladder_visual_clock >= 0 or move_name in HANDS_BUSY
+	var afoot := clampf(run_mix * (1.0 - lift) + lift, 0.0, 1.0)      # running or in the air: the left arm swings free
+	behind = move_toward(behind, 0.0 if hands_busy else 1.0, dt * (16.0 if hands_busy else 6.0))
+	joined = move_toward(joined, 0.0 if hands_busy else 1.0 - afoot, dt * (16.0 if hands_busy else 7.0))
+	tall = move_toward(tall, 0.0 if hands_busy else 1.0, dt * (16.0 if hands_busy else 5.0))
+	if move_name == "Business Casual":   # Fleety's own arm and spine, exactly, before the elbow's first active frame (0.08 s)
+		var hand_back := clampf(1.0 - move_clock / 0.04, 0.0, 1.0)
+		joined = minf(joined, hand_back); tall = minf(tall, hand_back)
+	sk.force_update_all_bone_transforms()
+	if tall > 0.001:
+		var keep := _keep(["Spine02", "neck", "Head"])
+		var run := run_mix * (1.0 - lift)
+		_turn("Spine02", Vector3.RIGHT, -lerpf(0.13, 0.09, run))      # straighter back than Fleety's crouch
+		_turn("neck", Vector3.RIGHT, -lerpf(0.05, 0.12, run))
+		_turn("Head", Vector3.RIGHT, -lerpf(0.05, 0.10, run))         # chin level, eyes forward
+		_blend(["Spine02", "neck", "Head"], keep, tall)
+	# The small of his back rides on the pelvis, so the hands are placed in the hip bone's frame.
+	var h := sk.find_bone("Hips")
+	var waist := sk.get_bone_global_pose(h) * sk.get_bone_global_rest(h).affine_inverse()
+	var ease := 0.006 * sin(clock * 2.1)
+	if joined > 0.001:
+		var keep := _keep(["LeftArm", "LeftForeArm", "LeftHand"])
+		_reach("Left", waist * Vector3(0.035, 1.185 + ease, -0.235), waist.basis * Vector3(1.0, -0.15, -0.75))
+		_hand("Left", waist.basis * Vector3(-0.90, -0.42, 0.05), waist.basis * Vector3(0.0, 0.1, -1.0))
+		_blend(["LeftArm", "LeftForeArm", "LeftHand"], keep, joined)
+	if behind > 0.001:
+		var keep := _keep(["RightArm", "RightForeArm", "RightHand"])
+		_reach("Right", waist * Vector3(-0.045, 1.165 + ease, -0.225), waist.basis * Vector3(-1.0, -0.15, -0.75))
+		_hand("Right", waist.basis * Vector3(0.90, -0.42, 0.05), waist.basis * Vector3(0.0, 0.1, -1.0))
+		_blend(["RightArm", "RightForeArm", "RightHand"], keep, behind)
