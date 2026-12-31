@@ -54,7 +54,7 @@ var origin_at := Vector3.ZERO
 var base_slots := {}
 var base_body := {}
 var _head := -1
-static var _brush: ArrayMesh
+var _brush: ArrayMesh   # per fighter, not static: a mesh held by a static var is still alive at exit and fails the release gate's leak check
 
 func _setup_poses() -> void:
 	base_slots = kit.slots.duplicate()
@@ -360,7 +360,7 @@ func _tick_tag() -> void:
 	tag_pip.visible = form == "mecha" and plating
 
 # ---------------- ink ----------------
-static func brush() -> ArrayMesh:
+func brush() -> ArrayMesh:
 	if _brush: return _brush
 	_brush = ArrayMesh.new()
 	for pass_id in 2:      # paper underneath so black reads on a dark stage, then the ink
