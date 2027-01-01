@@ -350,7 +350,7 @@ G Ink Spit: slows for 1.5s
 Hold ↓+G Figurine: stone for up to 1.5s. Hits do  
 half damage and cannot move him, but he cannot  
 act. In the air the statue drops and hits. Then  
-a 3s wait, shown as a bar over his head.
+a 3s wait: the stone wears off him, feet first.
 
 ### SudoNightwing
 

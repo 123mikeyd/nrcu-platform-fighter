@@ -2,6 +2,7 @@ extends SceneTree
 # godot --path . -s res://newcomers/cthulhu/strip.gd -- <out.png> [MOVE ...]
 # newcomers/move_strip.gd with a closer frame: he is 1.35 m. One row per move, eight moments each.
 # "@run", "@sprint", "@walk" and "@idle" show the gaits; "@hurt", "@crouch", "@fall", "@rise" the held poses.
+# "@wait" shows the Figurine's wait: the stone wearing off his body, from all of it to none, in eight steps.
 var arena
 func _initialize() -> void: call_deferred("run")
 func ticks(n: int) -> void:
@@ -47,10 +48,14 @@ func run() -> void:
 			while t < length * (i + 0.6) / 8.0:
 				t += 1.0 / 60.0; a.frame_clock += 1.0 / 60.0
 				a.poses.apply(1.0 / 60.0, "" if gait else mv, t)
+			if mv == "@wait":      # the stone still on him at this moment of the wait (a look only)
+				a.stone_look = 1.0 - i / 7.0; a._show_look()
 			var mid: Vector3 = a.global_position + Vector3(0.28, 0.78, 0)
 			cam.global_position = mid + Vector3(0, 0, 6); cam.look_at(mid); cam.current = true
 			await process_frame; await process_frame
 			var img := root.get_texture().get_image(); var s := img.get_height()
 			img = img.get_region(Rect2i((img.get_width() - s) / 2, 0, s, s)); img.resize(cell, cell); img.convert(Image.FORMAT_RGB8)
 			sheet.blit_rect(img, Rect2i(0, 0, cell, cell), Vector2i(i * cell, r * cell))
+		if mv == "@wait":
+			a.stone_look = 0.0; a._show_look()
 	sheet.save_png(args[0]); print("STRIP ", moves); quit()

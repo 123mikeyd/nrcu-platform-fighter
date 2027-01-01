@@ -29,6 +29,322 @@ func run_speed(b, dir: int, warm := 24, span := 20) -> float:
 func upright(f) -> bool:
 	var r: Node3D = f._visual_root
 	return r.global_basis.y.normalized().y > 0.99 and is_equal_approx(absf(r.scale.x), 1.0) and r.scale.y > 0.99
+# ---------------- the look of the wait: helpers ----------------
+func skin_is_stone(f) -> bool:      # the statue's material is on his body (false: he is drawn by his own)
+	return f._skins[0][0].get_surface_override_material(f._skins[0][1]) == f._stone_mat
+func own_skin(f) -> bool:
+	return f._skins[0][0].get_surface_override_material(f._skins[0][1]) == f._skins[0][2]
+func amount(f) -> float:            # what the shader is really told: the share of him drawn as stone
+	var told = f._stone_mat.get_shader_parameter("amount")
+	return float(told) if told != null else -1.0
+func head_top(f) -> float:          # the top of his head in the world: the highest of his receiving capsules and of his mesh's crown
+	var top: float = (f.model.global_transform * Vector3(0, f._crown, 0)).y
+	for shape in f.get_hurtbox_shapes():
+		if not shape is CollisionShape3D or shape.disabled or not shape.shape is CapsuleShape3D: continue
+		var cap := shape.shape as CapsuleShape3D
+		var half := Vector3.UP * maxf(0.0, cap.height * 0.5 - cap.radius)
+		top = maxf(top, maxf(shape.to_global(half).y, shape.to_global(-half).y) + cap.radius)
+	return top
+# Everything of his that is visible and drawn above the top of his head, by name. His own body is not
+# counted and the shared player tag is allowed. The flakes that fall off his stone (and the passing sparks of
+# the shared effect pool) stay where they were shed: a flake counts if it starts above his head (as his head
+# was on the tick it was shed, or the tick before) or if it rises. One he has ducked or dropped away from
+# since is not over his head.
+var top_before := [-1, -1.0e9]      # [physics tick, the top of his head then]
+func over_head(f) -> Array:
+	var now: int = Engine.get_physics_frames()
+	var top := head_top(f) + 0.02
+	var start_top: float = maxf(top, float(top_before[1]) + 0.02) if int(top_before[0]) == now - 1 or int(top_before[0]) == now else top
+	if int(top_before[0]) != now: top_before = [now, top - 0.02]
+	var bad := []
+	for n in f.find_children("*", "", true, false):
+		if not (n is VisualInstance3D) or not n.is_visible_in_tree() or n.name == "PlayerLabel": continue
+		if n == f.model or f.model.is_ancestor_of(n) or n == f.fx or f.fx.is_ancestor_of(n): continue
+		if n.has_meta("shed"):      # a flake of his stone
+			var from: Vector3 = n.get_meta("from"); var to: Vector3 = n.get_meta("to")
+			if (int(n.get_meta("shed")) >= now - 1 and from.y + 0.05 > start_top) or to.y > from.y + 0.001: bad.append("%s shed at %.2f m, falling to %.2f m" % [n.name, from.y - f.global_position.y, to.y - f.global_position.y])
+			continue
+		var y := -1.0e9
+		if n is Label3D:
+			if n.text != "": y = n.global_position.y
+		elif n is GeometryInstance3D: y = (n.global_transform * n.get_aabb()).end.y
+		if y > top: bad.append("%s at %.2f m" % [n.name, y - f.global_position.y])
+	for item in f.fx.live:
+		var size: float = maxf(maxf(item.s0.x, item.s0.y), maxf(item.s1.x, item.s1.y)) if item.kind != "puff" else maxf(item.s0.y, item.s1.y)
+		var fresh: bool = item.age <= 0.0171
+		if (fresh and item.at.y + size > start_top) or (item.to.y > item.at.y + 0.001 and item.to.y + size > top): bad.append("effect %s from %.2f to %.2f m" % [item.kind, item.at.y + size - f.global_position.y, item.to.y + size - f.global_position.y])
+	return bad
+func note(list: Array, found: Array) -> void:
+	for x in found:
+		if not x in list: list.append(x)
+# Through the rest of a wait, every tick: the stone on him is the wait's share, the shader is told the same, and nothing is over his head.
+# Returns [followed every tick, fell every tick it was counted, ticks taken, things seen over his head].
+func follow_wait(f, limit := 400, quiet_from := 0) -> Array:
+	var wait: float = float(f.kit.figurine.wait)
+	var followed := true; var fell := true; var n := 0; var over := []
+	while f.stone_wait > 0.0 and n < limit:
+		var last: float = f.stone_wait
+		await ticks(1); n += 1
+		var share: float = f.stone_wait / wait
+		followed = followed and absf(f.stone_look - share) < 0.0001 and absf(amount(f) - share) < 0.0001 and (skin_is_stone(f) or share == 0.0)
+		fell = fell and (f.stone_wait < last or f.stone_wait == last)
+		if n >= quiet_from: note(over, over_head(f))
+	return [followed, fell, n, over]
+func look_part() -> void:
+	for face in [1, -1]:
+		await launch(ME, "teknium")
+		var a = arena.fighters[0]; var b = arena.fighters[1]
+		var wait: float = float(a.kit.figurine.wait)
+		# ---- the old read-out is gone, not hidden ----
+		check(not a.has_node("FigurineWait") and a.find_children("FigurineWait*", "", true, false).is_empty() and not ("_tag" in a) and not ("_bar" in a) and not ("_chip" in a) and not a.has_method("_quad"),
+			"face %d: the bar and chip over his head are gone, not hidden: no FigurineWait node, no _tag, _bar or _chip, no _quad" % face)
+		await place(a, b, 5.0, face); await ticks(40)
+		var tag = a.get_node("PlayerLabel")
+		var seen: Array = over_head(a)
+		check(seen.is_empty() and a.stone_look == 0.0 and own_skin(a) and tag.is_visible_in_tree() and tag.global_position.y > head_top(a),
+			"face %d at rest: nothing of his is drawn above the top of his head (%.2f m) but the shared player tag, and no stone is on him %s" % [face, head_top(a) - a.global_position.y, seen])
+		# ---- the statue: all stone ----
+		key(KEY_S, true); key(KEY_G, true)
+		var full := true; var held := 0; seen = []
+		for i in 150:
+			await ticks(1)
+			if not a.stone: break
+			held += 1
+			full = full and a.stone_look == 1.0 and amount(a) == 1.0 and skin_is_stone(a) and a._base.visible and a._stone_mat.shader == a._statue_shader
+			if i >= 20: note(seen, over_head(a))
+		key(KEY_G, false); key(KEY_S, false)
+		check(held >= 88 and full and seen.is_empty(), "face %d the statue (%.2f s): he is all stone (1.0) on his base, and nothing is over his head %s" % [face, held / 60.0, seen])
+		# ---- the tick it ends: still all stone, and the wait starts from full ----
+		check(not a.stone and a.stone_wait == wait and a.stone_look == 1.0 and amount(a) == 1.0 and skin_is_stone(a) and not a._base.visible,
+			"face %d the tick the statue ends: the stone is still all on him (%.3f), the base is gone, %.1f s to wait" % [face, a.stone_look, a.stone_wait])
+		# ---- the statue is drawn by stone.gdshader as it is; the wait by the same code lit like his own material ----
+		var file_code: String = a._statue_shader.code; var wear_code: String = a._wear_shader.code
+		var own_mat = a._skins[0][2]
+		check(a._statue_shader.resource_path == "res://newcomers/cthulhu/stone.gdshader" and a._stone_mat.shader == a._wear_shader and wear_code != file_code
+			and wear_code == file_code.replace("render_mode cull_back;", "render_mode cull_back, diffuse_burley, specular_schlick_ggx;") and file_code.count("render_mode") == 2
+			and own_mat is StandardMaterial3D and own_mat.diffuse_mode == BaseMaterial3D.DIFFUSE_BURLEY and own_mat.specular_mode == BaseMaterial3D.SPECULAR_SCHLICK_GGX
+			and is_equal_approx(own_mat.roughness, 0.85) and own_mat.metallic == 0.0 and is_equal_approx(own_mat.metallic_specular, 0.5),
+			"face %d the statue was drawn by stone.gdshader as it is; the wait is drawn by the same code with one line changed, so that it is lit like his own material (Burley, roughness %.2f, specular %.1f)" % [face, own_mat.roughness if own_mat is StandardMaterial3D else -1.0, own_mat.metallic_specular if own_mat is StandardMaterial3D else -1.0])
+		# ---- it falls through the wait and is zero on the tick the wait is over ----
+		var cues: int = a.ready_cues; var shed: int = a.flakes
+		var marks := []
+		var followed := true; var n := 0; var last_look := 1.0; var strictly := true; seen = []
+		while a.stone_wait > 0.0 and n < 400:
+			await ticks(1); n += 1
+			var share: float = a.stone_wait / wait
+			followed = followed and absf(a.stone_look - share) < 0.0001 and absf(amount(a) - share) < 0.0001 and (skin_is_stone(a) or share == 0.0)
+			strictly = strictly and a.stone_look < last_look
+			last_look = a.stone_look
+			if n >= 21: note(seen, over_head(a))
+			if n % 45 == 0: marks.append("%.2f s left: %.2f" % [a.stone_wait, a.stone_look])
+		check(followed and strictly and n >= 179 and n <= 181 and seen.is_empty() and a.flakes - shed >= 15,
+			"face %d through the wait: the stone on him is the wait's share on every one of %d ticks and less each tick %s, %d flakes fall from its edge, nothing over his head %s" % [face, n, marks, a.flakes - shed, seen])
+		check(a.stone_wait == 0.0 and a.stone_look == 0.0 and amount(a) == 0.0 and a.ready_cues == cues + 1,
+			"face %d the tick the wait is over: no stone is left on him (%.3f) and he gives his one ready cue" % [face, a.stone_look])
+		seen = []
+		for i in 16:
+			await ticks(1); note(seen, over_head(a))
+		check(own_skin(a) and a.stone_look == 0.0 and a.ready_cues == cues + 1 and seen.is_empty() and not a._base.visible, "face %d a moment later he is drawn by his own material again, and the cue put nothing over his head %s" % [face, seen])
+		# ---- down + G just before the last stone goes is refused, and the body says so; just after, it works ----
+		await stone_key(3)
+		for i in 60:
+			await ticks(1)
+			if not a.stone and a.stone_wait > 0.0: break
+		while a.stone_wait > 0.101: await ticks(1)
+		var duds: int = a.duds; var count: int = a.stone_count; var look_then: float = a.stone_look; var left_then: float = a.stone_wait; shed = a.flakes
+		key(KEY_S, true); key(KEY_G, true)
+		var flashed := 0.0; var shook := 0.0; seen = []
+		for i in 3:
+			await ticks(1)
+			flashed = maxf(flashed, float(a._stone_mat.get_shader_parameter("flash"))); shook = maxf(shook, (a._stone_mat.get_shader_parameter("shake") as Vector3).length())
+			note(seen, over_head(a))
+		key(KEY_G, false); key(KEY_S, false)
+		check(a.duds == duds + 1 and a.stone_count == count and not a.stone and look_then > 0.0 and a.stone_look > 0.0 and skin_is_stone(a),
+			"face %d just before: with %.2f s to go (stone %.3f) down + G is refused" % [face, left_then, look_then])
+		check(flashed > 0.5 and shook > 0.01 and a.flakes - shed >= 3 and seen.is_empty(), "face %d the refused press shows on his body: the stone left on him flashes (%.2f), he shudders (%.3f m, picture only) and sheds %d flakes; nothing over his head %s" % [face, flashed, shook, a.flakes - shed, seen])
+		while a.stone_wait > 0.0: await ticks(1)
+		var none: bool = a.stone_look == 0.0 and amount(a) == 0.0
+		key(KEY_S, true); key(KEY_G, true); await ticks(3); key(KEY_G, false); key(KEY_S, false)
+		check(none and a.stone and a.stone_count == count + 1 and a.stone_look == 1.0 and skin_is_stone(a) and a.duds == duds + 1,
+			"face %d just after: on the tick the stone reads 0.000 down + G works again and he is all stone" % face)
+		var live: bool = a._glint > 0.0 or a._shrug > 0.0 or a._nag > 0.0
+		check(live and a._stone_mat.shader == a._statue_shader and float(a._stone_mat.get_shader_parameter("glint")) == 0.0 and (a._stone_mat.get_shader_parameter("shake") as Vector3) == Vector3.ZERO
+			and is_equal_approx(float(a._stone_mat.get_shader_parameter("flash")), a._flash * 0.7),
+			"face %d a statue begun while the ready blink and the refused-press shudder are still running (blink %.2f, shudder %.2f s left) is drawn as the statue always was: no blink, no shudder, only its own flash" % [face, a._glint, a._nag])
+		for i in 60:
+			await ticks(1)
+			if not a.stone: break
+		var rest: Array = await follow_wait(a)
+		await ticks(16)
+		check(rest[0] and own_skin(a) and float(a._stone_mat.get_shader_parameter("flash")) == 0.0 and (a._stone_mat.get_shader_parameter("shake") as Vector3) == Vector3.ZERO, "face %d and that wait wears off the same way; the flash and the shudder are over" % face)
+		# ---- the stone left on him is a look only: a hit and a run in the wait are the same as without it ----
+		await place(a, b, 5.0, face)
+		a.hit_source = b
+		a.receive_contact_hit(3.0, Vector3(-face, 0.2, 0), 1.0, a.global_position + Vector3(0, 0.7, 0), "body")
+		var plain_took: float = a.damage_percent; var plain_stun: float = a.hitstun
+		var from: Vector3 = a.global_position; var plain_moved := 0.0
+		for i in 30:
+			await ticks(1); plain_moved = maxf(plain_moved, a.global_position.distance_to(from))
+		await place(a, b, 7.0, face)
+		key(fwd(face), true); await ticks(30)
+		var plain_run: float = absf(a.velocity.x)
+		key(fwd(face), false); await ticks(30)
+		await place(a, b, 5.0, face)
+		await stone_key(3)
+		for i in 60:
+			await ticks(1)
+			if not a.stone and a.stone_wait > 0.0: break
+		while a.stone_wait > 2.0: await ticks(1)
+		var half_stone: float = a.stone_look
+		a.hit_source = b
+		a.receive_contact_hit(3.0, Vector3(-face, 0.2, 0), 1.0, a.global_position + Vector3(0, 0.7, 0), "body")
+		var took: float = a.damage_percent; var stun: float = a.hitstun
+		from = a.global_position; var moved := 0.0; followed = true
+		for i in 30:
+			await ticks(1); moved = maxf(moved, a.global_position.distance_to(from))
+			followed = followed and absf(a.stone_look - a.stone_wait / wait) < 0.0001 and skin_is_stone(a)
+		check(half_stone > 0.5 and took == plain_took and stun == plain_stun and is_equal_approx(moved, plain_moved) and followed,
+			"face %d a light hit with %.0f %% of him still stone: %.1f damage, hitstun %.2f, moved %.3f m, exactly as without it (%.1f, %.2f, %.3f m); the stone keeps wearing off" % [face, half_stone * 100.0, took, stun, moved, plain_took, plain_stun, plain_moved])
+		a.position = Vector3(-face * 7.0, a.position.y, 0); a.velocity = Vector3.ZERO; a.facing = face; await ticks(20)
+		var stone_then: float = a.stone_look
+		key(fwd(face), true); await ticks(30)
+		var run: float = absf(a.velocity.x)
+		key(fwd(face), false)
+		check(stone_then > 0.1 and is_equal_approx(run, plain_run), "face %d he runs at %.2f m/s with %.0f %% of him still stone, %.2f m/s without" % [face, run, stone_then * 100.0, plain_run])
+		rest = await follow_wait(a)
+		# ---- a launch in the wait ----
+		await place(a, b, 5.0, face)
+		await stone_key(3)
+		for i in 60:
+			await ticks(1)
+			if not a.stone and a.stone_wait > 0.0: break
+		while a.stone_wait > 2.4: await ticks(1)
+		a.damage_percent = 60.0
+		a.hit_source = b
+		a.receive_contact_hit(15.0, Vector3(-face * 0.25, 1, 0), 5.5, a.global_position + Vector3(0, 0.7, 0), "body")
+		var tumbled := false; followed = true; n = 0
+		while a.stone_wait > 0.0 and n < 400:
+			await ticks(1); n += 1
+			tumbled = tumbled or (a.tumble != null and a.tumble.active)
+			followed = followed and absf(a.stone_look - a.stone_wait / wait) < 0.0001 and absf(amount(a) - a.stone_look) < 0.0001
+		await ticks(40)
+		var adrift := 0
+		for row in a._chips:
+			if row[0].visible: adrift += 1
+		check(tumbled and followed and a.stone_look == 0.0 and own_skin(a) and not a._base.visible and a.fx.active_count() == 0 and adrift == 0,
+			"face %d launched with stone still on him: it wears off through the tumble as the wait runs, and nothing is left on him or in the air afterwards (%d effects, %d flakes)" % [face, a.fx.active_count(), adrift])
+		# ---- a ledge grab in the wait ----
+		var edge := Vector3.ZERO
+		for l in a.ledge_grab.ledges():
+			if l.side == float(face) and absf(l.edge.y) < 0.5 and absf(l.edge.x) > absf(edge.x): edge = l.edge
+		await place(a, b, 5.0, face)
+		await stone_key(3)
+		for i in 60:
+			await ticks(1)
+			if not a.stone and a.stone_wait > 0.0: break
+		while a.stone_wait > 2.5: await ticks(1)
+		a.position = Vector3(edge.x + face * 0.45, edge.y + 2.0, 0); a.velocity = Vector3.ZERO
+		var hung := false
+		for i in 150:
+			await ticks(1)
+			if a.ledge_grab.active(): hung = true; break
+		var wait_at_grab: float = a.stone_wait
+		followed = true; seen = []
+		for i in 30:
+			await ticks(1)
+			followed = followed and absf(a.stone_look - a.stone_wait / wait) < 0.0001 and absf(amount(a) - a.stone_look) < 0.0001 and skin_is_stone(a)
+			note(seen, over_head(a))
+		var wait_hanging: float = a.stone_wait
+		key(KEY_W, true); await ticks(3); key(KEY_W, false)
+		n = 0
+		while (a.stone_wait > 0.0 or a.ledge_grab.active()) and n < 500:
+			await ticks(1); n += 1
+			followed = followed and absf(a.stone_look - a.stone_wait / wait) < 0.0001 and absf(amount(a) - a.stone_look) < 0.0001
+		await ticks(20)
+		check(hung and followed and seen.is_empty() and a.stone_look == 0.0 and own_skin(a) and not a.ledge_grab.active(),
+			"face %d a ledge grab with stone still on him: the stone stays the wait's share while he hangs (%.2f s left at the grab, %.2f s after hanging 0.5 s) and is gone once the wait has run out; nothing over his head %s" % [face, wait_at_grab, wait_hanging, seen])
+		# ---- a lost stock, through the real blast zone, in the wait and in the statue ----
+		for as_statue in [false, true]:
+			await place(a, b, 5.0, face)
+			if as_statue:
+				key(KEY_S, true); key(KEY_G, true); await ticks(20)
+			else:
+				await stone_key(3)
+				for i in 60:
+					await ticks(1)
+					if not a.stone and a.stone_wait > 0.0: break
+				while a.stone_wait > 2.0: await ticks(1)
+			var look_was: float = a.stone_look; cues = a.ready_cues
+			var stocks_before: int = a.stocks
+			a.global_position = Vector3(0, -60, 0)
+			for i in 600:
+				await ticks(1)
+				if a.stocks < stocks_before: break
+			var at_once: bool = a.stone_look == 0.0 and own_skin(a) and not a._base.visible and a.stone_wait == 0.0 and not a.stone
+			key(KEY_G, false); key(KEY_S, false)
+			for i in 600:
+				await ticks(1)
+				if a.controls_enabled and a.global_position.y > -5.0: break
+			await ticks(30)
+			check(look_was > 0.5 and a.stocks == stocks_before - 1 and at_once and a.stone_look == 0.0 and own_skin(a) and not a._base.visible and a.ready_cues == cues,
+				"face %d a stock lost %s (stone %.2f): the stone is off him at once and he comes back as himself, with no cue" % [face, "as the statue" if as_statue else "in the wait", look_was])
+		# ---- a new match started in the wait ----
+		await place(a, b, 5.0, face)
+		await stone_key(3)
+		for i in 60:
+			await ticks(1)
+			if not a.stone and a.stone_wait > 0.0: break
+		var before_new: float = a.stone_look
+		await launch(ME, "teknium")
+		a = arena.fighters[0]; b = arena.fighters[1]
+		await ticks(10)
+		check(before_new > 0.8 and a.stone_look == 0.0 and own_skin(a) and not a._base.visible and a.stone_wait == 0.0 and a.ready_cues == 0 and over_head(a).is_empty(), "face %d a new match started with stone on him (%.2f): the new one starts as himself" % [face, before_new])
+		# ---- a grab in the wait: Don's RKO ----
+		if load("res://newcomers/index.gd").has("don_v2"):
+			await launch(ME, "don_v2")
+			a = arena.fighters[0]; b = arena.fighters[1]
+			await place(a, b, 1.5, face)
+			await stone_key(3)
+			for i in 60:
+				await ticks(1)
+				if not a.stone and a.stone_wait > 0.0: break
+			while a.stone_wait > 2.6: await ticks(1)
+			b.facing = -face
+			b.start_special(Vector2(-face, 0))
+			var caught := false; followed = true
+			for i in 800:
+				await ticks(1)
+				caught = caught or is_instance_valid(a.caught_by)
+				followed = followed and absf(amount(a) - a.stone_look) < 0.0001 and (a.stone_look == 0.0 or skin_is_stone(a))
+				if i > 150 and not is_instance_valid(a.caught_by) and a.stone_wait <= 0.0 and a.hitstun <= 0.0 and not (a.tumble != null and a.tumble.active) and a.is_grounded(): break
+			await ticks(60)
+			check(caught and followed and a.stone_look == 0.0 and own_skin(a) and upright(a) and a.stone_wait == 0.0,
+				"face %d Don's RKO with stone still on him (%s): caught %s, the stone on him stays what the shader is told, and afterwards none is left and he is upright" % [face, b.last_move, caught])
+	# ---- a second player's Cthulhu has his own ----
+	await launch(ME, ME)
+	var p1 = arena.fighters[0]; var p2 = arena.fighters[1]
+	await place(p1, p2, 4.0, 1); await ticks(30)
+	var apart: bool = p1._stone_mat != p2._stone_mat and p1._skins[0][0] != p2._skins[0][0]
+	key(KEY_S, true); key(KEY_G, true)
+	var p2_clean := true
+	for i in 100:
+		await ticks(1); p2_clean = p2_clean and p2.stone_look == 0.0 and own_skin(p2) and not p2._base.visible and amount(p2) != 1.0
+	key(KEY_G, false); key(KEY_S, false)
+	while p1.stone_wait > 2.0:
+		await ticks(1); p2_clean = p2_clean and p2.stone_look == 0.0 and own_skin(p2)
+	var w: float = float(p1.kit.figurine.wait)
+	key(KEY_DOWN, true); key(KEY_PERIOD, true); await ticks(3); key(KEY_PERIOD, false); key(KEY_DOWN, false)
+	var both: bool = p2.stone and p2.stone_look == 1.0 and skin_is_stone(p2) and absf(p1.stone_look - p1.stone_wait / w) < 0.0001 and p1.stone_look < 0.67 and p1.stone_look > 0.5
+	var own := true; var gap := 0.0
+	for i in 400:
+		await ticks(1)
+		if not p2.stone:
+			own = own and absf(p1.stone_look - p1.stone_wait / w) < 0.0001 and absf(p2.stone_look - p2.stone_wait / w) < 0.0001 and absf(amount(p1) - p1.stone_look) < 0.0001 and absf(amount(p2) - p2.stone_look) < 0.0001
+			gap = maxf(gap, p2.stone_look - p1.stone_look)
+		if p1.stone_wait <= 0.0 and p2.stone_wait <= 0.0 and not p2.stone: break
+	await ticks(16)
+	check(apart and p2_clean and both and own and gap > 0.3 and own_skin(p1) and own_skin(p2) and p1.ready_cues == 1 and p2.ready_cues == 1,
+		"two Cthulhus: player 2 shows no stone while player 1 is the statue and waits; then each wears off by his own wait (up to %.2f apart) and each gives his own ready cue" % gap)
 func run() -> void:
 	var ground := {"FEELER FLICK": [0, 7.0], "BIG HEAD": [1, 12.0], "WING CLAP": [KEY_W, 8.0], "TAIL SPIN": [KEY_S, 8.0]}
 	var foes: Array = Array(load("res://scripts/roster.gd").ids())
@@ -182,13 +498,13 @@ func run() -> void:
 		# ---- how long: held, and a tap ----
 		await place(a, b, 5.0, face)
 		key(KEY_S, true); key(KEY_G, true)
-		var held_ticks := 0; var bar_seen := false
+		var held_ticks := 0; var stone_seen := false
 		for i in 150:
 			await ticks(1)
-			if a.stone: held_ticks += 1; bar_seen = bar_seen or a._tag.visible
+			if a.stone: held_ticks += 1; stone_seen = stone_seen or (a.stone_look == 1.0 and skin_is_stone(a))
 		key(KEY_G, false); key(KEY_S, false)
-		var wait_bar: bool = a._tag.visible and a.stone_wait > 0.0 and not a._base.visible
-		check(held_ticks >= 88 and held_ticks <= 92 and bar_seen and wait_bar, "held, the Figurine lasts %.2f s and no longer; the wait shows over his head: %s" % [held_ticks / 60.0, wait_bar])
+		var wait_look: bool = a.stone_look > 0.0 and absf(a.stone_look - a.stone_wait / float(v.wait)) < 0.0001 and skin_is_stone(a) and a.stone_wait > 0.0 and not a._base.visible
+		check(held_ticks >= 88 and held_ticks <= 92 and stone_seen and wait_look, "held, the Figurine lasts %.2f s and no longer; the wait shows on his body as the stone still on him (%.0f %% with %.2f s to go): %s" % [held_ticks / 60.0, a.stone_look * 100.0, a.stone_wait, wait_look])
 		await place(a, b, 5.0, face)
 		await stone_key(3)
 		var tap_ticks := 3
@@ -227,7 +543,7 @@ func run() -> void:
 		await stone_key(3); await ticks(40)
 		var waiting: float = a.stone_wait
 		a.lose_stock(); await ticks(3)
-		check(waiting > 2.0 and a.stone_wait == 0.0 and not a.stone and not a._base.visible and not a._tag.visible, "losing a stock clears the Figurine and its wait (was %.1f s)" % waiting)
+		check(waiting > 2.0 and a.stone_wait == 0.0 and not a.stone and not a._base.visible and a.stone_look == 0.0 and own_skin(a), "losing a stock clears the Figurine, its wait (was %.1f s) and the stone on his body" % waiting)
 		# ---- in the air it drops like a rock ----
 		await place(a, b, 6.0, face)
 		a.position.y = 6.0; a.velocity = Vector3.ZERO; await ticks(1)
@@ -457,6 +773,8 @@ func run() -> void:
 			await spot(a, b, 5.0, face)
 			await hit(0); await ticks(34)
 			check(a.last_move == "FEELER FLICK", "after the RKO he attacks normally")
+	# ---- the wait is shown on his body, and nothing floats over his head ----
+	await look_part()
 	await launch(ME, "teknium")
 	a = arena.fighters[0]; b = arena.fighters[1]
 	# up air

@@ -130,7 +130,7 @@ func run() -> void:
 	tall = 3.6
 	await shot(me, foe, 2.6, "FIGURINE", "Hold down + G: he is the stone figurine from the workshop cupboard, for 1.5 s at most")
 	await stone(120); await ticks(30)
-	say("FIGURINE", "Then a 3 s wait, shown over his head. Down + G does nothing until the bar is full"); await ticks(50)
+	say("FIGURINE", "Then a 3 s wait, shown on his body: the stone wears off him, feet first. Down + G does nothing until the last of it has gone"); await ticks(50)
 	await stone(4); await ticks(40); await stone(4); await ticks(150)
 	say("FIGURINE", "A tap gives the shortest one, 0.4 s"); await stone(3); await ticks(240)
 	tall = 5.6

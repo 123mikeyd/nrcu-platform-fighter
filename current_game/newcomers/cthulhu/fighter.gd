@@ -5,7 +5,9 @@ extends "res://newcomers/kit_fighter.gd"
 ## little round base, for as long as the button is held: 0.4 s at least, 1.5 s at most. While
 ## stone, hits do half damage and cannot make him flinch or launch him, and he cannot move,
 ## attack or jump. In the air the statue drops like a rock and hits whoever it lands on.
-## Afterwards he must wait 3 s, shown as a bar over his head, before he can turn to stone again.
+## Afterwards he must wait 3 s before he can turn to stone again. Nothing floats over his head:
+## the stone does not snap off him, it wears away from his feet up to the crown of his head over
+## the wait, so how much of him is still stone is how long he has left. That is a look only.
 
 const GREEN := Color(0.66, 0.86, 0.38)
 const TAN := Color(0.96, 0.84, 0.58)
@@ -33,11 +35,21 @@ var _flash := 0.0
 var _nag := 0.0
 var _skins: Array = []       # [mesh, surface, his own material]
 var _stone_mat: ShaderMaterial
+var _statue_shader: Shader   # stone.gdshader as it is: the statue
+var _wear_shader: Shader     # the same code lit like his own material: the stone wearing off
 var _base: MeshInstance3D
-var _tag: Node3D
-var _bar: MeshInstance3D
-var _chip: MeshInstance3D
 var _ending := false
+# ---- the look of the wait (drawn only: nothing below reads these back) ----
+var stone_look := 0.0        # share of his body drawn as stone: 1 the statue, then down to 0 as the wait runs out
+var ready_cues := 0          # times the last stone has gone and he has blinked (for tests)
+var flakes := 0              # flakes shed from the edge (for tests)
+var _worn := false           # the stone material is on him now
+var _glint := 0.0            # the blink as the last stone goes
+var _shrug := 0.0            # the little shake-off that goes with it
+var _shed := 0.0             # seconds to the next flake
+var _crown := 1.35           # the top of his head in his own frame, metres above his soles
+var _chips: Array = []       # [node, its fall] the few flakes of stone in the air (his own, never shared between fighters)
+var _chip_mat: StandardMaterial3D
 
 func _init() -> void:
 	super()
@@ -80,8 +92,18 @@ func _ready() -> void:
 			child.position.y = cap.height * 0.5
 			break
 	_stone_mat = ShaderMaterial.new()
-	_stone_mat.shader = preload("res://newcomers/cthulhu/stone.gdshader")
+	# The statue is drawn by the shader file as it is, so it looks exactly as it always did. While the stone
+	# wears off, the same code is lit the way his own material is lit (a custom shader is Lambert unless it
+	# says otherwise, his material is Burley), so the skin below the stone is his own skin to the pixel.
+	_statue_shader = preload("res://newcomers/cthulhu/stone.gdshader")
+	_wear_shader = Shader.new()
+	_wear_shader.code = _statue_shader.code.replace("render_mode cull_back;", "render_mode cull_back, diffuse_burley, specular_schlick_ggx;")
+	_stone_mat.shader = _statue_shader
 	for mesh in model.find_children("*", "MeshInstance3D", true, false):
+		var box: AABB = mesh.mesh.get_aabb()
+		_crown = box.end.y
+		_stone_mat.set_shader_parameter("foot", box.position.y)
+		_stone_mat.set_shader_parameter("crown", box.end.y)
 		for i in mesh.mesh.get_surface_count():
 			var mat = mesh.get_active_material(i)
 			_skins.append([mesh, i, mat])
@@ -98,25 +120,7 @@ func _ready() -> void:
 	_base.position.y = disc.height * 0.5
 	_base.visible = false
 	add_child(_base)
-	# the wait, over his head: a stone chip and a bar that fills as the wait runs out
-	_tag = Node3D.new()
-	_tag.name = "FigurineWait"
-	add_child(_tag)
-	_quad(0.66, 0.15, Color(0.04, 0.04, 0.07, 0.80), 1)
-	_bar = _quad(0.44, 0.07, STONE, 3)
-	_chip = _quad(0.10, 0.10, STONE, 3)
-	_chip.position = Vector3(-0.255, 0.0, 0.002); _chip.rotation.z = PI * 0.25
-	_tag.visible = false
-
-func _quad(w: float, h: float, color: Color, order: int) -> MeshInstance3D:
-	var q := QuadMesh.new(); q.size = Vector2(w, h)
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.no_depth_test = true; mat.albedo_color = color; mat.render_priority = order
-	var node := MeshInstance3D.new(); node.mesh = q; node.material_override = mat
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_tag.add_child(node)
-	return node
+	_show_look()      # nothing floats over his head: the wait is shown by the stone still on his body (see _tick_look)
 
 # ---------------- the Figurine ----------------
 func _stone_held() -> bool:
@@ -141,10 +145,100 @@ func _begin_stone() -> void:
 	fx.ring(mid, 1.1, 0.35, 0.16, STONE)
 	SOUND.play(self, "steel", -10.0)
 
-func _dress_stone(on: bool) -> void:
-	for row in _skins:
-		if is_instance_valid(row[0]): row[0].set_surface_override_material(row[1], _stone_mat if on else row[2])
+func _dress_stone(on: bool) -> void:      # the statue: all stone, on its base. Off: the base goes, the stone stays to wear off
 	if is_instance_valid(_base): _base.visible = on
+	if on: stone_look = 1.0
+	_show_look()
+
+# ---------------- the look of the wait ----------------
+# The stone left on him is drawn by the statue's own material with a line that climbs from his
+# soles to his crown as the wait runs out. Nothing here touches a bone, a body or a number.
+func _show_look() -> void:
+	if _stone_mat == null: return
+	var want: Shader = _statue_shader if stone else _wear_shader
+	if _stone_mat.shader != want: _stone_mat.shader = want
+	_stone_mat.set_shader_parameter("amount", stone_look)
+	var worn: bool = stone_look > 0.0 or _glint > 0.0
+	if worn != _worn:
+		_worn = worn
+		for row in _skins:
+			if is_instance_valid(row[0]): row[0].set_surface_override_material(row[1], _stone_mat if worn else row[2])
+	# the shudder of a refused press and the shake-off at the end move the picture only, in the vertex shader.
+	# None of the wait's cues touches the statue: as the statue he is drawn exactly as he always was.
+	var sway := 0.0 if stone else 0.06 * sin(_nag * 95.0) * (_nag / 0.3) + 0.035 * sin(_shrug * 80.0) * (_shrug / 0.16)
+	var push := Vector3.ZERO
+	if worn and absf(sway) > 0.0001 and not _skins.is_empty() and is_instance_valid(_skins[0][0]): push = (_skins[0][0] as Node3D).global_basis.inverse() * Vector3(sway, 0, 0)
+	var lit := _flash * 0.7      # a hit on the statue
+	if not stone: lit = maxf(lit, 0.7 * _nag / 0.3)      # a refused press lights what stone is left
+	_stone_mat.set_shader_parameter("flash", lit if worn else 0.0)
+	_stone_mat.set_shader_parameter("glint", 0.0 if stone else 0.55 * _glint)
+	_stone_mat.set_shader_parameter("shake", push)
+
+func _tick_look(dt: float) -> void:
+	var before := stone_look
+	stone_look = 1.0 if stone else clampf(stone_wait / float(kit.figurine.wait), 0.0, 1.0)
+	_glint = maxf(0.0, _glint - dt * 5.0)
+	_shrug = maxf(0.0, _shrug - dt)
+	if before > 0.0 and stone_look <= 0.0:      # the last of it has gone: he blinks, shrugs, and the crumbs fall
+		ready_cues += 1
+		_glint = 1.0
+		_shrug = 0.16
+		for i in 5: _flake(_crown - 0.05 - 0.05 * i, 0.04, i)
+	elif stone_look > 0.0 and stone_look < 1.0:
+		_shed -= dt
+		if _shed <= 0.0:
+			_shed = 0.13
+			_flake(_edge(), 0.0, flakes)
+	_show_look()
+
+func _edge() -> float:      # how high the stone's edge is on him now, in his own frame (the shader draws the same line)
+	return clampf(lerpf(_crown + 0.10, -0.10, pow(clampf(stone_look, 0.0, 1.0), 0.75)), 0.04, _crown - 0.04)
+
+# One flake and a breath of dust off the stone at that height. Never above his crown, and it
+# falls and stays where it was shed. It takes its scatter from a counter, not from the game's dice.
+func _flake(height: float, spread: float, n: int) -> void:
+	if fx == null or model == null or not is_inside_tree(): return
+	flakes += 1
+	var r1 := fposmod(sin(float(flakes) * 12.9898 + n * 3.1) * 43758.5453, 1.0); var r2 := fposmod(sin(float(flakes) * 78.233 + n * 1.7) * 24634.6345, 1.0)
+	var half := 0.17 if height < 0.48 else 0.34 * sqrt(maxf(0.05, 1.0 - pow((height - 0.93) / 0.46, 2.0)))      # his belly, then his big round head
+	var at: Vector3 = model.global_transform * Vector3(0, height, 0)
+	at = Vector3(at.x + (r1 * 2.0 - 1.0) * (half + spread), at.y, 0.5)
+	var to := Vector3(at.x + (r1 - 0.5) * 0.30, maxf(at.y - 0.45 - 0.35 * r2, global_position.y + 0.02), 0.5)
+	# a chip of the stone: a small grey slab, lit like the statue, that tumbles to the floor
+	var row: Array = []
+	for old in _chips:
+		if not old[0].visible: row = old; break
+	if row.is_empty():
+		if _chips.size() >= 14: return
+		if _chip_mat == null:
+			_chip_mat = StandardMaterial3D.new()
+			_chip_mat.albedo_color = Color(0.57, 0.58, 0.63); _chip_mat.roughness = 1.0
+		var node := MeshInstance3D.new()
+		node.name = "Flake%d" % _chips.size()
+		node.mesh = BoxMesh.new()
+		node.material_override = _chip_mat
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.top_level = true
+		node.visible = false
+		add_child(node)
+		row = [node, null]
+		_chips.append(row)
+	var chip: MeshInstance3D = row[0]
+	if row[1] != null and row[1].is_valid(): row[1].kill()
+	var size := Vector3(0.050 + 0.025 * r2, 0.016, 0.030 + 0.02 * r1)
+	chip.global_position = at
+	chip.rotation = Vector3(r1 * 3.0, r2 * 3.0, r1 * 5.0)
+	chip.scale = size
+	chip.set_meta("shed", Engine.get_physics_frames()); chip.set_meta("from", at); chip.set_meta("to", to)
+	chip.visible = true
+	var life := 0.42 + 0.16 * r2
+	var fall: Tween = chip.create_tween().set_parallel(true)
+	fall.tween_property(chip, "global_position", to, life).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	fall.tween_property(chip, "rotation", chip.rotation + Vector3(4.0 * (r1 - 0.5), 3.0, 5.0 * (r2 - 0.5)), life)
+	fall.tween_property(chip, "scale", size * 0.45, life).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	fall.chain().tween_callback(chip.hide)
+	row[1] = fall
+	if flakes % 2 == 0: fx._add("puff", 0.34, Color(0.78, 0.78, 0.82, 0.16), at, at.lerp(to, 0.4), Vector3(0.04, 0.03, 0.03), Vector3(0.09, 0.06, 0.05))
 
 func _end_stone() -> void:
 	if not stone: return
@@ -212,9 +306,10 @@ func _stone_land() -> void:      # the thud, and a small shockwave along the flo
 	preload("res://scripts/ssb_presentation.gd").shake(self, 0.12, 0.2)
 	landing_lag = maxf(landing_lag, 0.12)
 
-func _dud() -> void:      # down + G while he has to wait: nothing happens, and the bar says why
+func _dud() -> void:      # down + G while he has to wait: nothing happens, and his body says why: the stone left on him flashes and he shudders
 	duds += 1
 	_nag = 0.3
+	for i in 3: _flake(_edge(), 0.03, i)      # the shudder knocks a few flakes off the edge
 	SOUND.play(self, "quark_fizzle", -18.0)
 
 # Stone takes half the damage and none of the knock.
@@ -267,6 +362,14 @@ func _kit_reset() -> void:
 		_dress_stone(false)
 	stone_wait = 0.0
 	stone_clock = 0.0
+	stone_look = 0.0             # a lost stock or a new start takes the stone off him at once, with no cue
+	_glint = 0.0
+	_shrug = 0.0
+	_nag = 0.0
+	for row in _chips:           # and the flakes in the air go with it
+		if row[1] != null and row[1].is_valid(): row[1].kill()
+		if is_instance_valid(row[0]): row[0].visible = false
+	_show_look()
 	tug_target = null
 	tug_left = 0.0
 	fired = false
@@ -299,20 +402,7 @@ func _kit_tick(dt: float) -> void:
 		fx.ring(global_position + Vector3(0, 0.1, 0.3), 0.2, 0.8, 0.2, TAN)
 	_plop_bounce = false
 	_tick_pull(dt)
-	_stone_mat.set_shader_parameter("flash", _flash * 0.7)
-	# the read-out over his head
-	var live: bool = controls_enabled and stocks > 0 and visible
-	_tag.visible = live and (stone or stone_wait > 0.0)
-	if _tag.visible:
-		var v: Dictionary = kit.figurine
-		var share := clampf(1.0 - stone_clock / float(v.max), 0.0, 1.0) if stone else clampf(1.0 - stone_wait / float(v.wait), 0.0, 1.0)
-		_tag.position = Vector3(0, 1.80, 0.6)
-		_tag.scale = Vector3.ONE * (1.0 + 0.35 * sin(_nag * 40.0) * _nag / 0.3)
-		_bar.scale.x = maxf(share, 0.001)
-		_bar.position = Vector3(0.05 - 0.22 * (1.0 - share), 0, 0.002)
-		var tint := Color(1, 1, 1) if stone else Color(1.0, 0.36, 0.30).lerp(STONE, share)
-		(_bar.material_override as StandardMaterial3D).albedo_color = tint
-		(_chip.material_override as StandardMaterial3D).albedo_color = STONE if stone else Color(0.45, 0.45, 0.50)
+	_tick_look(dt)      # the stone still on him: a look only, worked out from the wait and never read back
 
 # ---------------- normals with their own shape ----------------
 func _strike(d: Dictionary, hit: Array) -> void:

@@ -364,7 +364,7 @@ CoffeeBlender likes coffee. They get student discounts because they’re a stude
 **Playstyle:** the smallest fighter, and the hardest to move when he wants to be
 - **Figurine** (hold ↓+G): he turns to stone for up to 1.5 seconds. Hits do half damage and cannot flinch or launch him, but he cannot move or attack
 - In the air the statue drops like a rock and hits whoever it lands on
-- Afterwards he waits three seconds, shown as a bar over his head
+- Afterwards he waits three seconds: the stone wears off his body from the feet up, and he can turn to stone again when the last of it has gone
 - **Ink Spit** (G) slows the opponent · **Tentacle Tug** (↔+G) pulls them in · **Flap Flap Flap** (↑+G) to get back to the stage
 
 <br clear="left">
