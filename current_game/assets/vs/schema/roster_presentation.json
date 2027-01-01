@@ -297,5 +297,51 @@
   "primary_asset": "assets/fighters/flownium_jacket/primary.png",
   "echo_asset": "assets/fighters/flownium_jacket/echo.png",
   "name_asset": "assets/fighters/flownium_jacket/name.png"
+ },
+ "doge_v2": {
+  "canonical_side": "right",
+  "primary": {
+   "x": 740,
+   "y": 19,
+   "height": 617
+  },
+  "echo": {
+   "x": 803,
+   "y": -90,
+   "height": 853,
+   "opacity": 0.28
+  },
+  "accent_rgb": [
+   218,
+   58,
+   48
+  ],
+  "display_name": "DOGE MAN",
+  "primary_asset": "res://assets/story_art/vs/fighters/doge_man/primary.png",
+  "echo_asset": "res://assets/story_art/vs/fighters/doge_man/echo.png",
+  "name_asset": "res://assets/story_art/vs/fighters/doge_man/name.png"
+ },
+ "don_v2": {
+  "canonical_side": "left",
+  "primary": {
+   "x": -50,
+   "y": 104,
+   "height": 540
+  },
+  "echo": {
+   "x": -200,
+   "y": -90,
+   "height": 745,
+   "opacity": 0.28
+  },
+  "accent_rgb": [
+   196,
+   142,
+   40
+  ],
+  "display_name": "DON PIEDRO",
+  "primary_asset": "assets/fighters/don_piedro/primary.png",
+  "echo_asset": "assets/fighters/don_piedro/echo.png",
+  "name_asset": "assets/fighters/don_piedro/name.png"
  }
 }

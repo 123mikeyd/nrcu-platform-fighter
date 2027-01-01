@@ -3,12 +3,13 @@ extends RefCounted
 static func ids() -> Array[String]:
     if preload("res://scripts/release_scope.gd").active(): return preload("res://scripts/release_scope.gd").PLAYABLE.duplicate()
     # Newcomers join once their own folder is complete (newcomers/index.gd).
-    var all: Array[String] = ["teknium", "doge_man", "ggb", "turbofit", "don_piedro", "witcheer", "mephisto", "bobo", "flownium", "fleety", "quark"]
-    for id in preload("res://newcomers/index.gd").ready_ids(): all.append(id)
+    var all: Array[String] = ["teknium", "doge_v2", "ggb", "turbofit", "don_v2", "witcheer", "mephisto", "bobo", "flownium", "fleety", "quark"]
+    for id in preload("res://newcomers/index.gd").ready_ids():
+        if not id in all: all.append(id)
     return all
 
 static func display_name(id: String) -> String:
-    return {"teknium": "Teknium", "doge_man": "Doge Man", "ggb": "GGB", "turbofit": "Turbofit", "don_piedro": "Don Piedro", "witcheer": "Witcheer", "mephisto": "Mephisto", "bobo": "Hermes Crab", "flownium": "Flownium", "fleety": "Fleety", "quark": "Quark", "nous_girl": "Nous Girl", "adolan": "Adolan", "arts_bro": "Arts Bro", "glitchwave": "Glitchwave", "gottz": "GottZ", "tinuviel": "Tinuviel", "realtimeuk": "RealtimeUK", "sahil": "Sahil", "sidbin": "Sidbin", "tunacookie": "TunaCookie", "user123321": "User123321", "gille": "Gille", "coffeeblender": "CoffeeBlender", "cthulhu": "Cthulhu", "sudonightwing": "SudoNightwing", "emo": "Emozilla", "doge_v2": "New Doge Man", "don_v2": "New Don Piedro"}.get(id, "Unknown")
+    return {"teknium": "Teknium", "doge_man": "Doge Man", "ggb": "GGB", "turbofit": "Turbofit", "don_piedro": "Don Piedro", "witcheer": "Witcheer", "mephisto": "Mephisto", "bobo": "Hermes Crab", "flownium": "Flownium", "fleety": "Fleety", "quark": "Quark", "nous_girl": "Nous Girl", "adolan": "Adolan", "arts_bro": "Arts Bro", "glitchwave": "Glitchwave", "gottz": "GottZ", "tinuviel": "Tinuviel", "realtimeuk": "RealtimeUK", "sahil": "Sahil", "sidbin": "Sidbin", "tunacookie": "TunaCookie", "user123321": "User123321", "gille": "Gille", "coffeeblender": "CoffeeBlender", "cthulhu": "Cthulhu", "sudonightwing": "SudoNightwing", "emo": "Emozilla", "doge_v2": "Doge Man", "don_v2": "Don Piedro"}.get(id, "Unknown")
 
 
 static func palette(id: String, slot_index_zero_based: int) -> Color:

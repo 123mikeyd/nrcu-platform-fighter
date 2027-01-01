@@ -9,9 +9,9 @@ const ReleaseScope = preload("res://scripts/release_scope.gd")
 
 const PATH := "user://nrcu_unlocks.json"
 const BAG_PATH := "user://heavy_bag_best.json"
-const STARTERS := ["teknium", "turbofit", "doge_man"]
+const STARTERS := ["teknium", "turbofit", "doge_v2"]
 const CHALLENGERS := ["witcheer", "mephisto"]   # all other registered fighters start available
-const NEVER_PLAYABLE: Array[String] = []   # Mike 12-31: Bobo (Hermes Crab) is playable again; nobody is hidden now
+const NEVER_PLAYABLE: Array[String] = ["doge_man", "don_piedro"]   # Mike 12-31: Bobo (Hermes Crab) is playable again. Mike 1-1: the old Doge Man and Don Piedro are hidden; the rebuilt pair (doge_v2, don_v2) replace them
 const MEPHISTO_MATCHES := 3 # provisional assistant default; see header
 
 const GGB_MATCHES := 2

@@ -48,9 +48,10 @@ func run():
 	var dev = root.get_node("/root/DevMode")
 	dev.enabled = false
 
-	for id in ["teknium", "turbofit", "doge_man", "ggb", "don_piedro", "flownium", "fleety", "quark"]: check(U.is_playable(id), "starter %s playable on a fresh save" % id)
+	for id in ["teknium", "turbofit", "doge_v2", "ggb", "don_v2", "flownium", "fleety", "quark"]: check(U.is_playable(id), "starter %s playable on a fresh save" % id)
 	for id in ["witcheer", "mephisto"]: check(U.is_locked(id), "%s locked on a fresh save" % id)
-	check(U.is_playable("don_piedro"), "Don Piedro starts playable")
+	check(U.is_playable("don_v2") and U.is_playable("doge_v2"), "Don Piedro and Doge Man (the rebuilt fighters) start playable")
+	check(U.is_locked("don_piedro") and U.is_locked("doge_man"), "the old Don Piedro and Doge Man are hidden and cannot be unlocked")
 	check(U.next_challenger() == "", "no challenger on a fresh save")
 
 	var arena = load("res://scenes/main.tscn").instantiate()
@@ -60,7 +61,7 @@ func run():
 	await process_frame
 	var row = arena.setup.rows[0]
 	var ids := _option_ids(row.character)
-	check(arena.setup.tiles.has("don_piedro") and not row.character.visible, "visible versus roster includes Don Piedro")
+	check(arena.setup.tiles.has("don_v2") and not arena.setup.tiles.has("don_piedro") and not arena.setup.tiles.has("doge_man") and not row.character.visible, "visible versus roster includes Don Piedro once, as the rebuilt fighter")
 	check(ids.get("mephisto", {}).get("disabled", false) and ids.mephisto.text == "??? (Locked)", "Mephisto shows ??? (Locked) in versus")
 	check(not ids.get("teknium", {"disabled": true}).disabled, "Teknium selectable in versus")
 	for r in arena.setup.rows:
@@ -119,12 +120,12 @@ func run():
 	var story_ids := _option_ids(arena.story_character)
 	check(story_ids.has("ggb") and not story_ids.ggb.disabled, "unlocked GGB is a Story hero")
 	check(story_ids.get("witcheer", {}).get("disabled", false) and not story_ids.get("mephisto", {}).get("disabled", true), "Witcheer locked and earned Mephisto available in Story")
-	check(story_ids.has("don_piedro") and not story_ids.don_piedro.disabled, "Don Piedro available as a Story hero")
+	check(story_ids.has("don_v2") and not story_ids.don_v2.disabled and not story_ids.has("don_piedro") and not story_ids.has("doge_man"), "Don Piedro (rebuilt) available as a Story hero; the old pair are not listed")
 	for i in arena.story_character.item_count:
 		if arena.story_character.get_item_metadata(i) == "teknium": arena.story_character.select(i)
 	arena.story_action.pressed.emit()
 	await process_frame
-	check(arena.story_route == ["bobo", "don_piedro", "witcheer", "ggb", "turbofit", "doge_man"], "Teknium route skips Teknium; rejected Mephisto boss absent")
+	check(arena.story_route == ["bobo", "don_v2", "witcheer", "ggb", "turbofit", "doge_v2"], "Teknium route skips Teknium, meets the rebuilt Don Piedro and Doge Man; rejected Mephisto boss absent")
 	for n in arena.story_route.size():
 		var opp: String = arena.story_route[n]
 		if opp == "turbofit":
@@ -181,7 +182,7 @@ func run():
 	_force_result(arena, arena.player_one)
 	check(arena.story_state == "lost" and arena.story_action.text == "RETRY", "loss offers RETRY")
 	arena.story_action.pressed.emit(); await process_frame
-	check(arena.story_encounter == 1 and arena.player_two.character_id == "don_piedro", "retry keeps the current encounter")
+	check(arena.story_encounter == 1 and arena.player_two.character_id == "don_v2", "retry keeps the current encounter")
 
 
 	_wipe()
@@ -199,7 +200,8 @@ func run():
 
 	_wipe()
 	dev.enabled = true
-	check(U.is_playable("mephisto") and U.is_playable("ggb") and U.is_playable("don_piedro"), "Dev Mode unlocks all beta fighters")
+	check(U.is_playable("mephisto") and U.is_playable("ggb") and U.is_playable("don_v2"), "Dev Mode unlocks all beta fighters")
+	check(U.is_locked("don_piedro") and U.is_locked("doge_man"), "Dev Mode does not bring back the hidden old pair")
 	check(U.next_challenger() == "", "no challengers in Dev Mode")
 	dev.enabled = false
 	arena.queue_free()

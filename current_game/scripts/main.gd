@@ -58,7 +58,7 @@ var heavy_bag_mode: Node   # Heavy Bag mini-game round (null outside the mini-ga
 const Unlocks = preload("res://scripts/unlocks.gd")
 
 
-const STORY_ORDER := ["bobo", "don_piedro", "witcheer", "ggb", "turbofit", "doge_man", "teknium"]
+const STORY_ORDER := ["bobo", "don_v2", "witcheer", "ggb", "turbofit", "doge_v2", "teknium"]
 const StoryCredits = preload("res://scripts/story_credits.gd")
 var story_route: Array = []
 

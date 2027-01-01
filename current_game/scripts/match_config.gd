@@ -1,7 +1,7 @@
 extends RefCounted
 
-const CHARACTERS := ["teknium", "doge_man", "ggb", "turbofit", "don_piedro", "witcheer", "mephisto", "bobo", "flownium", "fleety", "quark", "nous_girl", "adolan", "arts_bro", "glitchwave", "gottz", "tinuviel", "realtimeuk", "sahil", "sidbin", "tunacookie", "user123321", "gille", "coffeeblender", "cthulhu", "sudonightwing", "emo", "doge_v2", "don_v2"]
-const NAMES := ["Teknium", "Doge Man", "GGB", "TurboFit", "Don Piedro", "Witcheer", "Mephisto", "Hermes Crab", "Flownium", "Fleety", "Quark", "Nous Girl", "Adolan", "Arts Bro", "Glitchwave", "GottZ", "Tinuviel", "RealtimeUK", "Sahil", "Sidbin", "TunaCookie", "User123321", "Gille", "CoffeeBlender", "Cthulhu", "SudoNightwing", "Emozilla", "New Doge Man", "New Don Piedro"]
+const CHARACTERS := ["teknium", "doge_v2", "ggb", "turbofit", "don_v2", "witcheer", "mephisto", "bobo", "flownium", "fleety", "quark", "nous_girl", "adolan", "arts_bro", "glitchwave", "gottz", "tinuviel", "realtimeuk", "sahil", "sidbin", "tunacookie", "user123321", "gille", "coffeeblender", "cthulhu", "sudonightwing", "emo", "doge_man", "don_piedro"]
+const NAMES := ["Teknium", "Doge Man", "GGB", "TurboFit", "Don Piedro", "Witcheer", "Mephisto", "Hermes Crab", "Flownium", "Fleety", "Quark", "Nous Girl", "Adolan", "Arts Bro", "Glitchwave", "GottZ", "Tinuviel", "RealtimeUK", "Sahil", "Sidbin", "TunaCookie", "User123321", "Gille", "CoffeeBlender", "Cthulhu", "SudoNightwing", "Emozilla", "Doge Man", "Don Piedro"]
 const DIFFICULTIES := ["easy", "normal", "hard"]
 const PLAYER_COLORS := [Color("ed6868"), Color("74b9e5"), Color("edc16d"), Color("8eccad")]
 const COSTUMES := {

@@ -10,10 +10,12 @@ const DemoStyle = preload("res://scripts/demo_style.gd")
 const SECONDS := 3.2
 const REVEAL_AT := 1.15
 const PORTRAIT := "res://assets/story_art/vs/fighters/%s/primary.png"
+# The rebuilt Doge Man (doge_v2) is the same design as the old one, so he keeps the old one's picture.
+const SAME_ART := {"doge_v2": "doge_man"}
 
 
 const ACCENT := {
-	"teknium": Color8(56, 196, 126), "doge_man": Color8(218, 58, 48), "ggb": Color8(108, 150, 65),
+	"teknium": Color8(56, 196, 126), "doge_man": Color8(218, 58, 48), "doge_v2": Color8(218, 58, 48), "ggb": Color8(108, 150, 65),
 	"ice_mage": Color8(58, 114, 150), "turbofit": Color8(108, 79, 53), "witcheer": Color8(168, 50, 52),
 	"mephisto": Color8(218, 126, 74), "bobo": Color8(176, 40, 36),
 }
@@ -102,14 +104,14 @@ static func display(id: String) -> String:
 	return load("res://scripts/roster.gd").display_name(id).replace(" (Prototype)", "").to_upper()
 
 func _set_card(art: TextureRect, id: String, on_left: bool) -> void:
-	var path := PORTRAIT % id
+	var path := PORTRAIT % SAME_ART.get(id, id)
 	art.texture = load(path) if ResourceLoader.exists(path) else null   # Ice Mage: no picture (Mike)
 	art.flip_h = (id not in DRAWN_ON_LEFT) if on_left else (id in DRAWN_ON_LEFT)
 
 func play(hero: String, opponent: String, locked_opponent: bool, step_text: String) -> void:
 	hero_id = hero
 	opponent_id = opponent
-	silhouette = locked_opponent and ResourceLoader.exists(PORTRAIT % opponent)
+	silhouette = locked_opponent and ResourceLoader.exists(PORTRAIT % SAME_ART.get(opponent, opponent))
 	step_label.text = step_text
 	left_band.color = ACCENT.get(hero, Color("466070")).darkened(0.55)
 	right_band.color = ACCENT.get(opponent, Color("466070")).darkened(0.55)

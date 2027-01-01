@@ -1,6 +1,6 @@
 extends SceneTree
 var failures := 0
-const RELEASED = ["teknium", "doge_man", "ggb", "turbofit", "don_piedro", "witcheer", "mephisto", "bobo", "flownium", "fleety", "quark", "nous_girl"]
+const RELEASED = ["teknium", "doge_v2", "ggb", "turbofit", "don_v2", "witcheer", "mephisto", "bobo", "flownium", "fleety", "quark", "nous_girl"]
 func check(ok: bool, text: String):
  if not ok: failures += 1; printerr("FAIL: " + text)
  else: print("ok ", text)
@@ -37,6 +37,17 @@ func run():
  await process_frame
  check(not arena.setup.tiles.has(ghost), "unfinished newcomer has no card")
  check(arena.setup.tiles["bobo"].get_node("Name").text.to_upper() == "HERMES CRAB", "Bobo's card is named Hermes Crab")
+ # Mike 1-1: the rebuilt Doge Man (doge_v2) and Don Piedro (don_v2) replace the old pair (doge_man, don_piedro) for players.
+ var scope = load("res://scripts/release_scope.gd")
+ for swap in [["doge_man", "doge_v2", "DOGE MAN"], ["don_piedro", "don_v2", "DON PIEDRO"]]:
+  check(scope.hidden(swap[0]) and not arena.setup.tiles.has(swap[0]) and not swap[0] in load("res://scripts/roster.gd").ids(), "old fighter hidden: no card, not in the roster: " + swap[0])
+  check(arena.setup.tiles[swap[1]].get_node("Name").text.to_upper() == swap[2], "the rebuilt fighter's card carries the plain name: " + swap[2])
+  check(arena.setup.ORDER.filter(func(id): return arena.setup.display_name(id).to_upper() == swap[2]).size() == 1, "exactly one card named " + swap[2])
+ check(arena.setup.ORDER.find("doge_v2") == 1 and arena.setup.ORDER.find("don_v2") == 7, "the rebuilt pair stand in the old pair's places")
+ check(arena.Config.default_slots().all(func(s): return not scope.hidden(s.character)) and arena.Config.default_slots()[1].character == "doge_v2", "no hidden fighter in the default line-up; the default opponent is the rebuilt Doge Man")
+ var from_code = arena.Config.default_slots(); from_code[1].character = "doge_man"; from_code[2].character = "don_piedro"
+ for s in from_code: s.costume = arena.Config.default_costume(s.character)
+ check(arena.Config.validate(from_code, false).is_empty(), "a match with the hidden old pair can still be started from code (their own tests do)")
  for id in RELEASED: check(arena.setup.tiles.has(id) and not arena.setup.tiles[id].disabled, "card selectable: " + id)
  arena.open_story();check(not arena.story_panel.visible, "legacy Story opener blocked in release")
  var selected = arena.setup.rows[0].character
