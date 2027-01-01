@@ -4,11 +4,11 @@
 
 **A local platform fighter set in the Nous Research Cinematic Universe.** Pick a fighter, build damage, and knock your opponent offstage. The fighters and arenas are 3D; the fight stays on a 2D plane.
 
-<a href="https://legends.123mikeyd.com/v0.7.5/"><img src="images/play_browser_button.svg" width="900" alt="Play v0.7.5 in your browser"></a>
+<a href="https://legends.123mikeyd.com/v0.8/"><img src="images/play_browser_button.svg" width="900" alt="Play v0.8 in your browser"></a>
 
-**v0.7.5 alpha** · 10 fighters · 6 arenas · 670 MB download, saved for next time · Desktop browser with WebGL 2 recommended
+**v0.8 alpha** · 25 fighters · 6 arenas · [Download size](https://legends.123mikeyd.com/v0.8/build.json) · cached after first play · Desktop browser with WebGL 2 recommended
 
-[Move guide](https://legends.123mikeyd.com/v0.7.5/guide.html) · [What's new](https://github.com/123mikeyd/nrcu-platform-fighter/releases/tag/v0.7.5) · [Meet the cast](https://123mikeyd.github.io/Nous_Research_Cinematic_Universe/library/)
+[Move guide](https://legends.123mikeyd.com/v0.8/guide.html) · [What's new](https://github.com/123mikeyd/nrcu-platform-fighter/releases/tag/v0.8) · [Meet the cast](https://123mikeyd.github.io/Nous_Research_Cinematic_Universe/library/)
 
 </div>
 
@@ -49,7 +49,7 @@ For a match intro, choose **Fortress** with human **Teknium as P1** against GGB,
 [Report a playtest issue](https://github.com/123mikeyd/nrcu-platform-fighter/issues/new/choose). Include your browser and device, both fighters, the arena, and the input that triggered the problem. It has been tested in desktop Chrome. Phones, slower computers and long sessions have not been tested.
 
 - [Playtest checklist](TESTING.md) · [Web build notes](WEB_BUILD.md) · [Game source](current_game)
-- [Live build identity](https://legends.123mikeyd.com/v0.7.5/build.json)
+- [Live build identity](https://legends.123mikeyd.com/v0.8/build.json)
 
 ## Credits
 

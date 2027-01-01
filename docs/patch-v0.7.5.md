@@ -1,3 +1,5 @@
+> Old version, kept as history. [Play the current version, v0.8](https://legends.123mikeyd.com/v0.8/).
+
 # v0.7.5 alpha
 
 **[Play in your browser](https://legends.123mikeyd.com/v0.7.5/)** · [Move guide](https://legends.123mikeyd.com/v0.7.5/guide.html)

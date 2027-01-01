@@ -1,6 +1,6 @@
-# How to play v0.7.5
+# How to play v0.8
 
-[Play the game](https://legends.123mikeyd.com/v0.7.5/) · [What's new](docs/patch-v0.7.5.md)
+[Play the game](https://legends.123mikeyd.com/v0.8/) · [What's new](docs/patch-v0.8.md)
 
 ## Buttons
 

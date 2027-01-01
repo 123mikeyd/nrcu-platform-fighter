@@ -7,7 +7,7 @@ concurrency:
   group: github-pages
   cancel-in-progress: false
 env:
-  GAME_URL: https://legends.123mikeyd.com/v0.7.5/
+  GAME_URL: https://legends.123mikeyd.com/v0.8/
 jobs:
   package:
     if: github.ref == 'refs/heads/main'

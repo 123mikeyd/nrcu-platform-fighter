@@ -1,10 +1,10 @@
-> Old version, kept as history. [Play the current version, v0.7.5](https://legends.123mikeyd.com/v0.7.5/).
+> Old version, kept as history. [Play the current version, v0.8](https://legends.123mikeyd.com/v0.8/).
 
 # NRCU v0.3 — Unfinished Alpha Playtest
 
 ## Play now — Windows
 
-[Play the current version, v0.7.5](https://legends.123mikeyd.com/v0.7.5/)
+[Play the current version, v0.8](https://legends.123mikeyd.com/v0.8/)
 
 Extract everything, open `NRCU-Alpha`, then run `NRCU.exe` with `NRCU.pck` beside it. Windows 64-bit; this is not a browser build. The executable is unsigned. Keep the bundled Godot and font notices.
 

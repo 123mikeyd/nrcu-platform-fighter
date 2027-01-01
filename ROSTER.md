@@ -1,6 +1,6 @@
 # The roster
 
-Ten fighters, all available from the start. [Full move list](CONTROLS.md).
+25 fighters, all available from the start. [Full move list](CONTROLS.md).
 
 ---
 
@@ -138,9 +138,9 @@ A determined, pensive young woman with orange hair — and the shadow guardian s
 
 ---
 
-<img src="current_game/assets/character_select/fleety_full.png" align="left" height="300" alt="Fleety — new in v0.7.5">
+<img src="current_game/assets/character_select/fleety_full.png" align="left" height="300" alt="Fleety">
 
-### Fleety — new in v0.7.5
+### Fleety
 
 **Playstyle:** kickboxer who spends what he earns
 - **Business Casual** (F): an elbow, then kicks
@@ -153,9 +153,9 @@ A determined, pensive young woman with orange hair — and the shadow guardian s
 
 ---
 
-<img src="current_game/assets/character_select/quark_full.png" align="left" height="300" alt="Quark — new in v0.7.5">
+<img src="current_game/assets/character_select/quark_full.png" align="left" height="300" alt="Quark">
 
-### Quark — new in v0.7.5
+### Quark
 
 **Playstyle:** sets up energy rings, then moves between them
 - **Quantum Leap** (↑+G) leaves three rings behind
