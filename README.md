@@ -22,7 +22,7 @@ Local matches support up to four players and teams. There is no online multiplay
 
 ### Fighters
 
-**Teknium, Doge Man, GGB, Sovthpaw, Don Piedro, Witcheer, Mephisto, Hermes Crab, Flownium, Fleety, Quark, Nous Girl, Adolan, Arts Bro, Glitchwave, GottZ, Tinuviel, RealtimeUK, Sahil, Sidbin, Gille, CoffeeBlender, Cthulhu, SudoNightwing and Emozilla.** Every one is available from the start. [Meet them in the roster](ROSTER.md).
+**Teknium, Mikey D, GGB, Sovthpaw, Don Piedro Savastano, Witcheer, Mephisto, Hermes Crab, Flownium, Fleety, Quark, Nous Girl, Adolan, Arts Bro, Glitchwave, GottZ, Tinuviel, RealtimeUK, Sahil, Sidbin, Gille, CoffeeBlender, Cthulhu, SudoNightwing and Emozilla.** Every one is available from the start. [Meet them in the roster](ROSTER.md).
 
 ### Arenas
 
@@ -30,7 +30,7 @@ Local matches support up to four players and teams. There is no online multiplay
 - **Toy Room:** a child's bedroom, with the fighters as toys on the shelves.
 - **Hermes Weaver, Rain Street, Music Hall** and **Flower Meadow.**
 
-For a match intro, choose **Fortress** with human **Teknium as P1** against Doge Man, GGB, Sovthpaw, Don Piedro, Witcheer or Mephisto as P2. Leave P3 and P4 empty and teams off. **Enter or Esc** skips it.
+For a match intro, choose **Fortress** with human **Teknium as P1** against GGB, Sovthpaw, Witcheer or Mephisto as P2. Leave P3 and P4 empty and teams off. **Enter or Esc** skips it.
 
 ### Controls
 

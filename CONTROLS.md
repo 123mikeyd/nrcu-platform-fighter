@@ -36,7 +36,7 @@ before the white flash cancels
 ↔+G Shadow Kick · ↑+G Holy Ignition (aim it)  
 ↓+G Holy Hand Grenade; fresh ↓+G detonates
 
-### Doge Man
+### Mikey D
 
 F Six Piece (press 6×) · ↔+F Shake  
 Run ↔+F Shoulder Check · ↑+F Beg  
@@ -94,7 +94,7 @@ G Cane Boomerang: hits going out and coming back
 Cane away: F boxes instead  
 ↔+G Coin Toss · ↑+G Air Swim · ↓+G Absorb
 
-### Don Piedro
+### Don Piedro Savastano
 
 F Chest Chops (hold F: five chops)  
 ↔+F Ki Palm · run ↔+F Lariat (both sides)  

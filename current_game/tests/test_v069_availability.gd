@@ -39,7 +39,7 @@ func run():
  check(arena.setup.tiles["bobo"].get_node("Name").text.to_upper() == "HERMES CRAB", "Bobo's card is named Hermes Crab")
  # Mike 1-1: the rebuilt Doge Man (doge_v2) and Don Piedro (don_v2) replace the old pair (doge_man, don_piedro) for players.
  var scope = load("res://scripts/release_scope.gd")
- for swap in [["doge_man", "doge_v2", "DOGE MAN"], ["don_piedro", "don_v2", "DON PIEDRO"]]:
+ for swap in [["doge_man", "doge_v2", "MIKEY D"], ["don_piedro", "don_v2", "DON PIEDRO SAVASTANO"]]:
   check(scope.hidden(swap[0]) and not arena.setup.tiles.has(swap[0]) and not swap[0] in load("res://scripts/roster.gd").ids(), "old fighter hidden: no card, not in the roster: " + swap[0])
   check(arena.setup.tiles[swap[1]].get_node("Name").text.to_upper() == swap[2], "the rebuilt fighter's card carries the plain name: " + swap[2])
   check(arena.setup.ORDER.filter(func(id): return arena.setup.display_name(id).to_upper() == swap[2]).size() == 1, "exactly one card named " + swap[2])

@@ -51,10 +51,10 @@ func run():
 	arena.story_action.pressed.emit()
 	await process_frame
 	check(not arena.victory_screen.visible and not arena.story_result_bar.visible and arena.story_title.visible, "next briefing returns to the full panel")
-	check(arena.story_title.text == "STORY 02 / DON PIEDRO" and arena.story_opponent() == "don_v2", "briefing 2 is Don Piedro, the rebuilt fighter")
+	check(arena.story_title.text == "STORY 02 / DON PIEDRO SAVASTANO" and arena.story_opponent() == "don_v2", "briefing 2 is Don Piedro, the rebuilt fighter")
 	arena.story_action.pressed.emit()
 	await process_frame
-	check(vs.visible and not vs.silhouette and vs.right_name.text == "DON PIEDRO" and arena.player_two.character_id == "don_v2", "Don is the next named available opponent")
+	check(vs.visible and not vs.silhouette and vs.right_name.text == "DON PIEDRO SAVASTANO" and arena.player_two.character_id == "don_v2", "Don is the next named available opponent")
 
 	vs.skip()
 	arena._cancel_ready()
@@ -75,7 +75,7 @@ func run():
 		if arena.story_video.active: arena.story_video.skip()
 		vs.skip()
 	check(arena.player_two.character_id == arena.story_route.back() and arena.player_two.character_id != "mephisto", "last retained encounter matches route; rejected boss absent")
-	check(arena.story_route.back() == "doge_v2" and vs.opponent_id == "doge_v2" and vs.right_name.text == "DOGE MAN" and vs.right_art.texture != null, "the last opponent is the rebuilt Doge Man, under the plain name, with Doge Man's picture on the VS card")
+	check(arena.story_route.back() == "doge_v2" and vs.opponent_id == "doge_v2" and vs.right_name.text == "MIKEY D" and vs.right_art.texture != null, "the last opponent is the rebuilt Doge Man, under the plain name, with Doge Man's picture on the VS card")
 	check(not "doge_man" in arena.story_route and not "don_piedro" in arena.story_route, "the old Doge Man and Don Piedro are not Story opponents")
 	arena._cancel_ready()
 	_force_result(arena, arena.player_two)

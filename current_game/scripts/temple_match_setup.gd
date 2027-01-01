@@ -124,6 +124,34 @@ func style_plate_label(l: Label, font_size: int, shadow: Color) -> void:
 	l.uppercase = true; l.clip_text = true
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT; l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
+func fit_plate_label(l: Label, font_size: int) -> void:
+	# The largest size, from font_size down, at which the whole name fits its plate. The plates clip, and
+	# "Don Piedro Savastano" is wider than a four-player card at the usual size. 8 px spare for the slant and shadow.
+	var size := font_size
+	while size > 12 and f_imp.get_string_size(l.text.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > l.size.x - 8.0: size -= 1
+	l.add_theme_font_size_override("font_size", size)
+
+func name_lines(text: String, font_size: int, width: float) -> PackedStringArray:
+	# The words of a name laid out the way a wrapping label does it: each line takes as many words as fit in `width`.
+	var lines := PackedStringArray()
+	var line := ""
+	for word in text.split(" ", false):
+		var longer: String = word if line == "" else line + " " + word
+		if line != "" and f_imp.get_string_size(longer, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > width:
+			lines.append(line); line = word
+		else: line = longer
+	if line != "": lines.append(line)
+	return lines
+
+func name_width(nm: Label) -> float:
+	# The width of a tile's name as it is drawn: its one line, or the widest of its wrapped lines.
+	var font_size := nm.get_theme_font_size("font_size")
+	var text := nm.text.to_upper()
+	var widest := 0.0
+	for line in (name_lines(text, font_size, nm.size.x) if nm.autowrap_mode != TextServer.AUTOWRAP_OFF else PackedStringArray([text])):
+		widest = maxf(widest, f_imp.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
+	return widest
+
 func place_plate(d: Dictionary, rect: Rect2) -> void:
 	d.root.position = rect.position; d.root.size = rect.size
 	d.root.pivot_offset = rect.size * 0.5; d.root.rotation = deg_to_rad(-2.2)
@@ -255,6 +283,11 @@ func _build_fighter_page() -> void:
 		if two_rows:   # the largest size at which the whole name fits its tile
 			font_size = 14
 			while font_size > 8 and f_imp.get_string_size(nm.text.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > tile_width - 12: font_size -= 1
+		var wrap: bool = two_rows and not faces and font_size < 9 and nm.text.contains(" ")
+		if wrap:   # too long for one readable line (Don Piedro Savastano on an 80 px tile): two lines of 10 px, and a bar tall enough for both
+			font_size = 10; name_h = 26.0
+			nm.add_theme_constant_override("line_spacing", -4)   # a 10 px line is 14 tall; the two lines sit 10 apart
+		nm.autowrap_mode = TextServer.AUTOWRAP_WORD if wrap else TextServer.AUTOWRAP_OFF
 		nm.add_theme_font_override("font", f_imp); nm.add_theme_font_size_override("font_size", font_size)
 		nm.uppercase = true; nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; nm.clip_text = true
 		# after the font and the clipping: a label cannot be made narrower than its text until it may clip
@@ -478,7 +511,7 @@ func _apply_cards() -> void:
 			full.position = Vector2(centre - full.size.x * 0.5, floor_y - full.size.y)
 		place_plate(c.plate, Rect2(-3, 239.0 if two else 270.0, w + 6, 46))
 		c.plate.label.text = display_name(shown)
-		c.plate.label.add_theme_font_size_override("font_size", {2: 36, 3: 32, 4: 28}[n])
+		fit_plate_label(c.plate.label, {2: 36, 3: 32, 4: 28}[n])
 		c.plate.label.self_modulate.a = 1.0 if shown == id else 0.6
 		# costume row
 		var cy := 288.0 if two else 319.0
@@ -625,7 +658,7 @@ func _build_squad() -> void:
 		var big := h >= 80.0
 		var title := Label.new(); title.text = display_name(id); title.position = Vector2(tx, (h * 0.5 - 37.0) if big else (h * 0.5 - 30.0)); title.size = Vector2(440 - tx - 10, 34)
 		title.mouse_filter = Control.MOUSE_FILTER_IGNORE; row.add_child(title)
-		style_plate_label(title, 28 if big else 24, PG[i][1])
+		style_plate_label(title, 28 if big else 24, PG[i][1]); fit_plate_label(title, 28 if big else 24)
 		var human: bool = rows[i].kind.selected == 0
 		var who: String = ("HUMAN · " + rows[i].device.get_item_text(rows[i].device.selected)) if human else ("CPU · " + rows[i].difficulty.get_item_text(rows[i].difficulty.selected))
 		if mode.selected == 1: who += " · TEAM " + "AB"[rows[i].team.selected]

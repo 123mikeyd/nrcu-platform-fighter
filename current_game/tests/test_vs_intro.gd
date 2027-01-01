@@ -32,7 +32,7 @@ func run():
 	var three = slots(["fleety", "quark", "ggb"]); var four = slots(["fleety", "quark", "flownium", "don_piedro"])
 	check(Intro.plan_for(three, false).get("ok", false) and Intro.plan_for(four, false).get("ok", false), "3 and 4 player layouts")
 	check(Intro.plan_for(three, true).get("ok", false) and Intro.plan_for(four, true).get("ok", false), "team layouts")
-	check(Intro.plan_for(slots(["doge_v2", "don_v2"]), false).get("ok", false) and Intro.Screen.roster_entry("doge_v2").display_name == "DOGE MAN" and Intro.Screen.roster_entry("don_v2").display_name == "DON PIEDRO", "the rebuilt Doge Man and Don Piedro get the VS screen, with the old pair's pictures and names")
+	check(Intro.plan_for(slots(["doge_v2", "don_v2"]), false).get("ok", false) and Intro.Screen.roster_entry("doge_v2").display_name == "MIKEY D" and Intro.Screen.roster_entry("don_v2").display_name == "DON PIEDRO SAVASTANO", "the rebuilt pair get the VS screen under their own names (MIKEY D, DON PIEDRO SAVASTANO), with the old pair's pictures")
 	var odd = slots(["fleety", "quark"]); odd[1].character = "nobody"
 	check(Intro.begin(root, odd, false) == null, "a fighter without art skips the VS screen instead of blocking")
 	m = load("res://scenes/main.tscn").instantiate(); root.add_child(m); await process_frame

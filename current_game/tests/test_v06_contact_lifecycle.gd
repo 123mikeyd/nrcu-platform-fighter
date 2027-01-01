@@ -59,7 +59,7 @@ func run_test():
 	print("STEP 2")
 
 	arena.story_action.pressed.emit(); await frames(1)
-	check(arena.story_state == "ready" and arena.story_title.text == "STORY 02 / DON PIEDRO", "next briefing requires Start")
+	check(arena.story_state == "ready" and arena.story_title.text == "STORY 02 / DON PIEDRO SAVASTANO", "next briefing requires Start")
 	arena.story_action.pressed.emit(); await frames(2); arena.story_vs.skip(); await frames(125)
 	check(arena.player_two.character_id == "don_v2" and arena.player_one.character_id == "turbofit", "Don (the rebuilt fighter) starts with retained hero")
 	arena.player_one.stocks = 1; arena.player_one.global_position = Vector3(0, -40, 0)

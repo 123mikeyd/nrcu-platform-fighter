@@ -20,12 +20,12 @@ The green-haired master of the Nous Research Cinematic Universe and leader of th
 
 ---
 
-<img src="current_game/assets/character_select/doge_v2_full.png" align="left" height="260" alt="Doge Man">
+<img src="current_game/assets/character_select/doge_v2_full.png" align="left" height="260" alt="Mikey D">
 
-### 🐕 Doge Man — Super Shiba
+### 🐕 Mikey D — Super Shiba
 *"Fights with honor. Wins with style."*
 
-Such hero. Much punch. Wow. Doge Man is lightning fast and always one step ahead — a close-range brawler who doesn't throw projectiles… he *is* the projectile. Red suit, gold hood, absolutely zero chill.
+Such hero. Much punch. Wow. Mikey D is lightning fast and always one step ahead — a close-range brawler who doesn't throw projectiles… he *is* the projectile. Red suit, gold hood, absolutely zero chill.
 
 **Playstyle:** rushdown boxer with dog tricks and a counter
 - **Flying Tackle** (↔+G): launches himself like a torpedo
@@ -72,9 +72,9 @@ A rock-and-roll dude and a single father — the NRCU fighter version of Sovthpa
 
 ---
 
-<img src="current_game/assets/character_select/don_v2_full.png" align="left" height="260" alt="Don Piedro">
+<img src="current_game/assets/character_select/don_v2_full.png" align="left" height="260" alt="Don Piedro Savastano">
 
-### Don Piedro
+### Don Piedro Savastano
 
 **Playstyle:** wrestler with one ki bar
 - **Chest Chops** (hold F), **Ki Palm** (↔+F) and **Lariat** (run ↔+F)
@@ -403,4 +403,4 @@ A DJ from the 1970s who somehow time-traveled to the present day.
 
 ---
 
-<sub>VS portrait art for Sovthpaw, Doge Man, GGB and Witcheer by [Arts Bro](https://github.com/realartsbro).</sub>
+<sub>VS portrait art for Sovthpaw, Mikey D, GGB and Witcheer by [Arts Bro](https://github.com/realartsbro).</sub>

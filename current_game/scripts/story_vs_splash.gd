@@ -100,6 +100,14 @@ func _name_label(node_name: String, align: HorizontalAlignment, at: Vector2) -> 
 	add_child(l)
 	return l
 
+func _set_name(l: Label, text: String) -> void:
+	# The largest size, from 48 down, at which the name fits the 560 px a card gives it (DON PIEDRO SAVASTANO is 591 at 48).
+	var size := 48
+	var font := l.get_theme_font("font")
+	while size > 24 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > 556.0: size -= 1
+	l.add_theme_font_size_override("font_size", size)
+	l.text = text
+
 static func display(id: String) -> String:
 	return load("res://scripts/roster.gd").display_name(id).replace(" (Prototype)", "").to_upper()
 
@@ -117,8 +125,8 @@ func play(hero: String, opponent: String, locked_opponent: bool, step_text: Stri
 	right_band.color = ACCENT.get(opponent, Color("466070")).darkened(0.55)
 	_set_card(left_art, hero, true)
 	_set_card(right_art, opponent, false)
-	left_name.text = display(hero)
-	right_name.text = "???" if silhouette else display(opponent)
+	_set_name(left_name, display(hero))
+	_set_name(right_name, "???" if silhouette else display(opponent))
 	right_art.modulate = Color(0, 0, 0, 1) if silhouette else Color.WHITE
 	if _motion and _motion.is_valid(): _motion.kill()
 	modulate = Color(1, 1, 1, 0)
@@ -143,7 +151,7 @@ func play(hero: String, opponent: String, locked_opponent: bool, step_text: Stri
 	_motion.parallel().tween_property(vs_mark, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if silhouette:
 		_motion.parallel().tween_property(right_art, "modulate", Color.WHITE, 0.45)
-		_motion.parallel().tween_callback(func(): right_name.text = display(opponent_id)).set_delay(0.12)
+		_motion.parallel().tween_callback(func(): _set_name(right_name, display(opponent_id))).set_delay(0.12)
 	_motion.tween_interval(SECONDS - REVEAL_AT - 0.24 - 0.35)
 	_motion.tween_property(self, "modulate:a", 0.0, 0.35)
 	_motion.tween_callback(_end)

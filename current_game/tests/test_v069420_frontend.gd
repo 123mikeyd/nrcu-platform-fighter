@@ -60,9 +60,9 @@ func run():
  check(arena.setup.tiles.has("bobo") and arena.setup.tiles.size() == shown.size(), "one card for each of the %d released and finished fighters (Hermes Crab included)" % shown.size())
  for id in newcomers: check(arena.setup.tiles.has(id), "newcomer card present: " + id)
  # Mike 1-1: the rebuilt Doge Man (doge_v2) and Don Piedro (don_v2) replace the old pair, who have no card.
- var rebuilt := {"doge_v2": "DOGE MAN", "don_v2": "DON PIEDRO"}
+ var rebuilt := {"doge_v2": "MIKEY D", "don_v2": "DON PIEDRO SAVASTANO"}
  var card_names: Array = arena.setup.tiles.keys().map(func(id): return arena.setup.display_name(id).to_upper())
- check(not arena.setup.tiles.has("doge_man") and not arena.setup.tiles.has("don_piedro"), "the old Doge Man and Don Piedro have no card")
+ check(not arena.setup.tiles.has("doge_man") and not arena.setup.tiles.has("don_piedro"), "the old Doge Man and Don Piedro have no card"); check(["DOGE MAN", "DON PIEDRO", "NEW DOGE MAN", "NEW DON PIEDRO", "TURBOFIT"].all(func(n): return not n in card_names), "no card still carries an old name")
  for id in rebuilt: check(arena.setup.tiles.has(id) and arena.setup.display_name(id).to_upper() == rebuilt[id] and card_names.count(rebuilt[id]) == 1, "exactly one card named %s, and it is %s" % [rebuilt[id], id])
  check(arena.setup.ORDER.find("doge_v2") == 1 and arena.setup.ORDER.find("don_v2") == 7, "the rebuilt pair stand in the old pair's places on the select screen")
  check(arena.setup.rows[1].character.get_selected_metadata() == "doge_v2", "player 2 starts on the rebuilt Doge Man")

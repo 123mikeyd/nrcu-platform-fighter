@@ -216,7 +216,7 @@ func _process(_delta: float) -> void:
     hud_controls.visible = not touch_hud and dev_on
     for i in hud_labels.size():
         hud_labels[i].position.y = 80 if touch_hud else 605
-        hud_labels[i].add_theme_font_size_override("font_size", 22 if touch_hud else 18)
+        hud_labels[i].add_theme_font_size_override("font_size", _hud_font_size(hud_labels[i], 22 if touch_hud else 18))
     bobo_health_bar.position.y = 140 if touch_hud else 653
     for i in range(fighters.size()):
         var fighter = fighters[i]
@@ -227,6 +227,18 @@ func _process(_delta: float) -> void:
         if fighter.get_script().resource_path == "res://scripts/bobo_fighter.gd":
             hud_labels[i].text = "HERMES CRAB\n%d / 400 HP" % ceili(fighter.health)
             bobo_health_bar.value = fighter.health
+
+
+func _hud_font_size(label: Label, size: int) -> int:
+    # A long name with a team tag ("P2  DON PIEDRO SAVASTANO  TEAM B") is wider than the 315 px between two HUD slots:
+    # step the size down until the name line fits. Worked out again only when the line or the usual size changes.
+    var line := label.text.get_slice("\n", 0)
+    var key := "%d|%s" % [size, line]
+    if label.get_meta("hud_fit_key", "") == key: return label.get_meta("hud_fit_size")
+    var font := label.get_theme_font("font")
+    while size > 12 and font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > 300.0: size -= 1
+    label.set_meta("hud_fit_key", key); label.set_meta("hud_fit_size", size)
+    return size
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

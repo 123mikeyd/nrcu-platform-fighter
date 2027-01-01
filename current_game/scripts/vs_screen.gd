@@ -1042,7 +1042,7 @@ func _apply_ink_nameplates(colors: Array) -> void:
 			holder.add_child(label)
 		label.text = str(roster_entry(_left_id if is_left else _right_id).display_name)
 		label.add_theme_font_override("font", UiTokensScript.font("bold"))
-		label.add_theme_font_size_override("font_size", INK_NAME_SIZE)
+		label.add_theme_font_size_override("font_size", ink_name_size(label.text, INK_NAME_SIZE, INK_PLATE_WIDTH * 0.72))
 		label.add_theme_color_override("font_color", Color(1, 1, 1))
 		label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
 		label.add_theme_constant_override("shadow_offset_x", 2)
@@ -1056,6 +1056,13 @@ func _apply_ink_nameplates(colors: Array) -> void:
 			label.position.x = INK_PLATE_WIDTH * 0.21
 		label.use_parent_material = false
 		label.material = _ink_reveal_material(label.size, not is_left, 0.0)
+
+static func ink_name_size(text: String, size: int, width: float) -> int:
+	# The largest size, from `size` down, at which the whole name stays on its brush plate
+	# (DON PIEDRO SAVASTANO is 543 px at 46 and the plate gives a name 317).
+	var font: Font = UiTokensScript.font("bold")
+	while size > 14 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width: size -= 1
+	return size
 
 const INK_UNDERLINE := Color(1.0, 0.93, 0.8)
 
@@ -1143,7 +1150,7 @@ func _apply_family_ink(colors: Array) -> void:
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		label.text = str(roster_entry(fighter_id).display_name)
 		label.add_theme_font_override("font", UiTokensScript.font("bold"))
-		label.add_theme_font_size_override("font_size", int(clampf(h * 0.5, 24.0, INK_NAME_SIZE)))
+		label.add_theme_font_size_override("font_size", ink_name_size(label.text, int(clampf(h * 0.5, 24.0, INK_NAME_SIZE)), w * 0.72))
 		label.clip_text = false
 		label.add_theme_color_override("font_color", Color(1, 1, 1))
 		label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))

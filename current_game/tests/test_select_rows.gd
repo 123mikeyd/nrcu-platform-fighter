@@ -49,9 +49,9 @@ func run():
 		var nm: Label = b.get_node("Name")
 		if plan.rows < 3:
 			var size: int = nm.get_theme_font_size("font_size")
-			var text_w: float = menu.f_imp.get_string_size(nm.text.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+			var text_w: float = menu.name_width(nm)   # the widest line: a name too long for one line wraps to two
 			ok(nm.visible and nm.size.x <= b.size.x - 5.0, "name bar of %s is %.0f wide on a %.0f tile" % [id, nm.size.x, b.size.x])
-			ok(size >= 9 and text_w <= nm.size.x, "name %s does not fit: %d px font, %.0f wide in %.0f" % [nm.text, size, text_w, nm.size.x])
+			ok(size >= 9 and text_w <= nm.size.x and nm.get_line_count() <= 2 and nm.get_visible_line_count() == nm.get_line_count(), "name %s does not fit: %d px font, %.0f wide in %.0f" % [nm.text, size, text_w, nm.size.x])
 		else:
 			ok(not nm.visible and b.tooltip_text != "", "face tile %s shows a name bar or has no tooltip" % id)
 	# rows are centred in the box

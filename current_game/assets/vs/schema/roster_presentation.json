@@ -316,10 +316,10 @@
    58,
    48
   ],
-  "display_name": "DOGE MAN",
+  "display_name": "MIKEY D",
   "primary_asset": "res://assets/story_art/vs/fighters/doge_man/primary.png",
   "echo_asset": "res://assets/story_art/vs/fighters/doge_man/echo.png",
-  "name_asset": "res://assets/story_art/vs/fighters/doge_man/name.png"
+  "name_asset": "res://assets/story_art/vs/fighters/doge_v2/name.png"
  },
  "don_v2": {
   "canonical_side": "left",
@@ -339,9 +339,9 @@
    142,
    40
   ],
-  "display_name": "DON PIEDRO",
+  "display_name": "DON PIEDRO SAVASTANO",
   "primary_asset": "assets/fighters/don_piedro/primary.png",
   "echo_asset": "assets/fighters/don_piedro/echo.png",
-  "name_asset": "assets/fighters/don_piedro/name.png"
+  "name_asset": "assets/fighters/don_v2/name.png"
  }
 }
