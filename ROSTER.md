@@ -32,8 +32,9 @@ Such hero. Much punch. Wow. Mikey D is lightning fast and always one step ahead 
 - **Flame Uppercut** (↑+G): his way back to the stage
 - **Tyson Counter** (↓+G): hit him during the flash and eat a hook
 - **Six Piece** (F, six presses) and **Super Doge Punch** (G), which now works in the air too
-- Dog tricks: **Shake** (↔+F), **Beg** (↑+F), Bark from all fours, and Roll Over, Catch, Dig, Snap and Sit in the air
-- **WOW**: each different move that lands lights one of five pips over his head. At five, his next special is the big version
+- Dog tricks: **Shake** (↔+F), **Beg** (↑+F), **Bark** (↓+F)
+- Air F: **Air Punch** (8, front only). Aim forward for Catch, back for Dig, up for Snap or down for Sit
+- **WOW**: land five different moves to turn on all five lights on his belt buckle. His next special gets a boost and spends them, hit or miss
 - Rebuilt for v0.8 on a new model
 
 <br clear="left">
@@ -76,11 +77,13 @@ A rock-and-roll dude and a single father — the NRCU fighter version of Sovthpa
 
 ### Don Piedro Savastano
 
-**Playstyle:** wrestler with one ki bar
+**Playstyle:** wrestler who charges KI for bigger blasts
 - **Chest Chops** (hold F), **Ki Palm** (↔+F) and **Lariat** (run ↔+F)
 - **RKO** (↔+G), from the ground or the air
-- **Power Up** (hold ↓+G) fills the **Power Level** bar over his head; chops and Ki Palm add a little. His red eyepiece glows with it
-- G fires at once, sized by the bar, and empties it: **Spirit Bomb** on the ground, **Final Flash** in the air
+- **WOO Chop** (↓+F): squat and chop. The crowd joins in on a hit. Hold diagonal down + F for **Bear Trap**
+- Air F: **Single Hurricane**, a spinning kick (7). Aim forward for Double Axe Handle, back for Hip Attack, up for Press or down for Diving Elbow
+- **Power Up** (hold ↓+G) leaves him open. Watch the KI glow on his armor. Chops and Ki Palm also build KI. At full charge his fur turns gold and a blue-white aura flares up
+- G spends all KI. More KI means a bigger blast: **Spirit Bomb** on the ground, **Final Flash** in the air
 - **Blast Off** (↑+G) to get back to the stage
 - Rebuilt for v0.8 on a new model
 

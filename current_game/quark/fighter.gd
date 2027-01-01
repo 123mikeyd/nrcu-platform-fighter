@@ -182,6 +182,7 @@ func _build_visuals() -> void:
             if mat is BaseMaterial3D:
                 mat = mat.duplicate()
                 mat.cull_mode = BaseMaterial3D.CULL_BACK
+                preload("res://scripts/legacy_palettes.gd").dye(mat, "quark", costume_id)
                 mesh.set_surface_override_material(i, mat)
     # Keep the approved source silhouette close to Teknium's visible height.
     model.scale = Vector3.ONE

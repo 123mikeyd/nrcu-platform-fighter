@@ -1,22 +1,22 @@
 extends "res://newcomers/film_base.gd"
 # godot --path . --write-movie out.avi --fixed-fps 60 --resolution 1280x720 -s res://newcomers/don_v2/showcase.gd
-# New Don Piedro's whole kit through real keys in real matches, captioned, with both damage counts on screen.
+# Don Piedro Savastano's whole kit through real keys in real matches, captioned, with both damage counts on screen.
 # Staged (not key presses): where the fighters stand at the start of each shot, the opponent held overhead for
 # Press, and the two hits he takes at the end (the same two the reaction strip uses).
 var tally: Label
 var me
 var foe
 var seen := Vector2.ZERO
-var tall := 4.2          # picture height in metres: his bar sits 2.6 m up and a full Spirit Bomb reaches 4 m
+var tall := 4.2          # picture height in metres: a full Spirit Bomb reaches 4 m
 var rise := 0.75         # how much of his height above the floor the camera follows
 var fresh := 0           # frames left in which a new match's HUD is still being hidden
 var shown                # the match the camera last saw
 func stamp() -> float: return Engine.get_process_frames() / 60.0
 func count() -> void:
 	if not (is_instance_valid(me) and is_instance_valid(foe)): return
-	tally.text = "Don %d%%      Opponent %d%%      POWER LEVEL %d%%" % [int(round(me.damage_percent)), int(round(foe.damage_percent)), int(round(me.ki * 100.0))]
+	tally.text = "Don Piedro Savastano %d%%      Opponent %d%%      KI %d%%" % [int(round(me.damage_percent)), int(round(foe.damage_percent)), int(round(me.ki * 100.0))]
 	var now := Vector2(me.damage_percent, foe.damage_percent)
-	if now.x > seen.x or now.y > seen.y: print("HIT %.2f | %s | Don %.1f | opponent %.1f | bar %.2f" % [stamp(), title.text, now.x, now.y, me.ki])
+	if now.x > seen.x or now.y > seen.y: print("HIT %.2f | %s | Don %.1f | opponent %.1f | KI %.2f" % [stamp(), title.text, now.x, now.y, me.ki])
 	seen = now
 func say(a: String, b := "") -> void:
 	super(a, b); print("CUE %.2f | %s | %s" % [stamp(), a, b])
@@ -63,7 +63,7 @@ func run() -> void:
 	title.position.y = 600; note.position.y = 656
 	tally = label(22, 18, Color.WHITE); title.get_parent().add_child(tally); process_frame.connect(count)
 	tidy()
-	await shot(a, b, 3.0, "NEW DON PIEDRO", "A wrestler with one ki bar. His chop hand stays cocked at his chest"); close = true; await ticks(140)
+	await shot(a, b, 3.0, "DON PIEDRO SAVASTANO", "Arms folded, chin high. Watch his armor as he charges KI"); close = true; await ticks(140)
 	for row in [["RUN", "Hold a direction", false], ["SPRINT", "Double-tap and hold", true]]:
 		await place(a, b, 6.0, 1); say(row[0], row[1]); b.global_position.x = 7.6; a.global_position.x = -7.0; await ticks(25)
 		for leg in [KEY_D, KEY_A]:
@@ -74,7 +74,7 @@ func run() -> void:
 				if (leg == KEY_D and a.global_position.x > 4.5) or (leg == KEY_A and a.global_position.x < -5.0): break
 			key(leg, false); await ticks(24)
 	close = false
-	await shot(a, b, 1.12, "CHEST CHOPS", "F, held: the chops keep coming and the fifth is the big one   3 + 3 + 3 + 3 + 6. Each one that lands feeds the bar")
+	await shot(a, b, 1.12, "CHEST CHOPS", "F, held: the chops keep coming and the fifth is the big one   3 + 3 + 3 + 3 + 6. Each one that lands builds KI")
 	key(KEY_F, true); await ticks(96); key(KEY_F, false); await ticks(70)
 	await shot(a, b, 1.12, "CHEST CHOPS", "F, tapped: one chop, and he is free again at once   3"); await hit(0, 2); await ticks(60)
 	await shot(a, b, 1.9, "KI PALM", "Side + F: his long poke. A pop of ki at the palm shoves them away   9"); await hit(KEY_D); await ticks(75)
@@ -82,7 +82,7 @@ func run() -> void:
 	close = true
 	await shot(a, b, 5.0, "CROUCH", "Hold down: a sumo squat"); key(KEY_S, true); await ticks(100); key(KEY_S, false); await ticks(30)
 	close = false
-	await shot(a, b, 1.12, "BEAR TRAP", "Down + F: both paws clap shut at the ankles, and he stays down   7")
+	await shot(a, b, 1.12, "WOO CHOP", "Down + F: squat and chop. WOO on hit   7. For Bear Trap, hold diagonal down + F")
 	key(KEY_S, true); await ticks(26)
 	for i in 2:
 		key(KEY_F, true); await ticks(3); key(KEY_F, false); await ticks(44)
@@ -92,7 +92,7 @@ func run() -> void:
 		await ticks(1)
 		if absf(a.global_position.x - b.global_position.x) < 2.0: break
 	key(KEY_F, true); await ticks(3); key(KEY_F, false); await ticks(18); key(KEY_D, false); await ticks(60)
-	for row in [["BURST", "Air F: curled up, then thrown open with ki all round him   8", 0, 1.12, 1.0], ["DOUBLE AXE HANDLE", "Air side + F: both fists down like an axe. It spikes   11", KEY_D, 1.12, 0.8], ["DIVING ELBOW", "Air down + F: he drops on them elbow first, then has to get up   11", KEY_S, 0.2, 3.2]]:
+	for row in [["SINGLE HURRICANE", "Air F: one spinning kick   7", 0, 1.12, 1.0], ["DOUBLE AXE HANDLE", "Air side + F: both fists down like an axe. It spikes   11", KEY_D, 1.12, 0.8], ["DIVING ELBOW", "Air down + F: he drops on them elbow first, then has to get up   11", KEY_S, 0.2, 3.2]]:
 		await shot(a, b, row[3], row[0], row[1], row[4]); await hit(row[2]); await ticks(85)
 	await shot(a, b, -1.12, "HIP ATTACK", "Air back + F: he throws himself backward, seat first   11", 0.7); await hit(KEY_A, 14); await ticks(70)
 	await place(a, b, 6.0, 1); say("PRESS", "Air up + F: both palms shoved overhead   9"); b.set_physics_process(false)
@@ -106,20 +106,20 @@ func run() -> void:
 	print("PRESS ", a.last_move, " dmg ", b.damage_percent)
 	b.set_physics_process(true); await ticks(70)
 	# ---- POWER LEVEL ----
-	await shot(a, b, 2.8, "SPIRIT BOMB", "G on the ground, empty bar: small and quick   6"); await special_key(0); await ticks(95)
-	await shot(a, b, 2.8, "POWER UP", "Hold down + G: the bar and his eyepiece fill in 2.2 seconds. He is wide open, and any hit stops it")
+	await shot(a, b, 2.8, "SPIRIT BOMB", "G on the ground, no KI: small and quick   6"); await special_key(0); await ticks(95)
+	await shot(a, b, 2.8, "POWER UP", "Hold down + G: KI lights his armor. At full charge: golden fur and a blue-white aura")
 	await power_up(150); await ticks(45)
 	tall = 5.2
-	say("SPIRIT BOMB", "G on the ground, full bar: the big one. Firing empties the bar, hit or miss   20")
+	say("SPIRIT BOMB", "G on the ground, full KI: the big one. Firing spends all KI, hit or miss   20")
 	await ticks(45); await special_key(0); await ticks(120)
 	tall = 7.0; rise = 0.35      # far enough back to see the beam land
-	await shot(a, b, 5.4, "FINAL FLASH", "G in the air, empty bar: thin, but it still reaches the floor from a jump   7")
+	await shot(a, b, 5.4, "FINAL FLASH", "G in the air, no KI: thin, but it still reaches the floor from a jump   7")
 	await jump_then(func(): await special_key(0)); await ticks(100)
-	await shot(a, b, 5.4, "POWER UP", "Half a bar this time"); await power_up(75); await ticks(40)
-	say("FINAL FLASH", "G in the air, half a bar   13.5"); await ticks(30)
+	await shot(a, b, 5.4, "POWER UP", "Half charge this time"); await power_up(75); await ticks(40)
+	say("FINAL FLASH", "G in the air, half charge   13.5"); await ticks(30)
 	await jump_then(func(): await special_key(0)); await ticks(100)
 	await shot(a, b, 5.4, "POWER UP", "And all of it"); await power_up(150); await ticks(40)
-	say("FINAL FLASH", "G in the air, full bar   20"); await ticks(30)
+	say("FINAL FLASH", "G in the air, full KI   20"); await ticks(30)
 	await jump_then(func(): await special_key(0)); await ticks(120)
 	tall = 5.2; rise = 0.75
 	await shot(a, b, 1.12, "BLAST OFF", "Up + G: his recovery, once per airtime. It takes a close opponent up with him   6"); await special_key(KEY_W); await ticks(120)

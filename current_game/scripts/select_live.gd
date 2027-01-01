@@ -194,6 +194,11 @@ static func load_list(id: String, costume: String) -> Array:
 	if id == "mephisto":
 		out.append("res://assets/mephisto03/mephisto03.glb")
 		out.append("res://assets/shadow_beast_rev003/shadow_beast_rev003.glb")
+	# Preload the same instance-local texture Victory applies on the plinth.
+	if id == "mephisto" or (id in ["quark", "flownium"] and costume != "01"):
+		var key := "flownium_s1" if id == "flownium" else id
+		var dye := "res://assets/legacy_palettes/%s_%s.jpg" % [key, costume]
+		if ResourceLoader.exists(dye): out.append(dye)
 	if Victory.LIBS.has(id): out.append(Victory.LIBS[id])
 	var look: Dictionary = Index.costume(id, costume)
 	var models: Dictionary = load("res://scripts/posed_results.gd").MODELS
@@ -279,8 +284,8 @@ func _build(body: Dictionary) -> void:
 		# setup_rig creates private materials. Keep his eye map, not the attack flash.
 		for mat in guardian.body_materials:
 			mat.set_shader_parameter("backhand_light", 0.0)
-			mat.set_shader_parameter("grade_dark", Color("321a17"))
-			mat.set_shader_parameter("grade_light", Color("80402b"))
+			mat.set_shader_parameter("grade_dark", guardian.RUST)
+			mat.set_shader_parameter("grade_light", guardian.GOLDEN_BROWN)
 			mat.set_shader_parameter("fade_bottom", 0.85)
 			mat.set_shader_parameter("fade_top", 1.45)
 		# The match's setup_effects needs a combat actor. Use only its smoke shader here.
@@ -432,9 +437,9 @@ func _guardian_pose(body: Dictionary, dt: float) -> void:
 		var card: MeshInstance3D = guardian.mist[i]
 		var phase: float = guardian.clock * 0.85 + i * 2.399
 		var u := fposmod(guardian.clock * 0.38 + float(i) / guardian.mist.size(), 1.0)
-		card.position = Vector3(sin(phase) * (0.24 + u * 0.18), u * 0.9 - 0.42, 0.12)
+		card.position = Vector3(sin(phase) * (0.24 + u * 0.18), u * 1.55 - 0.45, 0.18)
 		card.material_override.set_shader_parameter("phase", phase)
-		card.material_override.set_shader_parameter("mist_color", Color(0.34, 0.16, 0.09, 0.65 * sin(u * PI)))
+		card.material_override.set_shader_parameter("mist_color", Color(0.29, 0.14, 0.085, 0.64 * sin(u * PI)))
 
 func _animate(body: Dictionary, delta: float) -> void:
 	if body.has("guardian"): _guardian_pose(body, delta)

@@ -215,7 +215,7 @@ func run() -> void:
 	# the helper set that test_toy_room.gd and test_fortress_city.gd build on, and the facts of the change.
 	await open_game()
 	var Config = load("res://scripts/match_config.gd")
-	check(Config.costume_ids("flownium") == ["01"], "one card: the three looks are stages of Suit Up, not costumes")
+	check(Config.costume_ids("flownium") == ["01", "02", "03", "04"], "one card: the three looks are stages of Suit Up, not costumes")
 	check("bobo" in load("res://scripts/roster.gd").ids() and "flownium" in load("res://scripts/roster.gd").ids(), "Hermes Crab and Flownium are two cards")
 	for look in LOOKS + ["01"]:
 		var s: Array = await start(look)

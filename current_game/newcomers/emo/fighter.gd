@@ -296,7 +296,27 @@ func _fire_air_cushion() -> void:
 	var under := global_position + Vector3(0, 0.1 * size, 0.2)
 	for i in 5: fx._add("puff", 0.30, BREATH, under + Vector3(0.12 * (i - 2) * size, 0, 0), under + Vector3(0.30 * (i - 2) * size, -0.75 * size, 0), Vector3.ONE * 0.10 * size, Vector3.ONE * 0.26 * size, Basis.IDENTITY, 0.015 * i)
 
+# Emblem and tattoo read normally when the fighter faces left.
+var _print_mesh: MeshInstance3D
+var _right_print: Material
+var _left_print: ShaderMaterial
+func _face_prints() -> void:
+	if not _print_mesh:
+		for m in model.find_children("*", "MeshInstance3D", true, false):
+			if not m.mesh or not m.mesh.get_surface_count(): continue
+			var mat = m.get_active_material(0)
+			if not mat is BaseMaterial3D or not mat.albedo_texture: continue
+			_print_mesh = m
+			_right_print = mat
+			_left_print = ShaderMaterial.new()
+			_left_print.shader = preload("res://newcomers/emo/letters.gdshader")
+			_left_print.set_shader_parameter("atlas", mat.albedo_texture)
+			break
+	if _print_mesh and (_print_mesh.get_surface_override_material(0) == _left_print) != (facing < 0):
+		_print_mesh.set_surface_override_material(0, _left_print if facing < 0 else _right_print)
+
 func _physics_process(dt: float) -> void:
+	_face_prints()
 	if counter_hitstop <= 0.0 and hitstun <= 0.0: _drive_special()
 	super(dt)
 	if _taunting(): poses.again()      # the shared taunt moves arms; his stay in his pockets

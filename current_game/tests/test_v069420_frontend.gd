@@ -97,7 +97,8 @@ func run():
    else: check(matched, "actual native material matches " + id + costume)
    if costume == Config.default_costume(id): await capture("match_" + id)
    total += 1
- check(total == 16, "all 16 choices in this matrix spawned: 14 palettes of Teknium, GGB and Witcheer, and the rebuilt Doge Man and Don Piedro (one look each)")
+ for id in ["doge_v2", "don_v2"]: check(Config.costume_ids(id) == ["01", "02", "03", "04"], "four looks for " + id)
+ check(total == 22, "all 22 choices spawned: 14 palettes of Teknium, GGB and Witcheer plus four each for Mikey D and Don Piedro Savastano")
  arena.show_setup()
  await frames(3)
  print("V069420_FRONTEND checks=", checks, " failures=", failures)

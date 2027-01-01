@@ -33,7 +33,7 @@ func shots(a) -> int:
 func run() -> void:
 	var only := OS.get_cmdline_user_args()
 	var foes: Array = roster() if only.is_empty() else Array(only)
-	var ground := {"CHEST CHOP": [0, 3.0], "KI PALM": [1, 9.0], "HEADBUTT": [KEY_W, 10.0], "BEAR TRAP": [KEY_S, 7.0]}
+	var ground := {"CHEST CHOP": [0, 3.0], "KI PALM": [1, 9.0], "HEADBUTT": [KEY_W, 10.0], "WOO CHOP": [KEY_S, 7.0]}
 	for foe in foes:
 		for face in [1, -1]:
 			await launch(ME, foe)
@@ -50,7 +50,7 @@ func run() -> void:
 			await place(a, b, -1.12, face, 0.7)
 			await hit(back(face), 14); await ticks(30)
 			check(a.last_move == "HIP ATTACK" and near(b.damage_percent, 11.0) and a.facing == face, "HIP ATTACK vs %s face %d dmg %.1f did %s" % [foe, face, b.damage_percent, a.last_move])
-			for row in [["BURST", 0, 1.12, 0.8, 8.0], ["DOUBLE AXE HANDLE", 1, 1.12, 0.7, 11.0], ["DIVING ELBOW", KEY_S, 0.12, 3.0, 11.0]]:
+			for row in [["SINGLE HURRICANE", 0, 1.12, 0.8, 7.0], ["DOUBLE AXE HANDLE", 1, 1.12, 0.7, 11.0], ["DIVING ELBOW", KEY_S, 0.12, 3.0, 11.0]]:
 				await place(a, b, row[2], face, row[3])
 				await hit(fwd(face) if row[1] == 1 else row[1]); await ticks(50)
 				check(a.last_move == row[0] and near(b.damage_percent, row[4]), "%s vs %s face %d dmg %.1f did %s" % [row[0], foe, face, b.damage_percent, a.last_move])
@@ -125,7 +125,7 @@ func run() -> void:
 			if row[0] > 0: await hold_power(row[0])
 			await ticks(20)
 			var bar: float = a.ki
-			var bar_drawn: float = a._bar_fill.scale.x
+			var bar_drawn: float = float(a._eye.get_shader_parameter("charge"))
 			await special_key(0)
 			var size := 0.0
 			for i in 90:
@@ -155,7 +155,7 @@ func run() -> void:
 		key(KEY_G, false); key(KEY_S, false); await ticks(30)
 		check(a.ki >= 1.0 and took >= 130, "an empty bar takes %.2f s of holding still to fill" % (took / 60.0))
 		await special_key(0); await ticks(50)
-		check(a.ki == 0.0 and a._bar_fill.scale.x < 0.01, "firing at full empties the bar even on a miss: %.2f" % a.ki)
+		check(a.ki == 0.0 and float(a._eye.get_shader_parameter("charge")) < 0.01, "firing at full empties the bar even on a miss: %.2f" % a.ki)
 		for i in 20:
 			await hold_power(3); await ticks(22)
 		check(a.ki < 0.02, "twenty quick taps of down+G fill nothing: bar %.2f" % a.ki)

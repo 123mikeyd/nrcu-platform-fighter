@@ -125,7 +125,7 @@
   "run": "SHOULDER CHECK",
   "up": "BEG",
   "down": "BARK",
-  "nair": "ROLL OVER",
+  "nair": "AIR PUNCH",
   "fair": "CATCH",
   "bair": "DIG",
   "uair": "SNAP",
@@ -409,37 +409,10 @@
     -10
    ]
   },
-  "ROLL OVER": {
-   "air": true,
-   "duration": 0.5,
-   "hits": [
-    [
-     0.08,
-     0.2,
-     3,
-     1.0,
-     0.3
-    ],
-    [
-     0.22,
-     0.36,
-     6,
-     5.0,
-     0.45
-    ]
-   ],
-   "limb": "Spine2",
-   "offset": [
-    0,
-    0.0
-   ],
-   "radius": 0.6,
-   "around": true,
-   "land": 0.12,
-   "sound": [
-    "spin_swing",
-    -11
-   ]
+  "AIR PUNCH": {
+   "air": true, "duration": 0.416667, "hits": [[0.115,0.255,8,3.8,0.0]],
+   "limb": "LeftHand", "offset": [0.09,0.0], "radius": 0.24, "land": 0.12,
+   "trail": true, "sound": ["swing_heavy",-12]
   },
   "CATCH": {
    "air": true,

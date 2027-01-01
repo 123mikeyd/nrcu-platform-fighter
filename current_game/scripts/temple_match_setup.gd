@@ -271,6 +271,7 @@ func _build_fighter_page() -> void:
 		if child is TextureRect and child != glove: child.hide()   # old badge
 	var temple := art(canvas, "temple_fighters", Rect2(0, 0, 1280, 720), "TempleBackdrop")
 	canvas.move_child(temple, 0)
+	preload("res://assets/select_temple/hermes_wings.gd").mount(temple, 640.0, 14.0)
 	var under := 1   # how many backdrop pictures lie at the bottom of the canvas, under this page's own layers
 	if ORDER.size() > TWO_ROW_MAX:
 		# (larger portraits) Stretch only the empty bay and move the cornice. Keep the title and crest at native size.
@@ -378,6 +379,7 @@ func _build_fighter_page() -> void:
 	go = find_child("StartMatchButton", true, false)
 	go.position = Vector2(560, 658); go.size = Vector2(720, 54)
 	skin(go, "sash_ready")
+	preload("res://assets/select_temple/hermes_wings.gd").mount(go, 348.0, 148.0, true)
 	go.modulate.a = 0.0   # the sash arrives when everyone has picked (_update_ready)
 	go.focus_entered.connect(func(): if not ready_valid: _focus_tile_quietly.call_deferred())
 	error_label.position = Vector2(560, 658); error_label.size = Vector2(680, 54)
@@ -515,7 +517,29 @@ func shown_costume(i: int) -> String:
 	if id == rows[i].character.get_selected_metadata(): return str(rows[i].costume.get_selected_metadata())
 	return str(costume_memory[i].get(id, Config.default_costume(id)))
 
+# Sample the changing fabric, not the unchanged hair, armour or Guardian in a preview.
+const FABRIC_SWATCHES := {
+	"mephisto": {"01": "ee783d", "02": "ce143f", "03": "83e5ee", "04": "8852e4"},
+	"flownium": {"01": "5046a0", "02": "f44232", "03": "1acda0", "04": "fbb832"},
+	"gottz": {"01": "bc842e", "02": "84514a", "03": "eb591c", "04": "90dcff"},
+	"quark": {"01": "c5ac91", "02": "2bb06d", "03": "d94437", "04": "3e8cf9"},
+	"adolan": {"01": "e8be98", "02": "e5314e", "03": "46bfef", "04": "62db99"},
+	"arts_bro": {"01": "302939", "02": "e9314d", "03": "18bf9e", "04": "9152dd"},
+	"glitchwave": {"01": "453847", "02": "e43d35", "03": "43cfea", "04": "99d244"},
+	"tinuviel": {"01": "2c344a", "02": "d73553", "03": "37b177", "04": "9957dd"},
+	"sidbin": {"01": "343854", "02": "db452e", "03": "50b7dc", "04": "56ae57"},
+	"doge_v2": {"01": "cf2937", "02": "8458cf", "03": "31c48d", "04": "dba339"},
+	"don_v2": {"01": "385bb2", "02": "8954cd", "03": "332d42", "04": "f6e9d4"},
+	"gille": {"01": "603845", "02": "d34583", "03": "5da5ef", "04": "36aa63"},
+	"coffeeblender": {"01": "b87843", "02": "99cc4c", "03": "f06b96", "04": "73469e"},
+	"cthulhu": {"01": "a79b50", "02": "304a72", "03": "bf5fdf", "04": "eaae29"},
+	"sudonightwing": {"01": "3168bf", "02": "f042a0", "03": "f28122", "04": "d5d9eb"},
+	"emo": {"01": "f7bc22", "02": "93d931", "03": "f85716", "04": "80d6ff"},
+}
+
 func dot_colour(id: String, costume: String) -> Color:
+	var fabric: Dictionary = FABRIC_SWATCHES.get(id, {})
+	if fabric.has(costume): return Color(str(fabric[costume]))
 	var look: Dictionary = preload("res://newcomers/index.gd").costume(id, costume)
 	if look.has("dot"): return look.dot                       # a fighter may declare its own
 	var baked: Dictionary = SelectData.DOTS.get(id, {})
@@ -1072,6 +1096,7 @@ func _build_stage_page() -> void:
 		if child is Label or child is TextureRect: child.hide()
 	var temple := art(stage_page, "temple_stage", Rect2(0, 0, 1280, 720), "TempleBackdrop")
 	stage_page.move_child(temple, 0)
+	preload("res://assets/select_temple/hermes_wings.gd").mount(temple, 640.0, 14.0)
 	var frame := Panel.new(); frame.name = "StagePreview"; frame.position = Vector2(112, 126); frame.size = Vector2(600, 338)
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.add_theme_stylebox_override("panel", sb(INK, GOLD_LO, 4, 4, Color(0.98, 0.96, 0.91, 0.95), 2))
@@ -1102,6 +1127,7 @@ func _build_stage_page() -> void:
 	var fight: Button = stage_page.get_node("StageGo")
 	fight.position = Vector2(560, 658); fight.size = Vector2(720, 54)
 	skin(fight, "sash_go")
+	preload("res://assets/select_temple/hermes_wings.gd").mount(fight, 346.0, 91.0, true)
 
 func choose_stage(i):
 	super.choose_stage(i)

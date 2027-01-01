@@ -11,14 +11,12 @@ static func m(parts: Array) -> Dictionary:
 	for p in parts: out.merge(p, true)
 	return out
 
-# A wrestler's stance: low and wide, the far paw out in front measuring the distance,
-# the near hand cocked at his chest, ready to chop.
-const COCKED := {"RA": Vector3(0.18, -0.82, 0.54), "RF": Vector3(0.62, 0.40, -0.67), "RH": Vector3(0.35, 0.45, -0.82)}
+# Royal guard: high chest, folded forearms at different heights, weight on the rear boot.
 const STAND := {
-	"hip": Vector2(0.0, -0.09), "lean": 0.14, "twist": -0.16, "yaw": -0.50, "roll": 0.0, "head": -0.08,
-	"LA": Vector3(0.52, -0.60, 0.60), "LF": Vector3(0.93, 0.22, -0.12), "LH": Vector3(0.75, 0.62, -0.1),
-	"RA": Vector3(0.18, -0.82, 0.54), "RF": Vector3(0.62, 0.40, -0.67), "RH": Vector3(0.35, 0.45, -0.82),
-	"LK": Vector3(-0.19, G, 0.21), "RK": Vector3(0.19, G, 0.20)}
+	"hip": Vector2(-0.03,-0.055), "lean": -0.075, "twist": -0.14, "yaw": -0.67, "roll": 0.0, "head": -0.105,
+	"LA": Vector3(0.64,-0.74,0.23), "LF": Vector3(-0.43,0.27,-0.91), "LH": Vector3(-0.75,0.08,-0.67),
+	"RA": Vector3(0.81,-0.54,0.24), "RF": Vector3(0.65,0.14,-0.79), "RH": Vector3(0.43,0.15,-0.89),
+	"LK": Vector3(0.25,G,0.19), "RK": Vector3(-0.27,G,0.22)}
 # A sumo squat: seat almost on his heels, knees wide, both paws open and low.
 const CROUCH := {
 	"hip": Vector2(-0.10, -0.46), "lean": 0.60, "twist": 0.0, "yaw": -0.50, "head": -0.38,
@@ -40,14 +38,14 @@ const SPRAWL := {"hip": Vector2(0, 0), "lean": -0.30, "twist": 0.25, "yaw": -0.5
 	"RA": Vector3(0.70, 0.42, 0.58), "RF": Vector3(0.85, 0.38, 0.36), "RH": Vector3(0.8, 0.5, 0.3),
 	"LK": Vector3(-0.18, 0.34, 0.30), "RK": Vector3(0.40, 0.50, 0.26)}
 # The first jump: fists pumped up to his shoulders, knees lifted. Falling: arms out, feet reaching down.
-const RISE := {"hip": Vector2(0, 0), "lean": 0.10, "twist": 0.0, "yaw": -0.42, "head": -0.14,
-	"LA": Vector3(0.10, -0.42, 0.90), "LF": Vector3(0.74, 0.40, 0.52), "LH": Vector3(0.6, 0.7, 0.3),
-	"RA": Vector3(0.10, -0.42, 0.90), "RF": Vector3(0.74, 0.40, 0.52), "RH": Vector3(0.6, 0.7, 0.3),
-	"LK": Vector3(-0.14, 0.36, 0.20), "RK": Vector3(0.18, 0.46, 0.20)}
-const FALL := {"hip": Vector2(0, 0), "lean": 0.05, "twist": 0.0, "yaw": -0.42, "head": 0.12,
-	"LA": Vector3(-0.10, 0.15, 0.98), "LF": Vector3(0.0, 0.50, 0.86), "LH": Vector3(0, 0.7, 0.7),
-	"RA": Vector3(-0.10, 0.15, 0.98), "RF": Vector3(0.0, 0.50, 0.86), "RH": Vector3(0, 0.7, 0.7),
-	"LK": Vector3(-0.12, 0.22, 0.24), "RK": Vector3(0.14, 0.28, 0.24)}
+const RISE := {"hip": Vector2.ZERO, "lean": -0.10, "twist": 0.19, "yaw": -0.65, "head": -0.10,
+	"LA": Vector3(-0.48,-0.74,0.48), "LF": Vector3(-0.42,-0.84,0.3), "LH": Vector3(-0.3,-0.94,0.15),
+	"RA": Vector3(-0.22,-0.78,0.62), "RF": Vector3(0.88,0.42,-0.26), "RH": Vector3(0.89,0.43,-0.21),
+	"LK": Vector3(-0.24,0.18,0.16), "RK": Vector3(0.17,0.58,0.23), "LP": 0.83, "RP": 0.57, "GW": 1.0}
+const FALL := {"hip": Vector2.ZERO, "lean": -0.04, "twist": -0.10, "yaw": -0.72, "head": 0.16,
+	"LA": Vector3(0.20,-0.73,0.68), "LF": Vector3(0.48,-0.8,0.31), "LH": Vector3(0.42,-0.85,0.32),
+	"RA": Vector3(-0.49,-0.74,0.49), "RF": Vector3(-0.18,-0.87,0.44), "RH": Vector3(-0.16,-0.94,0.27),
+	"LK": Vector3(-0.23,0.32,0.17), "RK": Vector3(0.13,0.17,0.19), "LP": 0.72, "RP": 0.38, "GW": 1.0}
 # The mid-air jump is a small Blast Off: knees snap up, then both boots drive down on a pop of ki, fists down.
 const HOP_UP := {"hip": Vector2(0, 0), "lean": 0.24, "twist": 0.0, "yaw": -0.42, "head": 0.05,
 	"LA": Vector3(-0.20, -0.90, 0.40), "LF": Vector3(-0.10, -0.95, 0.30), "LH": Vector3(0, -1, 0.2),
@@ -67,10 +65,11 @@ const T_ARMS := {"LA": Vector3(0.0, 0.06, 1.0), "LF": Vector3(0.0, 0.04, 1.0), "
 	"RA": Vector3(0.0, 0.06, 1.0), "RF": Vector3(0.0, 0.04, 1.0), "RH": Vector3(0, 0, 1)}
 const FISTS_DOWN := {"LA": Vector3(-0.12, -0.93, 0.36), "LF": Vector3(-0.15, -0.95, 0.27), "LH": Vector3(0, -1, 0),
 	"RA": Vector3(-0.12, -0.93, 0.36), "RF": Vector3(-0.15, -0.95, 0.27), "RH": Vector3(0, -1, 0)}
-const BRACED := {"hip": Vector2(0.0, -0.25), "lean": -0.18, "twist": 0.0, "yaw": -0.86, "head": -0.48,
-	"LA": Vector3(-0.28, -0.80, 0.54), "LF": Vector3(0.55, 0.36, 0.64), "LH": Vector3(0.4, 0.8, 0.4),
-	"RA": Vector3(-0.28, -0.80, 0.54), "RF": Vector3(0.55, 0.36, 0.64), "RH": Vector3(0.4, 0.8, 0.4),
-	"LK": Vector3(-0.29, G, 0.33), "RK": Vector3(0.27, G, 0.32)}
+# Hold the idle boot placements through the charge. Open the chest, keep the gaze level.
+const ROYAL_CHARGE := {"hip": Vector2(-0.03,-0.055), "lean": -0.085, "twist": -0.20, "yaw": -0.67, "head": -0.045,
+	"LA": Vector3(0.16,-0.91,0.42), "LF": Vector3(0.58,-0.79,-0.15), "LH": Vector3(0.53,-0.84,-0.1),
+	"RA": Vector3(-0.52,-0.83,0.20), "RF": Vector3(0.44,-0.89,0.12), "RH": Vector3(0.53,-0.84,0.04),
+	"LK": Vector3(0.25,G,0.19), "RK": Vector3(-0.27,G,0.22)}
 # The RKO. TURN is how far he has turned his back on the opponent (he still shows his front to the camera).
 const TURN := -2.64
 const HOOK := {"yaw": TURN, "twist": 0.0, "lean": -0.12, "head": -0.20, "hip": Vector2(0.05, 0.0),
@@ -85,6 +84,13 @@ const ON_BACK := {"yaw": TURN, "roll": 1.30, "twist": 0.0, "lean": 0.22, "head":
 static func moves() -> Dictionary:
 	return {
 	# ---- F held or pressed: knife-edge chops swung flat across, near hand then far hand ----
+	"WOO CHOP": [[0.0, null],
+		[0.09, m([CROUCH, {"lean": 0.24, "yaw": -0.74, "twist": -0.51, "head": -0.24, "RA": Vector3(-0.84,0.35,0.6), "RF": Vector3(-0.65,0.68,0.38), "RH": Vector3(-0.7,0.6,0.15)}])],
+		[0.155, m([CROUCH, {"lean": 0.17, "yaw": -0.78, "twist": -0.55, "head": -0.20, "RA": Vector3(-0.8,0.2,0.65), "RF": Vector3(-0.8,0.5,0.35), "RH": Vector3(-0.85,0.4,0.15)}])],
+		[0.205, m([CROUCH,L_HIP,{"hip": Vector2(0.12,-0.34), "lean": 0.2, "twist": 0.73, "yaw": -0.36, "head": -0.18, "RA": Vector3(0.90,0.21,0.33), "RF": Vector3(1,0.18,0.05), "RH": Vector3(1,0.09,-0.1)}])],
+		[0.27, m([CROUCH,L_HIP,{"hip": Vector2(0.12,-0.36), "lean": 0.21, "twist": 0.91, "yaw": -0.24, "RA": Vector3(0.94,0.15,-0.22), "RF": Vector3(0.8,0.08,-0.59), "RH": Vector3(0.76,0.05,-0.65)}])],
+		[0.41, m([CROUCH,L_HIP,{"lean": 0.09, "head": -0.45, "twist": 0.62, "RA": Vector3(0.65,0.2,-0.74), "RF": Vector3(-0.2,0.44,-0.84), "RH": Vector3(-0.46,0.36,-0.75)}])],
+		[0.63, null]],
 	"CHEST CHOP": [[0.0, null],
 		[0.045, m([STEP, L_HIP, {"hip": Vector2(0.02, -0.11), "lean": 0.08, "twist": -0.60, "yaw": -0.56, "RA": Vector3(0.28, 0.02, 0.95), "RF": Vector3(0.30, 0.22, -0.92), "RH": Vector3(0.2, 0.2, -0.95)}])],
 		[0.085, m([STEP, L_HIP, {"hip": Vector2(0.13, -0.12), "lean": 0.20, "twist": 0.70, "yaw": -0.40, "head": -0.14, "RA": Vector3(0.86, 0.04, 0.50), "RF": Vector3(0.99, 0.0, 0.12), "RH": Vector3(1, 0, 0.3)}])],
@@ -134,13 +140,12 @@ static func moves() -> Dictionary:
 			"LK": Vector3(-0.03, G, 0.34), "RK": Vector3(0.20, G, 0.33), "LP": 0.0, "RP": 0.0, "GW": 1.0}],
 		[0.42, null]],
 	# ---- air ----
-	# curled up small, then thrown open
-	"BURST": [[0.0, null],
-		[0.085, {"lean": 0.80, "twist": 0.0, "yaw": -0.50, "head": 0.20, "LA": Vector3(0.50, -0.70, 0.40), "LF": Vector3(0.62, 0.10, -0.55), "LH": Vector3(0.3, 0.3, -0.9), "RA": Vector3(0.50, -0.70, 0.40), "RF": Vector3(0.62, 0.10, -0.55), "RH": Vector3(0.3, 0.3, -0.9), "LK": Vector3(0.24, 0.58, 0.16), "RK": Vector3(0.30, 0.62, 0.16)}],
-		[0.135, {"hip": Vector2(0, 0.04), "lean": -0.28, "twist": 0.0, "yaw": -0.66, "head": -0.34, "LA": Vector3(-0.12, 0.52, 0.86), "LF": Vector3(-0.12, 0.58, 0.82), "LH": Vector3(0, 0.6, 0.8), "RA": Vector3(-0.12, 0.52, 0.86), "RF": Vector3(-0.12, 0.58, 0.82), "RH": Vector3(0, 0.6, 0.8), "LK": Vector3(-0.26, 0.24, 0.46), "RK": Vector3(0.30, 0.30, 0.46)}],
-		[0.28, {"hip": Vector2(0, 0.04), "lean": -0.24, "twist": 0.0, "yaw": -0.66, "head": -0.30, "LA": Vector3(-0.12, 0.46, 0.88), "LF": Vector3(-0.12, 0.52, 0.85), "LH": Vector3(0, 0.6, 0.8), "RA": Vector3(-0.12, 0.46, 0.88), "RF": Vector3(-0.12, 0.52, 0.85), "RH": Vector3(0, 0.6, 0.8), "LK": Vector3(-0.24, 0.24, 0.44), "RK": Vector3(0.28, 0.30, 0.44)}],
-		[0.46, null]],
-	# back arched, both fists together, brought down like an axe
+	# Single Hurricane: chamber, sweep the extended boot through one turn, recover.
+	"SINGLE HURRICANE": [[0.0,null],
+		[0.055,m([L_HIP,R_HIP,{"RK":Vector3(0.22,0.68,0.16),"LK":Vector3(-0.18,0.32,0.18),"yaw":-0.52}])],
+		[0.10,m([L_HIP,R_HIP,{"yaw":-0.5,"lean":-0.32,"twist":0.19,"head":0.12,"LK":Vector3(-0.31,0.39,0.18),"RK":Vector3(0.94,1.04,0.17),"RP":0.65,"GW":1.0}])],
+		[0.49,m([L_HIP,R_HIP,{"yaw":-0.5,"lean":-0.32,"twist":0.19,"head":0.12,"LK":Vector3(-0.31,0.39,0.18),"RK":Vector3(0.94,1.04,0.17),"RP":0.65,"GW":1.0}])],
+		[0.60,null]],
 	"DOUBLE AXE HANDLE": [[0.0, null],
 		[0.07, {"lean": -0.50, "twist": 0.0, "yaw": -0.46, "head": -0.20, "grip": 1.0, "clasp": Vector3(0.20, 0.50, 0),
 			"LA": Vector3(0.20, 0.90, 0.40), "LF": Vector3(0.30, 0.80, -0.50), "LH": Vector3(0.3, 0.9, -0.2), "RA": Vector3(0.20, 0.90, 0.40), "RF": Vector3(0.30, 0.80, -0.50), "RH": Vector3(0.3, 0.9, -0.2),
@@ -171,7 +176,7 @@ static func moves() -> Dictionary:
 		[0.66, {"hip": Vector2(0.06, -0.60), "lean": 0.10, "roll": 0.80, "twist": 0.30, "yaw": -0.95, "head": -0.35, "RA": Vector3(0.10, -0.98, 0.16), "RF": Vector3(0.30, 0.92, -0.22), "RH": Vector3(0.2, 0.95, -0.2), "LA": Vector3(-0.45, 0.75, 0.50), "LF": Vector3(-0.60, 0.70, 0.38), "LH": Vector3(-0.6, 0.7, 0.3), "LK": Vector3(-0.70, 0.46, 0.20), "RK": Vector3(-0.50, 0.28, 0.20)}]],
 	# he lands on the elbow and pushes himself up
 	"Mat": [[0.0, {"hip": Vector2(0.10, -0.66), "lean": 0.15, "roll": 1.15, "twist": 0.45, "yaw": -0.74, "head": -0.45, "RA": Vector3(0.25, -0.95, 0.20), "RF": Vector3(0.20, 0.88, -0.42), "RH": Vector3(0, 0.9, -0.4), "LA": Vector3(0.40, -0.30, 0.86), "LF": Vector3(0.92, -0.12, 0.36), "LH": Vector3(1, 0, 0), "LK": Vector3(-0.74, 0.24, 0.22), "RK": Vector3(-0.62, 0.20, 0.22)}],
-		[0.12, {"hip": Vector2(0.10, -0.66), "lean": 0.15, "roll": 1.15, "twist": 0.45, "yaw": -0.74, "head": -0.45, "RA": Vector3(0.25, -0.95, 0.20), "RF": Vector3(0.20, 0.88, -0.42), "RH": Vector3(0, 0.9, -0.4), "LA": Vector3(0.40, -0.30, 0.86), "LF": Vector3(0.92, -0.12, 0.36), "LH": Vector3(1, 0, 0), "LK": Vector3(-0.74, 0.24, 0.22), "RK": Vector3(-0.62, 0.20, 0.22)}],
+		[0.12, {"hip": Vector2(0.10, -0.625), "lean": 0.15, "roll": 1.15, "twist": 0.45, "yaw": -0.74, "head": -0.45, "RA": Vector3(0.25, -0.95, 0.20), "RF": Vector3(0.20, 0.88, -0.42), "RH": Vector3(0, 0.9, -0.4), "LA": Vector3(0.40, -0.30, 0.86), "LF": Vector3(0.92, -0.12, 0.36), "LH": Vector3(1, 0, 0), "LK": Vector3(-0.74, 0.24, 0.22), "RK": Vector3(-0.62, 0.20, 0.22)}],
 		[0.36, null]],
 	# ---- side + G: the RKO ----
 	"RKO": [[0.0, null],
@@ -209,11 +214,11 @@ static func moves() -> Dictionary:
 		[0.12, m([FISTS_DOWN, {"hip": Vector2(0, 0.03), "lean": -0.06, "twist": 0.0, "yaw": -0.56, "head": -0.34, "LK": Vector3(-0.04, 0.150, 0.10), "RK": Vector3(0.05, 0.165, 0.10)}])],
 		[0.48, m([FISTS_DOWN, {"hip": Vector2(0, 0.03), "lean": -0.06, "twist": 0.0, "yaw": -0.56, "head": -0.34, "LK": Vector3(-0.04, 0.150, 0.10), "RK": Vector3(0.05, 0.165, 0.10)}])],
 		[0.62, null]],
-	# braced, head thrown back
-	"Power Up": [[0.0, null],
-		[0.12, BRACED],
-		[0.60, m([BRACED, {"hip": Vector2(0.0, -0.29), "lean": -0.24, "head": -0.52}])],
-		[9.0, m([BRACED, {"hip": Vector2(0.0, -0.29), "lean": -0.24, "head": -0.52}])]],
-	"Power Down": [[0.0, m([BRACED, {"hip": Vector2(0.0, -0.29), "lean": -0.24, "head": -0.52}])],
-		[0.22, null]],
+	# Unfold the arms, then gradually raise the chin. Return to crossed arms on release.
+	"Power Up": [[0.0,null],
+		[0.16,m([ROYAL_CHARGE,{"head":0.085,"lean":-0.025,"LS":0.04,"RS":0.04}])],
+		[0.65,ROYAL_CHARGE],
+		[2.30,m([ROYAL_CHARGE,{"head":-0.105,"lean":-0.11}])],
+		[9.0,m([ROYAL_CHARGE,{"head":-0.105,"lean":-0.11}])]],
+	"Power Down": [[0.0,ROYAL_CHARGE],[0.22,null]],
 	}

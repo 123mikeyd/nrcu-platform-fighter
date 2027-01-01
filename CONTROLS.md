@@ -40,16 +40,16 @@ before the white flash cancels
 
 F Six Piece (press 6×) · ↔+F Shake  
 Run ↔+F Shoulder Check · ↑+F Beg  
-Hold ↓ all fours · ↓+F Bark  
-Air F Roll Over · air ↑+F Snap  
+Hold ↓ to crouch · ↓+F Bark  
+Air F Air Punch (8, front only) · air ↑+F Snap  
 Air forward+F Catch · air back+F Dig  
 Air ↓+F Sit  
 G Super Doge Punch, works in air  
 ↔+G Flying Tackle · ↑+G Flame Uppercut  
 ↓+G Tyson Counter; hit during flash: hook  
-WOW: each different move that lands lights one of  
-five pips over his head. At five his next special  
-is the big version, spent hit or miss.
+WOW: land five different moves to turn on five  
+lights on his belt buckle. Your next special  
+gets a boost and spends them, hit or miss.
 
 ### GGB
 
@@ -98,16 +98,18 @@ Cane away: F boxes instead
 
 F Chest Chops (hold F: five chops)  
 ↔+F Ki Palm · run ↔+F Lariat (both sides)  
-↑+F Headbutt · ↓+F Bear Trap  
-Air F Burst · air ↑+F Press  
+↑+F Headbutt · ↓+F WOO Chop (WOO on hit)  
+Diagonal down + F Bear Trap  
+Air F Single Hurricane (7, spinning kick)  
+Air ↑+F Press  
 Air forward+F Double Axe Handle  
 Air back+F Hip Attack · air ↓+F Diving Elbow  
 G: ground Spirit Bomb / air Final Flash  
 ↔+G RKO, ground or air · ↑+G Blast Off  
-Hold ↓+G Power Up: fills the bar over his head,  
-wide open. Chops and Ki Palm add a little. G  
-fires at once, sized by the bar, and empties it.  
-His red eyepiece glows with the bar.
+Hold ↓+G Power Up: KI lights up his armor.  
+He is wide open. Chops and Ki Palm add KI too.  
+Full KI: golden fur and a blue-white aura.  
+G spends all KI. More KI means a bigger blast.
 
 ### Flownium
 

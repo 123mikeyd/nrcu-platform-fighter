@@ -30,8 +30,8 @@ func run():
 	var menu = preload("res://scripts/temple_match_setup.gd").new()
 	if menu.display_name("flownium") != "Flownium":
 		print("FAIL roster name: ", menu.display_name("flownium")); failures += 1
-	if config.costume_ids("flownium") != ["01"]:
-		print("FAIL one card, no costume picker: ", config.costume_ids("flownium")); failures += 1
+	if config.costume_ids("flownium") != ["01", "02", "03", "04"]:
+		print("FAIL one card, four colours independent of suit stage: ", config.costume_ids("flownium")); failures += 1
 	var texture = menu.figure_texture("flownium", "01")
 	if not texture or texture.get_image().get_used_rect().size.y < 100:
 		print("FAIL select portrait"); failures += 1

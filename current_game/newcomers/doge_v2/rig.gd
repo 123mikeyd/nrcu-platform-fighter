@@ -13,6 +13,7 @@ extends "res://newcomers/rig_poses.gd"
 # superhero landing that ends the Flying Tackle (hero).
 const EXTRA := {"roll": 0.0, "barrel": 0.0, "body": 0.0, "neck": 0.0, "jaw": 0.0, "LS": 0.0, "RS": 0.0}
 var hip_height := 0.98
+var cape
 var guard := {}              # {"RA","RF","RH"}: where the near glove lives
 var guard_hold := 1.0
 var gallop := {}             # {"from": speed, "gather": pose, "stretch": pose, "length": metres per bound}
@@ -38,6 +39,9 @@ var _frame := Basis.IDENTITY
 
 func setup(a) -> void:
 	super(a)
+	cape = preload("res://newcomers/doge_v2/gold_cape.gd").new()
+	a._visual_root.add_child(cape)
+	cape.dye(a.costume_id)
 	for n in ["Spine2", "Neck", "LeftShoulder", "RightShoulder", "Jaw"]:
 		var id := sk.find_bone(H + n)
 		if id >= 0:
@@ -74,6 +78,10 @@ func base_pose(delta: float) -> Dictionary:
 	if not air.is_empty():      # the shared code blends rise into fall by his speed; both are the same pose here
 		rise = air_pose(delta, grounded)
 		fall = rise
+	var old_squat := squat
+	if grounded and actor.move_name == "" and (actor.crouch_held or squat > 0):
+		var sign_down := 1.0 if actor.crouch_held and absf(actor.velocity.x)<0.5 else -1.0
+		squat = old_squat + sign_down*delta*(1.0/0.18-9.0)
 	var pose: Dictionary = super(delta)
 	for key in EXTRA:
 		if not pose.has(key): pose[key] = EXTRA[key]
@@ -142,7 +150,8 @@ func _write(p: Dictionary) -> void:
 		_aim_hand(side, _dir(p[s + "H"], side))
 		_leg(side, p[s + "K"])
 	sk.force_update_all_bone_transforms()
-	_spin_body(p)    # the shared launch tumble (quark/poses.gd)
+	_spin_body(p)
+	cape.drape(actor, _roll)    # the shared launch tumble (quark/poses.gd)
 
 # Arms: the world's frame, or his own once "body" is up.
 func _dir(v: Vector3, side: String) -> Vector3:
@@ -173,3 +182,23 @@ func _turn_in(bone: String, frame: String, axis: Vector3, angle: float) -> void:
 	if absf(angle) < 0.0005: return
 	var f: Basis = sk.get_bone_global_pose(bones[frame]).basis * (rest[frame].basis as Basis).inverse()
 	_turn(bone, (f * axis).normalized(), angle)
+
+# Classic 25-frame walk and 16-frame run at 24fps, with planted feet from the new rig.
+var classic_phase := 0.0
+func _gait(delta: float, speed: float) -> Dictionary:
+	var jog := smoothstep(3.5,4.5,speed)
+	var period := lerpf(25.0,16.0,jog)/24.0
+	classic_phase = fposmod(classic_phase+delta*clampf(speed/lerpf(2.5,7.5,jog),0.55,1.6)/period,1.0)
+	stride = classic_phase
+	var out := super(0.0,speed)
+	var wave := cos(TAU*classic_phase)
+	for side in ["R","L"]:
+		var swing := wave if side=="R" else -wave
+		var arm := -0.24*jog+(0.49+0.48*jog)*swing
+		var fore := arm+lerpf(0.35,1.06+0.32*swing,jog)
+		out[side+"A"] = Vector3(sin(arm),-cos(arm),0.22)
+		out[side+"F"] = Vector3(sin(fore),-cos(fore),0.10)
+		out[side+"H"] = out[side+"F"]
+	out.lean = lerpf(0.04,0.33,jog)
+	out.head = -out.lean*0.55
+	return out

@@ -29,7 +29,7 @@ const OWN_VISUALS := {
 	"quark": "res://scripts/posed_results.gd",
 	"nous_girl": "res://newcomers/costume_results.gd",
 	"mephisto": "res://scripts/posed_results.gd",
-	"flownium": "res://flownium/results.gd",   # his own fighter; the entry's costume is the stage he finished in
+	"flownium": "res://flownium/results.gd",   # his own fighter; suit_stage is the stage he finished in
 }
 
 
@@ -237,7 +237,10 @@ func _make_visual(entry: Dictionary, parent: Node3D, path: String) -> Node3D:
 	if "palette" in visual and entry.has("color"): visual.set("palette", entry.color)
 	if "costume_id" in visual: visual.set("costume_id", "01" if flownium else str(entry.get("costume", "01")))
 	if "character_id" in visual: visual.set("character_id", str(entry.id))
+	if "suit_stage" in visual: visual.suit_stage = int(entry.get("suit_stage", 1))
 	parent.add_child(visual)
+	if entry.id in ["quark", "mephisto"]:
+		preload("res://scripts/legacy_palettes.gd").dress(visual, entry.id, str(entry.get("costume", "01")))
 	if flownium:
 		var look = FlowniumLook.new()
 		look.name = "FlowniumLook"

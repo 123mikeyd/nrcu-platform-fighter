@@ -24,7 +24,7 @@ func land(a, b, face: int, what: String) -> float:
 		"SHAKE": await spot(a, b, 1.12, face); await hit(fwd(face)); await ticks(40)
 		"BEG": await spot(a, b, 1.12, face); await hit(KEY_W); await ticks(44)
 		"BARK": await spot(a, b, 1.12, face); await hit(KEY_S); await ticks(40)
-		"ROLL OVER": await spot(a, b, 1.12, face, 0.8); await hit(0); await ticks(50)
+		"AIR PUNCH": await spot(a, b, 1.12, face, 0.8); await hit(0); await ticks(50)
 		"SIT": await spot(a, b, 0.12, face, 3.0); await hit(KEY_S); await ticks(70)
 		"PUNCH": await spot(a, b, 1.6, face); await special_key(0); await ticks(70)
 		"TACKLE": await spot(a, b, 3.0, face); await special_key(fwd(face)); await ticks(60)
@@ -119,9 +119,9 @@ func air_and_landing() -> void:
 		# an air attack cuts in at once and comes out into it
 		await place(a, b, 6.0, face, 7.5); await ticks(8)
 		await hit(0)
-		var rolled: bool = a.move_name == "ROLL OVER"
+		var rolled: bool = a.move_name == "AIR PUNCH"
 		await ticks(34)
-		check(rolled and a.move_name == "" and not a.is_grounded() and hanging(a), "face %d: Roll Over starts from the air idle and ends back in it" % face)
+		check(rolled and a.move_name == "" and not a.is_grounded() and hanging(a), "face %d: Air Punch starts from the air idle and ends back in it" % face)
 		await ticks(70)
 		# ---- ordinary landings are as they were: no superhero landing, no dust, same wait ----
 		for row in [["a full jump", 0.0, {2: w, 16: wu}, 5], ["a fall from 9 m", 9.0, {}, 5], ["a short hop", 0.0, {2: func(): key(KEY_SPACE, true), 4: func(): key(KEY_SPACE, false)}, 5],
@@ -237,7 +237,7 @@ func run() -> void:
 				await hit(0, 2); await ticks(9)
 			await ticks(60)
 			check(a.last_move == "LIGHTS OUT" and b.damage_percent >= 26.9, "SIX PIECE vs %s face %d dmg %.1f did %s" % [foe, face, b.damage_percent, a.last_move])
-			for row in [["ROLL OVER", 0, 1.12, 0.8], ["CATCH", 1, 1.7, 0.6], ["SIT", KEY_S, 0.12, 3.0]]:
+			for row in [["AIR PUNCH", 0, 1.12, 0.8], ["CATCH", 1, 1.7, 0.6], ["SIT", KEY_S, 0.12, 3.0]]:
 				await place(a, b, row[2], face, row[3])
 				await hit(fwd(face) if row[1] == 1 else row[1]); await ticks(55)
 				check(a.last_move == row[0] and b.damage_percent > 0, "%s vs %s face %d dmg %.1f did %s" % [row[0], foe, face, b.damage_percent, a.last_move])
@@ -271,11 +271,11 @@ func run() -> void:
 		check(a.last_move == "LIGHTS OUT" and b.damage_percent >= 26.9 and a.pips == 2, "the whole Six Piece is one move for WOW: pips %d dmg %.1f" % [a.pips, b.damage_percent])
 		# ---- five different moves arm the big special ----
 		var steps := []
-		for what in ["SHAKE", "BEG", "ROLL OVER"]:
+		for what in ["SHAKE", "BEG", "AIR PUNCH"]:
 			await land(a, b, face, what); steps.append(a.pips)
 		var lit := 0
 		for p in a._pips: lit += int(p.visible)
-		check(steps == [3, 4, 5] and a.armed and a.words_popped == 5 and lit == 5 and a._armed_tag.visible, "five different moves fill five pips and arm the big special: %s armed %s words %d shown %d" % [steps, a.armed, a.words_popped, lit])
+		check(steps == [3, 4, 5] and a.armed and a.words_popped == 5 and lit == 5 and a._belt.is_visible_in_tree(), "five different moves fill five pips and arm the big special: %s armed %s words %d shown %d" % [steps, a.armed, a.words_popped, lit])
 		await land(a, b, face, "SIT")
 		check(a.armed and a.pips == 5 and a.words_popped == 5, "a sixth move adds nothing once it is armed: pips %d words %d" % [a.pips, a.words_popped])
 		# ---- armed survives a miss and being hit ----
@@ -422,11 +422,15 @@ func run() -> void:
 			if absf(a.global_position.x - b.global_position.x) < 2.1: break
 		key(KEY_F, true); await ticks(3); key(KEY_F, false); await ticks(18); key(fwd(face), false); await ticks(24)
 		check(a.last_move == "SHOULDER CHECK" and near(b.damage_percent, 10.0), "running attack is Shoulder Check, dmg %.1f did %s" % [b.damage_percent, a.last_move])
-		# ---- Roll Over: both hits, and it hits behind him too ----
+		# ---- Air Punch: one forward hit, no rear hit ----
 		for side in [1.0, -1.0]:
-			await place(a, b, 0.9 * side, face, 2.2); b.set_physics_process(false); b.position.y = 1.3
-			await hit(0); await ticks(40); b.set_physics_process(true)
-			check(a.last_move == "ROLL OVER" and near(b.damage_percent, 9.0), "Roll Over, opponent %s: both hits land, 3 + 6: dmg %.1f" % ["in front" if side > 0 else "behind", b.damage_percent])
+			# Isolate the falling punch from the previous Shoulder Check's residual body push.
+			await launch("doge_v2", "teknium")
+			a = arena.fighters[0]; b = arena.fighters[1]
+			await place(a, b, 1.12 * side, face, 1.60)
+			check(absf(a.position.x + 1.12 * side * face) < 0.01 and a.velocity.y < 0 and b.is_grounded(), "falling punch starts at intended gap over grounded target")
+			await hit(0); await ticks(40)
+			check(a.last_move == "AIR PUNCH" and near(b.damage_percent, 8.0 if side>0 else 0.0), "Air Punch, opponent %s: dmg %.1f" % ["in front" if side > 0 else "behind", b.damage_percent])
 			await ticks(40)
 		# ---- Sit bounces off a head and lands by itself when it misses ----
 		await place(a, b, 0.12, face, 3.0)
@@ -459,7 +463,7 @@ func run() -> void:
 		key(fwd(face), true); await ticks(26)
 		var glove: float = a.bone_at("RightHand").distance_to(a.bone_at("Head"))
 		key(fwd(face), false); await ticks(40)
-		check(glove < 0.50 and a.poses.gallop_weight < 0.05, "running: the near glove stays up by his cheek (%.2f m from his head)" % glove)
+		check(glove > 0.50 and a.poses.gallop_weight < 0.05, "running: the near arm swings free (%.2f m from his head)" % glove)
 	# a real attack into a real counter
 	await launch("doge_v2", "gottz")
 	a = arena.fighters[0]; b = arena.fighters[1]

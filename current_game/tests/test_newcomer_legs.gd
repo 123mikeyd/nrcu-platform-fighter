@@ -24,9 +24,15 @@ func run() -> void:
 	print("cloth vertices ", verts.size())
 	for face in [1.0, -1.0]:
 		a.facing = face; a._visual_root.scale.x = face
-		for mv in a.poses.moves.keys() + ["@crouch", "@crouch attack"]:
-			var held: bool = mv.begins_with("@"); var clip: String = {"@crouch": "", "@crouch attack": a.kit.slots.down}.get(mv, mv)
-			a.crouch_held = held; a.move_name = clip if held else ""; a.poses.squat = 1.0 if mv == "@crouch attack" else 0.0
+		# Don's diagonal Bear Trap stays low; straight down WOO squats, strikes and rises.
+		var low: String = a.kit.slots.down
+		var held_moves := ["@crouch", "@crouch attack"]
+		if id == "don_v2":
+			low = "BEAR TRAP"
+			held_moves.append("@squat chop")
+		for mv in a.poses.moves.keys() + held_moves:
+			var held: bool = mv.begins_with("@"); var clip: String = {"@crouch": "", "@crouch attack": low, "@squat chop": a.kit.slots.down}.get(mv, mv)
+			a.crouch_held = held; a.move_name = clip if held else ""; a.poses.squat = 1.0 if mv in ["@crouch attack", "@squat chop"] else 0.0
 			var floor_low := 9.0; var floor_what := ""; var head_top := 0.0
 			var knee := 9.0; var knee_at := 0.0; var deep := 0.0; var deep_at := 0.0; var bad := 0; var total := 0
 			a.poses.airy = 1.0 if a.kit.normals.get(clip, {}).get("air", false) else 0.0
@@ -50,6 +56,8 @@ func run() -> void:
 				for n in ["LeftLeg", "RightLeg", "LeftFoot", "RightFoot", "LeftHand", "RightHand"]:
 					var y: float = a.bone_at(n).y - a.global_position.y
 					if y < floor_low: floor_low = y; floor_what = n
+				if mv == "@squat chop" and absf(t - 0.15) < 0.001:
+					check(clip == "WOO CHOP" and a.bone_at("Head").y - a.global_position.y < 1.05, "WOO face %d squats before contact" % face)
 				if held: head_top = maxf(head_top, a.bone_at("Head").y - a.global_position.y) if t > 0.2 else 0.0
 				var pose := []
 				for b in binds: pose.append(sk.get_bone_global_pose(b[0]) * b[1])
@@ -69,7 +77,8 @@ func run() -> void:
 			check(knee > 0.2, "%s face %d knee folds forward, worst %.2f at %.2f" % [mv, face, knee, knee_at])
 			check(elbow > 0.6, "%s face %d elbow folds at the crook, worst %.2f at %.2f" % [mv, face, elbow, elbow_at])
 			check(floor_low > 0.045 or a.poses.airy > 0.0, "%s face %d stays above the floor, lowest %s %.3f" % [mv, face, floor_what, floor_low])
-			if held: check(head_top < 1.05, "%s face %d stays low, head at most %.2f" % [mv, face, head_top])
+			if mv == "@squat chop": check(head_top > 1.25, "WOO face %d rises from squat, head %.2f" % [face, head_top])
+			elif held: check(head_top < 1.05, "%s face %d stays low, head at most %.2f" % [mv, face, head_top])
 			if total > 0: check(deep < 0.03 and bad < total * 0.01, "%s face %d skirt clear of thighs, deepest %.1f cm at %.2f, %.2f%% of samples" % [mv, face, deep * 100, deep_at, 100.0 * bad / total])   # a fighter with no skirt panels has nothing to measure
 	# ---- being launched and the mid-air jump, in a real match, every tick (checklist 3, 4, 28, 29) ----
 	# The same measures as above (knees, elbows, floor, cloth), taken while the launch tumble turns the body

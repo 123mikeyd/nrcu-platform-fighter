@@ -24,8 +24,8 @@ const RUST_TINT=Color(.444,.227,.039) # the old body colour (average of the dono
 # Mike 12-31: "It should be golden brown, and rust colored", then "a bit darker, he is a shadow beast after all".
 # His own skin keeps its detail and is recoloured in two tones.
 const GOLDEN_RUST=true # false: his own grey skin
-const GOLDEN_BROWN=Color(.47,.30,.09) # lit and pale parts
-const RUST=Color(.27,.085,.025) # shaded and dark parts
+const GOLDEN_BROWN=Color("663522") # lit edges; never dyed with the sweater
+const RUST=Color("251714") # shaded and dark parts
 func setup(owner_view):
  view=owner_view
  setup_rig()

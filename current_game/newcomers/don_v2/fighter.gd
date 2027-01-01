@@ -1,7 +1,7 @@
 extends "res://newcomers/kit_fighter.gd"
 ## New Don Piedro: a wrestler with one ki bar.
 ## POWER LEVEL is filled by Power Up (hold down+G, wide open) and a little by every chop that lands. It shows as
-## a bar over his head and as the glow of his red eyepiece. G fires at once and takes its size from the bar:
+## light across his armor and in the red eyepiece. G fires at once and takes its size from the bar:
 ## Spirit Bomb on the ground, Final Flash in the air. Firing empties the bar. No move has a charge of its own.
 
 const KI := Color(0.42, 0.86, 1.0)
@@ -31,11 +31,13 @@ var _orb: MeshInstance3D    # the Spirit Bomb while it is still over his palm
 var _beam: Node3D
 var _beam_clock := -1.0
 var _beam_way := Vector3.RIGHT
-var _bar: Node3D
-var _bar_fill: MeshInstance3D
-var _bar_rim: MeshInstance3D
+var _crown: MeshInstance3D
 var _eye: ShaderMaterial    # lights the red lens of his eyepiece
 var _flash := 0.0
+const ARENA_WOO = preload("res://newcomers/don_v2/woo_b.wav")
+var woo_landed := false
+var diagonal := false
+var _woo: AudioStreamPlayer
 var _slap: AudioStreamPlayer
 var _aura := 0.0
 
@@ -63,10 +65,9 @@ func _setup_poses() -> void:
 	poses.moves = P.moves()
 	poses.low_moves = ["BEAR TRAP"]
 	poses.body_feet = {"LARIAT": true}
-	poses.cocked = P.COCKED
 	poses.bounce_rate = 2.0
 	var run_speed := MOVE_SPEED * float(kit.speed)
-	poses.gait = {"jog": run_speed, "sprint": minf(run_speed * 1.3, 12.0), "bounce": 1.3, "sway": 1.45, "arm": 0.85}
+	poses.gait = {"jog": run_speed, "sprint": minf(run_speed * 1.3, 12.0), "bounce": 0.65, "sway": 0.72, "arm": 0.85}
 
 func _ready() -> void:
 	super()
@@ -79,7 +80,19 @@ func _ready() -> void:
 				_eye.shader = preload("res://newcomers/don_v2/eye_glow.gdshader")
 				_eye.set_shader_parameter("tex", mat.albedo_texture)
 			mat.next_pass = _eye
-	_build_bar()
+	if _eye: _eye.set_shader_parameter("marks", preload("res://newcomers/don_v2/royal_marks.png"))
+	_crown = MeshInstance3D.new()
+	_crown.name = "RoyalFlame"
+	var sheet := QuadMesh.new()
+	sheet.size = Vector2(1.59,1.80)
+	_crown.mesh = sheet
+	var flame := ShaderMaterial.new()
+	flame.shader = preload("res://newcomers/don_v2/crown.gdshader")
+	flame.set_shader_parameter("flame",preload("res://newcomers/don_v2/crown.png"))
+	_crown.material_override = flame
+	_crown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_crown.hide()
+	_visual_root.add_child(_crown)
 	_orb = ORB_LOOK.new()
 	_orb.name = "SpiritBombForming"
 	_orb.top_level = true
@@ -94,36 +107,13 @@ func _ready() -> void:
 	_slap.bus = "SFX"
 	_slap.volume_db = -7.0
 	add_child(_slap)
+	_woo = AudioStreamPlayer.new()
+	_woo.name = "ChopWoo"
+	_woo.bus = "SFX"
+	_woo.volume_db = -7.0
+	add_child(_woo)
 
 # ---------------- POWER LEVEL ----------------
-func _quad(w: float, h: float, color: Color, order: int) -> MeshInstance3D:
-	var q := QuadMesh.new()
-	q.size = Vector2(w, h)
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.no_depth_test = true
-	mat.albedo_color = color
-	mat.render_priority = order
-	var node := MeshInstance3D.new()
-	node.mesh = q
-	node.material_override = mat
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_bar.add_child(node)
-	return node
-
-func _build_bar() -> void:
-	_bar = Node3D.new()
-	_bar.name = "PowerLevel"
-	add_child(_bar)
-	_bar_rim = _quad(1.00, 0.15, Color(1, 1, 1, 0.85), 5)
-	var plate := _quad(0.96, 0.11, Color(0.04, 0.05, 0.09, 0.95), 6)
-	plate.position.z = 0.001
-	_bar_fill = _quad(0.92, 0.07, KI, 7)
-	_bar_fill.position.z = 0.002
-	var half := _quad(0.012, 0.11, Color(1, 1, 1, 0.55), 8)   # the half-way mark
-	half.position.z = 0.003
-
 func add_ki(amount: float) -> void:
 	var was := ki
 	ki = clampf(ki + amount, 0.0, 1.0)
@@ -140,14 +130,14 @@ func _tick_power_level(dt: float) -> void:
 	var full := ki >= 1.0
 	var pulse := 0.5 + 0.5 * sin(frame_clock * 14.0)
 	if _eye: _eye.set_shader_parameter("power", (0.25 + 2.6 * ki + (1.2 * pulse if full else 0.0) + 2.0 * _flash) if live else 0.0)
-	if _bar == null: return
-	_bar.visible = live
-	_bar.position = Vector3(0, 2.60, 0.6)
-	_bar.scale = Vector3.ONE * (1.0 + 0.25 * _flash)
-	_bar_fill.scale.x = maxf(ki, 0.001)
-	_bar_fill.position.x = -0.46 * (1.0 - ki)
-	(_bar_fill.material_override as StandardMaterial3D).albedo_color = GOLD.lerp(Color.WHITE, 0.5 * pulse) if full else KI.lerp(GOLD, smoothstep(0.5, 1.0, ki) * 0.6)
-	(_bar_rim.material_override as StandardMaterial3D).albedo_color = Color(GOLD, 0.95) if full else Color(1, 1, 1, 0.55)
+	if _eye:
+		_eye.set_shader_parameter("charge", ki if live else 0.0)
+		_eye.set_shader_parameter("pulse", pulse)
+	_crown.visible = live and full
+	if _crown.visible:
+		_crown.material_override.set_shader_parameter("clock",frame_clock)
+		_crown.material_override.set_shader_parameter("surge",_flash)
+		_crown.scale = Vector3(1.0+0.16*_flash+0.035*sin(frame_clock*8.7),1.0+0.10*pulse+0.17*_flash,1.0)
 
 # ---------------- input ----------------
 func read_controls(delta: float) -> Dictionary:
@@ -160,7 +150,13 @@ func read_controls(delta: float) -> Dictionary:
 		input.right = false
 	return input
 
+func basic_attack(aim: Vector2, air: bool) -> void:
+	diagonal = not air and aim.y > 0.1 and absf(aim.x) > 0.1
+	super(aim, air)
+	diagonal = false
+
 func _begin_normal(label: String) -> void:
+	if label == "WOO CHOP" and diagonal: label = "BEAR TRAP"
 	if label in CHOPS:
 		var chaining: bool = move_name in CHOPS or chain_grace > 0.0
 		chop_count = chop_count + 1 if chaining else 1
@@ -169,10 +165,18 @@ func _begin_normal(label: String) -> void:
 
 func _on_move_started() -> void:
 	fired = false
+	woo_landed = false
 	if move_name == "HIP ATTACK": velocity.x = -move_heading * maxf(4.2, -velocity.x * move_heading)   # he throws himself backward
 
 func _on_struck(_target: Node, _damage: float) -> void:
 	if move_name == "KI PALM": _ki_palm_landed()
+	elif move_name == "WOO CHOP" and not woo_landed:
+		woo_landed = true
+		add_ki(float(kit.ki.chop))
+		_slap.stream = preload("res://assets/don_chop_audio/slap_3.wav")
+		_slap.play()
+		_woo.stream = ARENA_WOO
+		_woo.play()
 	elif move_name in CHOPS or move_name == "BIG CHOP":
 		add_ki(float(kit.ki.big_chop if move_name == "BIG CHOP" else kit.ki.chop))
 		_slap.stream = load("res://assets/don_chop_audio/slap_%d.wav" % (3 if move_name == "BIG CHOP" else 1 + chop_count % 2))
@@ -180,6 +184,12 @@ func _on_struck(_target: Node, _damage: float) -> void:
 
 # Lariat: both arms, both sides. Bear Trap: a clap on the floor, drawn on the floor.
 func _strike(d: Dictionary, hit: Array) -> void:
+	if move_name == "SINGLE HURRICANE":
+		# Follow the whole spinning boot in the fight plane, not just its ankle.
+		var toe := bone_at("RightToeBase")
+		toe.z = 0.0
+		hit_capsule(_strike_point(d), toe, float(d.radius), float(hit[2]) * move_power, float(hit[3]), float(hit[4]), move_heading, d.around)
+		return
 	if not d.has("wide"):
 		super(d, hit)
 		return
@@ -193,11 +203,6 @@ func _show_strike(d: Dictionary, at: Vector3) -> void:
 			var c := Vector3(at.x, global_position.y + 0.05, 0.0)
 			fx.ring(c, 0.50, 0.14, 0.16, accent, true)       # closing, like the paws
 			fx.dust(c, 0.0, 6)
-		"BURST":
-			var c := bone_at("Spine1") + Vector3(0, -0.1, 0.3)
-			fx.flash(c, float(d.radius) * 0.9, 0.16, Color(KI, 0.55))
-			fx.ring(c, 0.25, float(d.radius), 0.22, KI)
-			fx.burst(c, 10, float(d.radius) * 1.1, 0.24, GOLD)
 		"KI PALM": _ki_palm_pop(at)
 		"LARIAT":
 			fx.ring(Vector3(global_position.x, global_position.y + 0.05, 0.0), 0.5, 1.25, 0.26, accent, true)      # on the floor: it must not cover him
@@ -240,6 +245,8 @@ func _kit_tick(dt: float) -> void:
 
 func _physics_process(dt: float) -> void:
 	super(dt)
+	if _crown and _crown.visible:
+		_crown.position = _visual_root.to_local(bone_at("Head")) + Vector3(0,0.76,-0.40)
 	if accepted_taunt and accepted_taunt.active and poses: poses.refit_pads()   # the taunt raises his arms after his own pose
 
 # ---------------- specials ----------------

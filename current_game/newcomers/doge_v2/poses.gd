@@ -103,9 +103,9 @@ const SEATED := {"hip": Vector2(0, -0.56), "roll": -0.30, "lean": 0.30, "twist":
 	"LA": Vector3(0.40, -0.80, 0.34), "LF": Vector3(0.80, -0.50, -0.10), "LH": Vector3(0.9, -0.3, 0.0),
 	"RA": Vector3(0.40, -0.80, 0.34), "RF": Vector3(0.80, -0.50, -0.10), "RH": Vector3(0.9, -0.3, 0.0),
 	"LK": Vector3(0.44, 0.20, 0.17), "RK": Vector3(0.50, 0.25, 0.17)}
-const TORPEDO := {"roll": 1.45, "lean": 0.08, "twist": 0.0, "yaw": -0.12, "hip": Vector2(0, 0), "head": -0.60, "neck": -0.35, "jaw": 0.0,
-	"LA": Vector3(1, 0.06, 0.06), "LF": Vector3(1, 0.04, -0.02), "LH": Vector3(1, 0, 0), "RA": Vector3(1, 0.06, 0.06), "RF": Vector3(1, 0.04, -0.02), "RH": Vector3(1, 0, 0),
-	"LK": Vector3(-0.70, 0.86, 0.10), "RK": Vector3(-0.70, 0.80, 0.10), "LS": 0.3, "RS": 0.3}
+const TORPEDO := {"roll": 1.45, "lean": 0.08, "twist": 0.0, "yaw": -0.12, "hip": Vector2(0, 0), "head": -0.12, "neck": -0.12, "jaw": 0.0,
+	"LA": Vector3(-0.74, 0.68, 0.3), "LF": Vector3(-0.97, -0.08, 0.22), "LH": Vector3(-0.8, -0.38, 0), "RA": Vector3(1, 0.06, 0.06), "RF": Vector3(1, 0.04, -0.02), "RH": Vector3(1, 0, 0),
+	"LK": Vector3(-0.70, 1.21, 0.18), "RK": Vector3(-0.70, 0.97, 0.15), "LS": 0.3, "RS": 0.3}
 # Peek-a-boo: both gloves tight to the cheeks, eyes over the top, coiled.
 const PEEK := {"hip": Vector2(-0.04, -0.36), "lean": 0.62, "twist": 0.0, "yaw": -0.50, "head": -0.36, "neck": -0.16, "LS": 0.45, "RS": 0.45,
 	"LA": Vector3(0.36, -0.86, 0.12), "LF": Vector3(0.30, 0.95, -0.02), "LH": Vector3(0.1, 1, 0),
@@ -134,8 +134,9 @@ static func moves() -> Dictionary:
 		"LA": Vector3(-0.75, -0.55, 0.35), "LF": Vector3(-0.60, -0.75, 0.15), "LH": Vector3(-0.6, -0.7, 0),
 		"LK": Vector3(-0.46, 0.22, 0.14), "RK": Vector3(0.34, G, 0.12)}
 	# Rolling over: flat along his line of travel, paws tucked up, turning about his own length.
-	var rolling := m([PAWS_TUCKED, {"body": 1.0, "roll": 1.5, "lean": 0.10, "twist": 0.0, "yaw": 0.0, "hip": Vector2(0, 0), "head": -0.30, "neck": -0.20, "jaw": 0.3,
-		"LK": Vector3(0.20, 0.36, 0.15), "RK": Vector3(0.30, 0.46, 0.15)}])
+	var air_punch := m([R_BACK, {"roll":0.24, "lean":0.32, "twist":-0.53, "yaw":-0.24, "head":-0.24, "neck":-0.10,
+		"LA":Vector3(1,0.04,0.13), "LF":Vector3(1,-0.08,0.03), "LH":Vector3(1,-0.06,0.0),
+		"LK":Vector3(-0.48,0.38,0.14), "RK":Vector3(0.04,0.52,0.23)}])
 	var reach := {"roll": 1.02, "lean": -0.12, "twist": 0.0, "yaw": -0.16, "hip": Vector2(0, 0), "head": -0.92, "neck": -0.52, "jaw": 0.72, "LS": 0.4, "RS": 0.4,
 		"LA": Vector3(0.90, 0.40, 0.14), "LF": Vector3(0.92, 0.38, 0.04), "LH": Vector3(0.9, 0.4, 0),
 		"RA": Vector3(0.84, 0.52, 0.14), "RF": Vector3(0.86, 0.50, 0.04), "RH": Vector3(0.9, 0.4, 0),
@@ -216,11 +217,10 @@ static func moves() -> Dictionary:
 		[0.42, m([LUNGE, {"hip": Vector2(0.06, -0.15), "lean": 0.30, "twist": 0.35, "yaw": -0.30, "head": -0.10}])],
 		[0.56, null]],
 	# ---- air ----
-	"ROLL OVER": [[0.0, null],
-		[0.07, m([rolling, {"barrel": 0.0}])],
-		[0.21, m([rolling, {"barrel": PI}])],
-		[0.35, m([rolling, {"barrel": TAU}])],
-		[0.50, {"body": 1.0, "roll": 0.0, "barrel": TAU, "hip": Vector2(0, 0)}]],
+	"AIR PUNCH": [[0.0,null],
+		[0.04,m([R_BACK,L_UP,{"yaw":-0.18,"twist":0.74,"lean":-0.12,"head":-0.13,"LK":Vector3(-0.25,0.35,0.2),"RK":Vector3(0.16,0.63,0.22)}])],
+		[0.085,m([R_UP,{"twist":0.53,"yaw":-0.2,"LA":Vector3(-0.89,0.25,0.54),"LF":Vector3(0.43,0.85,-0.2),"LH":Vector3(0.67,0.64,0),"LK":Vector3(-0.28,0.41,0.15),"RK":Vector3(0.22,0.54,0.2)}])],
+		[0.12,air_punch],[0.25,air_punch],[0.416667,null]],
 	"CATCH": [[0.0, null],
 		[0.06, m([PAWS_TUCKED, {"roll": 0.40, "lean": 0.50, "twist": 0.0, "yaw": -0.25, "head": -0.40, "neck": -0.2, "LK": Vector3(0.10, 0.52, 0.12), "RK": Vector3(0.16, 0.58, 0.12)}])],
 		[0.12, reach],
@@ -278,3 +278,9 @@ static func moves() -> Dictionary:
 		[0.24, m([LUNGE, L_UP, {"hip": Vector2(0.27, -0.04), "lean": -0.04, "twist": 1.38, "yaw": -0.08, "head": -0.20, "RS": 0.55, "RA": Vector3(0.84, 0.36, 0.30), "RF": Vector3(0.30, 0.88, -0.36), "RH": Vector3(0, 1, -0.2)}])],
 		[0.52, null]],
 	}
+
+const CLASSIC := {
+	"hip":Vector2(0,-0.12),"yaw":-1.16,"twist":0.28,"lean":0.05,"head":-0.02,"neck":0.0,
+	"LA":Vector3(0.58,-0.78,-0.10),"LF":Vector3(-0.58,-0.46,-0.65),"LH":Vector3(-0.65,-0.1,-0.7),
+	"RA":Vector3(-0.62,-0.78,0.07),"RF":Vector3(0.8,-0.46,0.32),"RH":Vector3(0.9,-0.25,0.1),
+	"LK":Vector3(0.46,G,0.12),"RK":Vector3(-0.46,G,0.12)}

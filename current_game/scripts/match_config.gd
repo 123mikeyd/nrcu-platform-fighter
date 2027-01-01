@@ -5,6 +5,9 @@ const NAMES := ["Teknium", "Mikey D", "GGB", "Sovthpaw", "Don Piedro Savastano",
 const DIFFICULTIES := ["easy", "normal", "hard"]
 const PLAYER_COLORS := [Color("ed6868"), Color("74b9e5"), Color("edc16d"), Color("8eccad")]
 const COSTUMES := {
+    "quark": ["01", "02", "03", "04"],
+    "flownium": ["01", "02", "03", "04"],
+    "mephisto": ["01", "02", "03", "04"],
     "turbofit": ["01", "02", "03", "04"],
     "teknium": ["01", "02", "03", "04"],
     "ggb": ["01", "02", "03", "05", "06", "07"],
@@ -14,6 +17,9 @@ const COSTUMES := {
 }
 
 const COSTUME_NAMES := {
+    "quark": {"01":"Original", "02":"Jade Council", "03":"Crimson Order", "04":"Sapphire Sage"},
+    "flownium": {"01":"Original", "02":"Solar Flare", "03":"Tidal Reactor", "04":"Gold Standard"},
+    "mephisto": {"01":"Original", "02":"Blood Moon", "03":"Frozen Soul", "04":"Celestial Shadow"},
     "turbofit": {"01":"Black Russet", "02":"Midnight Indigo", "03":"Tangerine Denim", "04":"Swamp Moss"},
     "teknium": {"01":"Burgundy Charcoal", "02":"Midnight Violet", "03":"Emerald Forest", "04":"Tangerine Eggshell"},
     "ggb": {"01":"Original", "02":"Candy Cyan", "03":"Orchid Pink", "05":"Amber Honey", "06":"Royal Blue", "07":"Warm Berry"},

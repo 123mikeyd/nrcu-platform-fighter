@@ -534,8 +534,8 @@ func _layout_story_panel(compact: bool) -> void:
 func _show_story_victory(headline: String, opponent: String) -> void:
     if victory_screen == null: return
     _layout_result(true)
-    victory_screen.show_results([{"id": story_hero, "color": player_one.body_color, "costume": player_one.costume_id}],
-        [{"id": opponent, "color": player_two.body_color, "costume": player_two.costume_id}], headline)
+    victory_screen.show_results([preload("res://scripts/legacy_palettes.gd").result(story_hero, player_one)],
+        [preload("res://scripts/legacy_palettes.gd").result(opponent, player_two)], headline)
 
 func _on_story_vs_finished() -> void:
 
@@ -1082,7 +1082,7 @@ func _show_victory(survivors: Array) -> void:
     var winners: Array = []
     var losers: Array = []
     for fighter in fighters:
-        var entry := {"id": fighter.character_id, "color": fighter.body_color, "costume": fighter.costume_id}
+        var entry := preload("res://scripts/legacy_palettes.gd").result(fighter.character_id, fighter)
         if fighter in survivors or (teams_enabled and fighter.team_id == survivors[0].team_id): winners.append(entry)
         else: losers.append(entry)
     victory_screen.show_results(winners, losers, winner_label.text)

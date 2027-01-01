@@ -1,7 +1,7 @@
 extends "res://tests/newcomer_kit_base.gd"
 # GottZ through real keys in real matches: every normal on both sides against every fighter,
 # the padding and X-mark rules, each special, recovery limits, cleanup and the CPU.
-# Optional: -- <costume id>   ("01" Street Rider, the default; "02" the earlier outfit). The kit is the same on both.
+# Optional: -- <costume id>   ("01" Street Rider, the default; "02" the earlier outfit). 03 and 04 are Street Rider dyes. The kit is shared.
 const WIND := "Haymaker (wind-up)"
 var costume := ""
 # The shared launch(), with GottZ in the costume under test. Another GottZ on the far side keeps the default.
@@ -32,14 +32,17 @@ func run() -> void:
 	var rider := costume != "02"
 	# ---- the name and the costume list ----
 	check(index.FIGHTERS.gottz.name == "GottZ" and config.NAMES[config.CHARACTERS.find("gottz")] == "GottZ" and load("res://scripts/roster.gd").display_name("gottz") == "GottZ", "players read GottZ, with a capital Z")
-	check(config.costume_ids("gottz") == ["01", "02"] and config.default_costume("gottz") == "01" and config.valid_costume("gottz", "02") and not config.valid_costume("gottz", "03"), "two costumes, 01 the default: %s" % [config.costume_ids("gottz")])
+	check(config.costume_ids("gottz") == ["01", "02", "03", "04"] and config.default_costume("gottz") == "01" and config.valid_costume("gottz", "02") and config.valid_costume("gottz", "03") and config.valid_costume("gottz", "04") and not config.valid_costume("gottz", "05"), "four costumes, 01 the default: %s" % [config.costume_ids("gottz")])
 	check(config.costume_name("gottz", "01") == "Street Rider" and config.costume_name("gottz", "02") == "Padded Jacket", "costume names: %s, %s" % [config.costume_name("gottz", "01"), config.costume_name("gottz", "02")])
 	check(ResourceLoader.exists(config.costume_portrait("gottz", "01")) and ResourceLoader.exists(config.costume_portrait("gottz", "02")), "both costume previews exist")
-	check(config.costume_ids("adolan") == ["01"] and config.costume_name("adolan", "01") == "Original" and index.costumes("adolan").is_empty() and config.costume_ids("teknium").size() == 4, "fighters with no costumes entry answer as before")
+	check(config.costume_ids("adolan") == ["01", "02", "03", "04"] and config.costume_name("adolan", "01") == "Original", "Adolan now has four looks")
+	for dye in ["03", "04"]:
+		check(ResourceLoader.exists(config.costume_portrait("gottz", dye)) and ResourceLoader.exists(index.costume("gottz", dye).albedo), "preview and Street Rider dye " + dye)
+	check(config.costume_ids("fixture_no_looks") == ["01"] and config.costume_name("fixture_no_looks", "01") == "Original" and index.costumes("fixture_no_looks").is_empty() and config.costume_ids("teknium").size() == 4, "fighters with no costumes entry answer as before")
 	# ---- both bodies stand on one skeleton ----
 	var bodies := []; var scenes := []
 	for look in index.costumes("gottz"):
-		var scene: Node3D = load(look.model).instantiate(); root.add_child(scene); scenes.append(scene)
+		var scene: Node3D = load(look.get("model", index.FIGHTERS.gottz.model)).instantiate(); root.add_child(scene); scenes.append(scene)
 		bodies.append(scene.find_children("*", "Skeleton3D", true, false)[0])
 	var same: bool = bodies[0].get_bone_count() == 22 and bodies[1].get_bone_count() == 22; var worst := 0.0
 	for i in bodies[0].get_bone_count():
@@ -55,7 +58,7 @@ func run() -> void:
 	check(absf(tall[0] - 1.85) < 0.005 and absf(tall[1] - 1.85) < 0.005, "both bodies stand 1.85 m: %.3f, %.3f" % [tall[0], tall[1]])
 	await launch("gottz", "teknium")
 	var me = arena.fighters[0]
-	check(me.costume_id == costume and me.model.scene_file_path == index.costume("gottz", costume).model and me.skeleton.get_bone_count() == 22, "costume %s wears %s" % [costume, me.model.scene_file_path.get_file()])
+	check(me.costume_id == costume and me.model.scene_file_path == index.costume("gottz", costume).get("model", index.FIGHTERS.gottz.model) and me.skeleton.get_bone_count() == 22, "costume %s wears %s" % [costume, me.model.scene_file_path.get_file()])
 	# ---- what lights up: the visor on the Street Rider, the magenta piping on the earlier outfit ----
 	await place(me, arena.fighters[1], 4.0, 1); await ticks(30)
 	var shader: String = me._trim.shader.resource_path.get_file()

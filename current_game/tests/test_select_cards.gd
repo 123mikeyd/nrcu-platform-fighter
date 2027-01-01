@@ -969,9 +969,13 @@ func release():
 		for v in meph.guardian.find_children("*", "VisualInstance3D", true, false):
 			if v.layers != menu.scene.BODY_LAYER: off += 1
 		ok(off == 0, "the guardian is lit as a fighter is (%d parts are not on the fighters' layer)" % off)
+		var shade = meph.guardian.body_materials[0]
+		ok(shade.get_shader_parameter("grade_light") == Color("663522") and shade.get_shader_parameter("grade_dark") == Color("251714") and not meph.guardian.mist.is_empty(), "rust and dark brown smoke on the plinth")
 		if Config.costume_ids("mephisto").size() > 1:
 			menu.cycle_costume(2, 1); await settle(); await frames(20)
 			ok(body_of(2).has("guardian") and body_of(2).key != meph.key, "in her next costume the guardian is there again")
+			var next_guard = body_of(2).guardian.body_materials[0]
+			ok(next_guard.get_shader_parameter("grade_light") == shade.get_shader_parameter("grade_light") and next_guard.get_shader_parameter("grade_dark") == shade.get_shader_parameter("grade_dark"), "changing her sweater leaves both Guardian tones unchanged")
 	await close()
 	ok(root.find_children("ShadowGuardian", "", true, false).is_empty() and root.find_children("DogeLook", "", true, false).is_empty(), "the page closed: no guardian and no head-follower is left")
 	# the names, as the game's own tables give them (nothing here knows a name): every shown fighter's name is whole

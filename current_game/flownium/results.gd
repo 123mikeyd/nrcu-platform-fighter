@@ -1,5 +1,5 @@
 extends Node3D
-## Flownium on the results screen: the body he finished the match in (entry.costume is "01".."03", his stage),
+## Flownium on the results screen: the body he finished the match in (suit_stage is independent of his palette),
 ## posed by his own poser. A winner does his taunt, a loser stands with his head down.
 ## The screen switches _process off on its visuals, so this one follows the tree's frame signal.
 const MOTION = preload("res://flownium/motion.gd")
@@ -31,6 +31,7 @@ class Stand extends RefCounted:
 	func body_scale() -> float: return float(body.scale)
 	func habit_fx(_which: int) -> void: pass
 
+var suit_stage := 1
 var costume_id := "01"
 var character_id := "flownium"
 var animation_player: AnimationPlayer = null
@@ -39,7 +40,7 @@ var stand := Stand.new()
 var clock := 0.0
 
 func _ready() -> void:
-	stand.stage = clampi(int(costume_id), 1, 3)
+	stand.stage = clampi(suit_stage, 1, 3)
 	stand.kit = JSON.parse_string(FileAccess.get_file_as_string("res://flownium/kit.json"))
 	stand.body = JSON.parse_string(FileAccess.get_file_as_string("res://flownium/bodies/stage_%d.json" % stand.stage))
 	var model: Node3D = load(stand.body.scene).instantiate()
@@ -51,6 +52,7 @@ func _ready() -> void:
 			if mat is BaseMaterial3D:
 				mat = mat.duplicate()
 				mat.cull_mode = BaseMaterial3D.CULL_BACK
+				preload("res://scripts/legacy_palettes.gd").dye(mat, "flownium_s%d" % stand.stage, costume_id)
 				mesh.set_surface_override_material(i, mat)
 	poses = MOTION.new()
 	poses.setup(stand, model, model.find_children("*", "Skeleton3D", true, false)[0])

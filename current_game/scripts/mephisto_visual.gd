@@ -183,6 +183,7 @@ func _ready():
  demon=pair.get_node("rig/Skeleton3D");pair_girl=pair.get_node("01_A1_11_Girl_PlacementRoot")
  girl=pair_girl.get_node("01_A1_11_Girl_Rig/Skeleton3D")
  native_model=preload("res://assets/mephisto_girl2/girl2_native.glb").instantiate();native_model.name="ApprovedGirl2";add_child(native_model);native_model.scale=Vector3.ONE*.45
+ if "costume_id" in actor(): preload("res://scripts/legacy_palettes.gd").dress(native_model, "mephisto", actor().costume_id)
  native_player=native_model.find_children("*","AnimationPlayer",true,false)[0]
  native_reel=native_player.get_animation_list()[0]
  native_player.add_animation_library("kick",preload("res://assets/mephisto_girl2/goalkeeper_kick.tres"))

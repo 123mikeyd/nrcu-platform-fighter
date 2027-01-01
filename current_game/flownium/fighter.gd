@@ -116,6 +116,7 @@ func _build_visuals() -> void:
 			if mat is BaseMaterial3D:
 				mat = mat.duplicate()
 				mat.cull_mode = BaseMaterial3D.CULL_BACK   # he turns left by mirroring
+				preload("res://scripts/legacy_palettes.gd").dye(mat, "flownium_s%d" % n, costume_id)
 				mesh.set_surface_override_material(i, mat)
 		skins[n] = mesh
 	poses = preload("res://flownium/motion.gd").new()
@@ -127,8 +128,8 @@ func set_stage(next: int, announce := true) -> void:
 	stage = clampi(next, 1, 3)
 	body = bodies[stage]
 	plating = float(rules().plating) if stage > 1 else 0.0
-	costume_id = "%02d" % stage          # the results screen shows the body he finished in
-	accent = Color(str(body.color)); accent2 = Color(str(body.glow))
+	var colors = preload("res://scripts/legacy_palettes.gd").SUIT.get(costume_id, [Color(str(body.color)), Color(str(body.glow))])
+	accent = colors[0]; accent2 = colors[1]
 	for n in skins: skins[n].visible = n == stage
 	var receivers = get_node_or_null("BodyHurtboxes")
 	if receivers: receivers.fit(body.hurtboxes)

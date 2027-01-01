@@ -7,14 +7,11 @@ extends "res://newcomers/rig_poses.gd"
 #           Flash, Double Axe Handle, Bear Trap). His arms are short, so two aimed arms never quite meet by themselves.
 #   pads    his shoulder pads are bones of their own (LeftPad, RightPad): each tips up with its arm, so a raised
 #           arm lifts the pad instead of going through it
-#   habit   the arm nearest the camera stays cocked at his chest, the chop hand loaded, while he stands and runs
 # The shared launch tumble (quark/poses.gd _spin_body) is applied last, as in gottz/rig.gd.
 var hip_height := 0.98
 var pad_from := -0.25       # arm elevation in radians (0 = level, 1.57 = straight up) where the pad starts to lift
 var pad_follow := 0.85      # pad lift per radian of arm lift after that
 var pad_max := 1.05
-var cocked := {}            # {"RA", "RF", "RH"}: the loaded chop hand
-var cock_hold := 0.0
 var _roll := 0.0
 
 func setup(a) -> void:
@@ -31,16 +28,24 @@ func defaults() -> void:
 	for row in [["roll", 0.0], ["neck", 0.0], ["LS", 0.0], ["RS", 0.0], ["grip", 0.0], ["clasp", Vector3(0.45, -0.2, 0.0)]]:
 		if not stand.has(row[0]): stand[row[0]] = row[1]
 
-func base_pose(delta: float) -> Dictionary:
-	var pose := super(delta)
-	if cocked.is_empty(): return pose
-	var want := 0.0
-	if actor.is_grounded() and actor.hitstun <= 0.0 and not aerial.on and absf(actor.velocity.x) < float(gait.jog) + 1.2: want = 1.0 - squat
-	cock_hold = want if delta <= 0.0 else move_toward(cock_hold, want, delta * (14.0 if want < cock_hold else 6.0))
-	if cock_hold > 0.0:
-		var w := smoothstep(0.0, 1.0, cock_hold)
-		for key in cocked: pose[key] = (pose[key] as Vector3).lerp(cocked[key], w)
-	return pose
+# Keep the foot cycle and contact timing. The double-tap sprint changes the silhouette.
+func _gait(delta: float, speed: float) -> Dictionary:
+	var p := super(delta, speed)
+	var run := smoothstep(float(gait.jog)+0.15,float(gait.sprint),speed)
+	var march := smoothstep(1.0, float(gait.jog),speed)
+	var beat := cos(TAU*stride)
+	p.lean = lerpf(-0.035+0.065*march,0.53,run)
+	p.head = lerpf(-0.10,-0.32,run)
+	p.yaw = lerpf(-0.58,-0.26,run)
+	p.twist = beat*lerpf(0.19,0.075,run)
+	for side in ["R","L"]:
+		var swing := beat*(1.0 if side=="R" else -1.0)
+		var arm := -0.11+swing*(0.32+0.22*march)
+		var fore := arm+0.36+0.21*march
+		p[side+"A"] = Vector3(sin(arm),-cos(arm),0.39).lerp(Vector3(-0.91,-0.28+0.16*swing,0.38),run)
+		p[side+"F"] = Vector3(sin(fore),-cos(fore),0.09).lerp(Vector3(-0.85,-0.44+0.18*swing,0.14),run)
+		p[side+"H"] = p[side+"F"]
+	return p
 
 func _write(p: Dictionary) -> void:
 	_roll = p.get("roll", 0.0)
@@ -69,6 +74,10 @@ func _write(p: Dictionary) -> void:
 	if grip > 0.001: _clasp(p.clasp, clampf(grip, 0.0, 1.0))
 	for side in ["Left", "Right"]: _lift_pad(side)
 	sk.force_update_all_bone_transforms()
+	if actor.move_name == "SINGLE HURRICANE":
+		var u := clampf((actor.move_clock - 0.105) / 0.385,0.0,1.0)
+		var spin := Basis(Vector3.UP, -TAU*u)
+		model.transform = Transform3D(spin, pivot-spin*pivot) * model.transform
 	_spin_body(p)    # the shared launch tumble (quark/poses.gd)
 
 # A planted foot stays flat on the floor when the body is rolled over it; the shared code keeps it flat to the body.

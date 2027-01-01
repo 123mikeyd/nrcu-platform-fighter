@@ -1,6 +1,6 @@
 extends "res://newcomers/film_base.gd"
 # godot --path . --write-movie out.avi --fixed-fps 60 --resolution 1280x720 -s res://newcomers/doge_v2/showcase.gd
-# New Doge Man's whole kit through real keys in a real match, captioned, with both damage counts on screen.
+# Mikey D's whole kit through real keys in a real match, captioned, with both damage counts on screen.
 var tally: Label
 var me
 var foe
@@ -11,8 +11,8 @@ var chase := false      # follow him all the way up (the jumps)
 func stamp() -> float: return Engine.get_process_frames() / 60.0
 func count() -> void:
 	if not (is_instance_valid(me) and is_instance_valid(foe)): return
-	tally.text = "New Doge Man %d%%      Opponent %d%%" % [int(round(me.damage_percent)), int(round(foe.damage_percent))]
-	if wow_part: tally.text += "      WOW pips %d%s" % [me.pips, "  (BIG SPECIAL READY)" if me.armed else ""]
+	tally.text = "Mikey D %d%%      Opponent %d%%" % [int(round(me.damage_percent)), int(round(foe.damage_percent))]
+	if wow_part: tally.text += "      WOW lights %d%s" % [me.pips, "  (BIG SPECIAL READY)" if me.armed else ""]
 	var now := Vector2(me.damage_percent, foe.damage_percent)
 	if now.x > seen.x or now.y > seen.y: print("HIT %.2f | %s | Doge %.1f | opponent %.1f | pips %d" % [stamp(), title.text, now.x, now.y, me.pips])
 	seen = now
@@ -38,7 +38,7 @@ func spot(a, b, gap: float, name: String, text: String, height := 0.0) -> void:
 	await ticks(1)
 	say(name, text)
 	if height == 0.0: await ticks(26)
-func fill(a) -> void:      # staged: the five pips are given, not earned
+func fill(a) -> void:      # staged: the five lights are given, not earned
 	a.wow_seen = {"A": true, "B": true, "C": true, "D": true, "E": true}; a.pips = 5; a.armed = true
 func run() -> void:
 	var pair = await film("doge_v2")
@@ -49,8 +49,8 @@ func run() -> void:
 		if tag.get_parent() != a: tag.hide()      # the P1 / P2 name tags; his own words stay
 	for tag in a.get_children():
 		if tag is Label3D and tag.name not in ["WowArmed"] and tag.text.begins_with("P"): tag.hide()
-	await shot(a, b, 3.0, "NEW DOGE MAN", "A boxer who is also a very good dog. Gloves up, never quite still"); close = true; await ticks(140)
-	for row in [["RUN", "Hold a direction: the near glove stays up by his cheek", false], ["SPRINT", "Double-tap and hold: he drops to all fours and bounds", true]]:
+	await shot(a, b, 3.0, "MIKEY D", "Feet apart, gloves loose, ready to fly"); close = true; await ticks(140)
+	for row in [["RUN", "Hold a direction: upright with arms swinging", false], ["SPRINT", "Double-tap and hold: he drops to all fours and bounds", true]]:
 		await place(a, b, 6.0, 1); say(row[0], row[1]); b.global_position.x = 7.6; a.global_position.x = -7.0; await ticks(25)
 		for leg in [KEY_D, KEY_A]:
 			if row[2]: key(leg, true); await ticks(3); key(leg, false); await ticks(3)
@@ -71,9 +71,9 @@ func run() -> void:
 	await shot(a, b, 1.12, "SHAKE", "Side + F: he offers a paw, hard, with a little bow   9"); await hit(KEY_D); await ticks(70)
 	await shot(a, b, 1.12, "BEG", "Up + F: up on his toes, both paws swat straight up. Launcher   8"); await hit(KEY_W); await ticks(85)
 	close = true
-	await shot(a, b, 5.0, "ALL FOURS", "Hold down: fists and toes on the floor, head up"); key(KEY_S, true); await ticks(100); key(KEY_S, false); await ticks(30)
+	await shot(a, b, 5.0, "CROUCH", "Hold down to crouch"); key(KEY_S, true); await ticks(100); key(KEY_S, false); await ticks(30)
 	close = false
-	await shot(a, b, 1.12, "BARK", "Down + F: from all fours, and he stays down   6")
+	await shot(a, b, 1.12, "BARK", "Down + F: a bark from all fours   6")
 	key(KEY_S, true); await ticks(26)
 	for i in 2:
 		key(KEY_F, true); await ticks(3); key(KEY_F, false); await ticks(46)
@@ -84,7 +84,7 @@ func run() -> void:
 		if absf(a.global_position.x - b.global_position.x) < 2.1: break
 	key(KEY_F, true); await ticks(3); key(KEY_F, false); await ticks(18); key(KEY_D, false); await ticks(55)
 	await shot(a, b, -1.12, "DIG", "Air back + F: head down, both heels kicked out behind him   10", 0.7); await hit(KEY_A, 14); await ticks(65)
-	await shot(a, b, 0.9, "ROLL OVER", "Air F: flat out, paws tucked, one turn about his own length. Hits both sides   3 + 6", 2.2)
+	await shot(a, b, 0.9, "AIR PUNCH", "Air F: punch straight ahead. Only hits in front   8", 2.2)
 	b.set_physics_process(false); b.position.y = 1.3
 	await hit(0); await ticks(34); b.set_physics_process(true); await ticks(70)
 	for row in [["CATCH", "Air forward + F: a full-stretch leap, jaws open, and it carries him   9", KEY_D, 1.7, 0.8], ["SIT", "Air down + F: bottom first. He bounces off whoever he sits on   10", KEY_S, 0.12, 3.0]]:
@@ -113,7 +113,7 @@ func run() -> void:
 	await shot(a, b, 4.0, "TYSON COUNTER", "Nobody hits him: it is over in 0.6 s"); await counter(); await ticks(60)
 	# ---- WOW ----
 	await place(a, b, 1.12, 1); wow_part = true
-	await spot(a, b, 1.12, "WOW", "Every DIFFERENT move that lands pops a word and lights one of five pips"); await ticks(50)
+	await spot(a, b, 1.12, "WOW", "Every DIFFERENT move that lands pops a word and lights one of five lights on his belt"); await ticks(50)
 	await spot(a, b, 1.12, "WOW  1 of 5", "Bark lands: such bark"); await hit(KEY_S); await ticks(70)
 	await spot(a, b, 1.12, "WOW  still 1", "Bark again: the same move adds nothing"); await hit(KEY_S); await ticks(70)
 	await spot(a, b, 1.12, "WOW  2 of 5", "The Six Piece is one move, however many punches land")
@@ -122,15 +122,15 @@ func run() -> void:
 	await ticks(60)
 	await spot(a, b, 1.12, "WOW  3 of 5", "Shake"); await hit(KEY_D); await ticks(70)
 	await spot(a, b, 1.12, "WOW  4 of 5", "Beg"); await hit(KEY_W); await ticks(85)
-	await spot(a, b, 1.12, "WOW  5 of 5", "Roll Over: five pips, gold lit, the next special is the big one", 1.0); await hit(0); await ticks(120)
+	await spot(a, b, 1.12, "WOW  5 of 5", "Air Punch: all five belt lights on. The next special gets a boost", 1.0); await hit(0); await ticks(120)
 	print("ARMED ", a.armed, " pips ", a.pips)
-	await spot(a, b, 1.7, "MUCH PUNCH", "G with five pips: the big Super Doge Punch. The pips are spent as it starts   32"); await ticks(20); await special_key(0); await ticks(130)
+	await spot(a, b, 1.7, "MUCH PUNCH", "G with five lights: the big Super Doge Punch. The lights go out as it starts   32"); await ticks(20); await special_key(0); await ticks(130)
 	fill(a)
-	await spot(a, b, 3.2, "SUCH TACKLE", "Side + G with five pips: faster, further   20"); await ticks(20); await special_key(KEY_D); await ticks(100)
+	await spot(a, b, 3.2, "SUCH TACKLE", "Side + G with five lights: faster, further   20"); await ticks(20); await special_key(KEY_D); await ticks(100)
 	fill(a)
-	await spot(a, b, 1.12, "VERY FLAME", "Up + G with five pips: higher, a pillar of fire   4 + 4 + 12"); await ticks(20); await special_key(KEY_W); await ticks(140)
+	await spot(a, b, 1.12, "VERY FLAME", "Up + G with five lights: higher, a pillar of fire   4 + 4 + 12"); await ticks(20); await special_key(KEY_W); await ticks(140)
 	fill(a)
-	await spot(a, b, 1.12, "SO COUNTER", "Down + G with five pips: a longer flash and a much bigger hook   incoming x2.2, at least 16"); await ticks(20)
+	await spot(a, b, 1.12, "SO COUNTER", "Down + G with five lights: a longer flash and a much bigger hook   incoming x2.2, at least 16"); await ticks(20)
 	b.basic_attack(Vector2.ZERO, false); await ticks(2)
 	await counter(); await ticks(110)
 	# ---- taunt ----

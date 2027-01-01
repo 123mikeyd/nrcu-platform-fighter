@@ -12,7 +12,7 @@ const WORD_COLORS := [Color(1.0, 0.25, 0.30), Color(0.35, 1.0, 0.35), Color(0.30
 # The six punches are one move for WOW, so the string alone cannot fill the pips.
 const WOW_KEY := {"JAB": "SIX PIECE", "CROSS": "SIX PIECE", "HOOK": "SIX PIECE", "BODY SHOT": "SIX PIECE", "UPPERCUT": "SIX PIECE", "LIGHTS OUT": "SIX PIECE",
 	"Super Doge Punch": "SUPER DOGE PUNCH", "Flying Tackle": "FLYING TACKLE", "Flame Uppercut": "FLAME UPPERCUT", "Counter Hook": "TYSON COUNTER"}
-const NOUN := {"SIX PIECE": "punch", "SHAKE": "shake", "BEG": "beg", "BARK": "bark", "SHOULDER CHECK": "shoulder", "ROLL OVER": "roll", "CATCH": "catch", "DIG": "dig",
+const NOUN := {"SIX PIECE": "punch", "SHAKE": "shake", "BEG": "beg", "BARK": "bark", "SHOULDER CHECK": "shoulder", "AIR PUNCH": "punch", "CATCH": "catch", "DIG": "dig",
 	"SNAP": "snap", "SIT": "sit", "SUPER DOGE PUNCH": "pow", "FLYING TACKLE": "tackle", "FLAME UPPERCUT": "flame", "TYSON COUNTER": "counter"}
 const BIG_NAME := {"Super Doge Punch": "MUCH PUNCH", "Flying Tackle": "SUCH TACKLE", "Flame Uppercut": "VERY FLAME", "Tyson Counter": "SO COUNTER"}
 
@@ -30,7 +30,7 @@ var _pow_hold := 0.0
 var _flash := 0.0
 var _pips: Array[MeshInstance3D] = []
 var _words: Array = []      # [label, age, from]
-var _armed_tag: Label3D
+var _belt: Node3D
 var _badge: Sprite3D
 var _flame: Node3D
 var _glow: ShaderMaterial   # lights the gold of his hood, belt and trim
@@ -65,11 +65,11 @@ func _setup_poses() -> void:
 	poses.hop_up = P.HOP_UP.duplicate()
 	poses.hop_down = P.HOP_DOWN.duplicate()
 	poses.low_moves = ["BARK"]
-	poses.bounce = 0.026
+	poses.bounce = 0.0
 	poses.bounce_rate = 3.3
 	var run_speed := MOVE_SPEED * float(kit.speed)
 	poses.gait = {"jog": run_speed, "sprint": minf(run_speed * 1.3, 12.0), "bounce": 1.1, "sway": 1.1, "arm": 0.9}
-	poses.guard = P.GUARD
+	poses.stand.merge(P.CLASSIC, true)
 	poses.gallop = {"from": run_speed + 0.9, "gather": P.GALLOP_GATHER, "stretch": P.GALLOP_STRETCH, "length": 3.3}
 	poses.fill()
 	poses.air = {"takeoff": _whole(P.TAKEOFF), "a": _whole(P.AIR_A), "b": _whole(P.AIR_B), "lead": 0.33, "period": 1.0}
@@ -97,18 +97,30 @@ func _ready() -> void:
 				_glow.shader = preload("res://newcomers/doge_v2/gold_glow.gdshader")
 				_glow.set_shader_parameter("tex", mat.albedo_texture)
 			mat.next_pass = _glow
+	_belt = Node3D.new()
+	_belt.name = "WowBuckle"
+	_visual_root.add_child(_belt)
 	for i in int(kit.wow.max):
+		var x := (i-2)*0.077
+		var socket := MeshInstance3D.new()
+		var rim := BoxMesh.new()
+		rim.size = Vector3(0.077,0.095,0.037)
+		socket.mesh = rim
+		socket.position = Vector3(x,0,0.218-1.12*x*x)
+		socket.rotation.y = 3.45*x
+		socket.material_override = FX.material(Color("251b23"), false)
+		_belt.add_child(socket)
 		var pip := MeshInstance3D.new()
-		pip.name = "Wow%d" % (i + 1)
-		pip.mesh = fx.meshes.ball
+		var stone := BoxMesh.new()
+		stone.size = Vector3(0.047,0.056,0.025)
+		pip.mesh = stone
+		pip.position.z = 0.024
+		pip.rotation.z = PI*0.25
 		pip.material_override = FX.material(GOLD, false)
 		pip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		pip.visible = false
-		add_child(pip)
+		pip.hide()
+		socket.add_child(pip)
 		_pips.append(pip)
-	_armed_tag = _label("WOW", 30, GOLD)
-	_armed_tag.name = "WowArmed"
-	_armed_tag.visible = false
 	_badge = preload("res://newcomers/doge_v2/pow.gd").new()
 	_badge.name = "PowBadge"
 	add_child(_badge)
@@ -237,18 +249,11 @@ func _kit_tick(dt: float) -> void:
 	_shine.albedo_color = Color(GOLD if big else ICE, (0.20 + 0.16 * sin(frame_clock * 56.0)) if slip else 0.0)
 	for mesh in _meshes: mesh.material_overlay = _shine if slip else null
 	if _glow: _glow.set_shader_parameter("power", 2.0 * _flash + (1.7 + 0.9 * sin(frame_clock * 12.0) if armed else 0.12 * pips) + (1.4 if big and move_name != "" else 0.0))
-	# five pips over his head: dark until lit, all pulsing once the big special is ready
-	var seen: bool = live and (pips > 0 or armed)
 	for i in _pips.size():
-		var lit: bool = armed or i < pips
-		_pips[i].visible = seen
-		var beat := 1.0 + (0.35 * absf(sin(frame_clock * 6.0 + i * 0.5)) if armed else 0.0) + (0.8 * _flash if i == pips - 1 else 0.0)
-		_pips[i].position = Vector3((i - 2) * 0.20, 2.42 + (0.03 * sin(frame_clock * 6.0 + i) if armed else 0.0), 0.1)
-		_pips[i].scale = Vector3.ONE * (0.062 if lit else 0.034) * beat
-		_pips[i].material_override.albedo_color = (GOLD.lerp(Color.WHITE, 0.5 * _flash) if lit else Color(0.16, 0.14, 0.20, 0.75))
-	_armed_tag.visible = live and armed
-	_armed_tag.position = Vector3(0, 2.70 + 0.03 * sin(frame_clock * 6.0), 0.1)
-	_armed_tag.scale = Vector3.ONE * (1.0 + 0.10 * sin(frame_clock * 12.0))
+		var gem := _pips[i]
+		gem.visible = live and i < pips
+		var pulse := 0.40 + 0.28*sin(frame_clock*9.0+i*0.6) if armed else 0.0
+		gem.material_override.albedo_color = GOLD.lerp(Color.WHITE,maxf(pulse,_flash*0.6 if i==pips-1 else 0.0))
 	for i in range(_words.size() - 1, -1, -1):
 		var w: Array = _words[i]
 		w[1] += dt
@@ -265,11 +270,6 @@ func _kit_tick(dt: float) -> void:
 # ---------------- normals with their own shape ----------------
 # The bark is a short cone of sound from his open mouth, not a point on a limb.
 func _strike(d: Dictionary, hit: Array) -> void:
-	if move_name == "ROLL OVER":      # his whole length is the hit, heels to nose, so it reaches as far behind as in front
-		var nose := bone_at("Head"); var heels := bone_at("LeftFoot")
-		nose.z = 0.0; heels.z = 0.0
-		hit_capsule(heels, nose, float(d.radius), float(hit[2]) * move_power, float(hit[3]), float(hit[4]), move_heading, true)
-		return
 	if move_name != "BARK": super(d, hit); return
 	var mouth := bone_at("Head") + Vector3(move_heading * 0.30, 0.02, 0)
 	mouth.z = 0.0
@@ -495,3 +495,11 @@ func _gap_ahead() -> float:      # to the nearest opponent in front of him
 		var gap: float = (target.global_position.x - global_position.x) * move_heading
 		if gap > 0.0: best = minf(best, gap)
 	return best
+
+func _physics_process(dt: float) -> void:
+	super(dt)
+	if not _belt: return
+	var waist := _visual_root.to_local(bone_at("Hips"))
+	var spine := _visual_root.to_local(bone_at("Spine"))
+	_belt.position = waist.lerp(spine,0.23)
+	_belt.rotation.z = (spine-waist).angle_to(Vector3.UP) * (-1.0 if spine.x>waist.x else 1.0)
