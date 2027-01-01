@@ -7,7 +7,7 @@ Arguments: `blender -b --factory-startup -P <tool> -- <id>.json <source folder> 
 |---|---|---|
 | adolan | adolan | variants/adolan_coffeeblender_rig_fighter.py |
 | arts_bro | artsbro_apose | variants/arts_bro_robe_rig_fighter.py |
-| coffeeblender | coffeeblender | variants/adolan_coffeeblender_rig_fighter.py |
+| coffeeblender | coffeeblender | variants/coffeeblender_rig_fighter.py |
 | cthulhu | cthulhu | variants/cthulhu_rig_fighter.py |
 | emo | emo | variants/emo_rig_fighter.py |
 | gille | gille | rig_fighter.py |

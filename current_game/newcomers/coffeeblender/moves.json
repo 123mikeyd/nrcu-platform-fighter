@@ -1,0 +1,541 @@
+{
+ "speed": 0.92,
+ "body": {
+  "head": [
+   0.0,
+   0.09,
+   0.26
+  ],
+  "torso": 0.33,
+  "leg": 0.13,
+  "arm": 0.07
+ },
+ "caffeine": {
+  "per_damage": 0.02,
+  "buzz": 6.0,
+  "crash": 3.0,
+  "buzz_speed": 1.3,
+  "buzz_rate": 1.25,
+  "crash_speed": 0.6,
+  "crash_rate": 0.75
+ },
+ "espresso": {
+  "duration": 0.46,
+  "fire_at": 0.2,
+  "speed": 16.0,
+  "damage": 5.0,
+  "push": 3.0,
+  "lifetime": 0.75
+ },
+ "frappe": {
+  "duration": 0.62,
+  "start": 0.06,
+  "distance": 3.5,
+  "speed": 11.0,
+  "grind": 2.0,
+  "radius": 0.62,
+  "hits": [
+   [
+    0.07,
+    0.16,
+    3,
+    0.6,
+    0.25
+   ],
+   [
+    0.2,
+    0.4,
+    5,
+    4.8,
+    1.1
+   ]
+  ],
+  "buzzed": {
+   "duration": 0.8,
+   "turns": 3,
+   "hits": [
+    [
+     0.07,
+     0.14,
+     3,
+     0.5,
+     0.25
+    ],
+    [
+     0.16,
+     0.23,
+     3,
+     0.5,
+     0.25
+    ],
+    [
+     0.25,
+     0.32,
+     3,
+     0.5,
+     0.25
+    ],
+    [
+     0.34,
+     0.5,
+     5,
+     5.0,
+     1.1
+    ]
+   ]
+  }
+ },
+ "froth": {
+  "duration": 0.6,
+  "rise": 12.4,
+  "drift": 3.0,
+  "damage": 3.0,
+  "push": 1.0,
+  "last_damage": 4.0,
+  "last_push": 5.2,
+  "radius": 1.0
+ },
+ "top_up": {
+  "longest": 9.0,
+  "start": 0.22,
+  "fill": 0.45,
+  "least": 0.45,
+  "recover": 0.24,
+  "dry": 0.42,
+  "bot_hold": 1.0
+ },
+ "slots": {
+  "jab": "PULSE",
+  "side": "HANDLE HOOK",
+  "run": "ROLLING BOIL",
+  "up": "WHIPPED PEAK",
+  "down": "SPILL",
+  "nair": "BLEND",
+  "fair": "CREAM TOP",
+  "bair": "BACKWASH",
+  "uair": "SHAKEN",
+  "dair": "GRIND"
+ },
+ "normals": {
+  "PULSE": {
+   "duration": 0.4,
+   "hits": [
+    [
+     0.1,
+     0.26,
+     7,
+     4.6,
+     0.35
+    ]
+   ],
+   "limb": "Spine2",
+   "spot": [
+    0,
+    0.75,
+    0
+   ],
+   "offset": [
+    0,
+    0
+   ],
+   "radius": 1.08,
+   "around": true,
+   "sound": [
+    "spin_swing",
+    -11
+   ]
+  },
+  "HANDLE HOOK": {
+   "duration": 0.5,
+   "hits": [
+    [
+     0.15,
+     0.28,
+     10,
+     5.6,
+     0.35
+    ]
+   ],
+   "limb": "Spine2",
+   "spot": [
+    -0.5,
+    0.8,
+    0
+   ],
+   "offset": [
+    0.1,
+    0
+   ],
+   "radius": 0.44,
+   "step": [
+    0.05,
+    0.19,
+    3.6
+   ],
+   "sound": [
+    "swing_heavy",
+    -11
+   ]
+  },
+  "WHIPPED PEAK": {
+   "duration": 0.52,
+   "hits": [
+    [
+     0.125,
+     0.27,
+     9,
+     5.4,
+     1.9
+    ]
+   ],
+   "limb": "Cream",
+   "spot": [
+    0,
+    1.53,
+    0
+   ],
+   "offset": [
+    0.3,
+    0.0
+   ],
+   "radius": 0.42,
+   "column": 0.9,
+   "step": [
+    0.02,
+    0.1,
+    2.4
+   ],
+   "sound": [
+    "jelly",
+    -9
+   ]
+  },
+  "SPILL": {
+   "duration": 0.62,
+   "hits": [
+    [
+     0.2,
+     0.44,
+     7,
+     3.4,
+     0.5
+    ]
+   ],
+   "limb": "Spine2",
+   "spot": [
+    0.44,
+    1.19,
+    0
+   ],
+   "offset": [
+    0,
+    0
+   ],
+   "radius": 0.4,
+   "puddle": [
+    0.75,
+    1.95
+   ],
+   "sound": [
+    "goo_shot",
+    -10
+   ]
+  },
+  "ROLLING BOIL": {
+   "duration": 0.6,
+   "hits": [
+    [
+     0.08,
+     0.38,
+     9,
+     5.2,
+     0.55
+    ]
+   ],
+   "limb": "Spine2",
+   "spot": [
+    0,
+    0.75,
+    0
+   ],
+   "offset": [
+    0.78,
+    0
+   ],
+   "radius": 0.5,
+   "dash": 10.6,
+   "sound": [
+    "dash",
+    -10
+   ]
+  },
+  "BLEND": {
+   "air": true,
+   "duration": 0.52,
+   "hits": [
+    [
+     0.07,
+     0.13,
+     2,
+     0.5,
+     0.3
+    ],
+    [
+     0.18,
+     0.24,
+     2,
+     0.5,
+     0.3
+    ],
+    [
+     0.29,
+     0.4,
+     4,
+     4.4,
+     0.45
+    ]
+   ],
+   "limb": "Spine2",
+   "spot": [
+    0,
+    0.75,
+    0
+   ],
+   "offset": [
+    0,
+    0
+   ],
+   "radius": 1.05,
+   "around": true,
+   "land": 0.08,
+   "sound": [
+    "cyclone",
+    -12
+   ]
+  },
+  "CREAM TOP": {
+   "air": true,
+   "duration": 0.46,
+   "hits": [
+    [
+     0.11,
+     0.28,
+     9,
+     5.0,
+     0.3
+    ]
+   ],
+   "limb": "Cream",
+   "spot": [
+    0,
+    1.5,
+    0
+   ],
+   "offset": [
+    0.12,
+    0
+   ],
+   "radius": 0.42,
+   "land": 0.1,
+   "sound": [
+    "swing_heavy",
+    -11
+   ]
+  },
+  "BACKWASH": {
+   "air": true,
+   "duration": 0.48,
+   "hits": [
+    [
+     0.12,
+     0.28,
+     10,
+     5.6,
+     0.35
+    ]
+   ],
+   "limb": "Head",
+   "spot": [
+    0,
+    1.4,
+    0
+   ],
+   "offset": [
+    0.5,
+    0.1
+   ],
+   "radius": 0.58,
+   "back": true,
+   "land": 0.11,
+   "sound": [
+    "goo_shot",
+    -9
+   ]
+  },
+  "SHAKEN": {
+   "air": true,
+   "duration": 0.5,
+   "hits": [
+    [
+     0.11,
+     0.28,
+     9,
+     4.6,
+     1.8
+    ]
+   ],
+   "limb": "Hips",
+   "spot": [
+    0,
+    0.05,
+    0
+   ],
+   "offset": [
+    0,
+    0.12
+   ],
+   "radius": 0.52,
+   "around": true,
+   "land": 0.09,
+   "sound": [
+    "kick_swing",
+    -10
+   ]
+  },
+  "GRIND": {
+   "air": true,
+   "duration": 0.62,
+   "hits": [
+    [
+     0.13,
+     0.54,
+     10,
+     5.2,
+     -0.5
+    ]
+   ],
+   "limb": "Hips",
+   "spot": [
+    0,
+    0.05,
+    0
+   ],
+   "offset": [
+    0,
+    -0.05
+   ],
+   "radius": 0.44,
+   "around": true,
+   "dive": 12.5,
+   "land": 0.18,
+   "sound": [
+    "servo_swing",
+    -10
+   ]
+  }
+ },
+ "buzzed": {
+  "PULSE": {
+   "duration": 0.56,
+   "turns": 2,
+   "spin_until": 0.44,
+   "hits": [
+    [
+     0.1,
+     0.17,
+     4,
+     0.8,
+     0.3
+    ],
+    [
+     0.21,
+     0.28,
+     4,
+     0.8,
+     0.3
+    ],
+    [
+     0.33,
+     0.44,
+     5,
+     4.8,
+     0.4
+    ]
+   ]
+  },
+  "BLEND": {
+   "duration": 0.68,
+   "turns": 3,
+   "spin_until": 0.55,
+   "hits": [
+    [
+     0.07,
+     0.13,
+     2,
+     0.5,
+     0.3
+    ],
+    [
+     0.17,
+     0.23,
+     2,
+     0.5,
+     0.3
+    ],
+    [
+     0.27,
+     0.33,
+     2,
+     0.5,
+     0.3
+    ],
+    [
+     0.37,
+     0.43,
+     2,
+     0.5,
+     0.3
+    ],
+    [
+     0.46,
+     0.56,
+     4,
+     4.6,
+     0.45
+    ]
+   ]
+  },
+  "GRIND": {
+   "hits": [
+    [
+     0.13,
+     0.21,
+     3,
+     0.4,
+     -0.2
+    ],
+    [
+     0.24,
+     0.32,
+     3,
+     0.4,
+     -0.2
+    ],
+    [
+     0.35,
+     0.43,
+     3,
+     0.4,
+     -0.2
+    ],
+    [
+     0.46,
+     0.56,
+     6,
+     5.2,
+     -0.5
+    ]
+   ]
+  }
+ }
+}
