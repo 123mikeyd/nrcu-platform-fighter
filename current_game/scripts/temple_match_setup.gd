@@ -38,6 +38,33 @@ var f_imp: Font
 var f_pal: Font
 var empty_box := StyleBoxEmpty.new()
 var no_arrow: ImageTexture
+const Identity = preload("res://scripts/select_identity.gd")
+const LiveFighter = preload("res://scripts/select_live.gd")
+const LIVE_MODELS := true   # the one-line switch: false keeps the still picture on every card (no 3D on this page)
+var live_models: bool = LIVE_MODELS   # a test may turn it off before the page enters the tree
+const SelectData = preload("res://scripts/select_tiles_data.gd")
+var picked := [false, false, false, false]   # the player chose a fighter on this visit (kept for a rematch)
+var fresh := [false, false, false, false]    # joined with + PLAYER and has not chosen yet
+var toast := ["", "", "", ""]                # costume name shown for a moment in the identity row
+var toast_tweens: Array = [null, null, null, null]
+var dot_cache := {}                          # fighters without baked dot colours: sampled once per page
+var coin_drop := ""                          # "<player number><fighter id>" while a pick is being drawn
+var quiet_focus := false
+var cursor_tile := -1                        # the roster tile the cursor is on (pointer or focus); -1: none
+var prompt: Label                            # who still has to pick
+var nudge_tween: Tween
+const SelectAudio = preload("res://scripts/select_audio.gd")
+var audio: Node                              # the page's music bed, announcer, ambience and cues (select_audio.gd)
+var plays_own_music: bool:                   # music_director.gd reads this and holds its menu track silent meanwhile
+	get: return is_instance_valid(audio) and audio.on and not audio.closing
+var sound_tile := -1                         # the tile the hover cue last sounded for
+const SelectScene = preload("res://scripts/select_scene.gd")
+var scene: SelectScene                       # the lit 3D temple interior under the roster (select_scene.gd)
+var scene_quality := "light" if OS.has_feature("web") else "full"   # a test or a probe may set it before the page enters the tree
+var shade_bottom: TextureRect                # a plate behind the hint row; the only thing laid over the scene
+const CORNICE := 29.0        # the temple's cornice ends this far under the roster's real bottom edge; the scene starts there
+const HINT_TOP := 658.0      # the hint strip and the sash
+const COLUMN_GAP := 14.0
 
 func _ready():
 	super._ready()
@@ -48,7 +75,17 @@ func _ready():
 		btn.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 	for btn in canvas.find_children("*", "BaseButton", true, false):
 		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	# a face tile's name shows as its tooltip: in the page's own type, not the engine's default
+	theme.set_font("font", "TooltipLabel", f_pal); theme.set_font_size("font_size", "TooltipLabel", FS_BODY)
+	theme.set_color("font_color", "TooltipLabel", Color.WHITE)
+	var tip := sb(Color(INK, 0.94), GOLD_MID, 1, 5); tip.content_margin_left = 8; tip.content_margin_right = 8; tip.content_margin_top = 3; tip.content_margin_bottom = 4
+	theme.set_stylebox("panel", "TooltipPanel", tip)
+	# the roster tiles and the costume dots have this page's own cues; the game's menu sounds (ui_sound.gd) skip them
+	for b in tiles.values(): b.set_meta("ui_sound", true)
+	audio = SelectAudio.new(); audio.name = "SelectAudio"; add_child(audio)
 	temple_built = true
+	visibility_changed.connect(_page_visibility)
+	_page_visibility()
 	choose_stage(level.selected)
 	_refresh()
 
@@ -208,6 +245,13 @@ func figure_texture(id: String, costume: String) -> Texture2D:
 	if not costume_previews.has(path) and ResourceLoader.exists(path): costume_previews[path] = tex(path)
 	return costume_previews.get(path, portraits.get(id))
 
+func tile_art(id: String, folder := ART) -> Texture2D:
+	# One rendered style for the whole roster (tools/select_tile.gd writes face_<id>.png). A fighter with no rendered
+	# tile yet keeps the head crop of its select picture.
+	var path := folder + "face_" + id + ".png"
+	if ResourceLoader.exists(path): return tex(path)
+	return head(figure_texture(id, Config.default_costume(id)))
+
 # The shape of the roster for a number of fighters. Its box between the temple columns is 1056 wide; three rows use 176 px vertically.
 static func roster_plan(count: int) -> Dictionary:
 	var rows := 1 if count <= ONE_ROW_MAX else (2 if count <= TWO_ROW_MAX else 3)
@@ -227,15 +271,32 @@ func _build_fighter_page() -> void:
 		if child is TextureRect and child != glove: child.hide()   # old badge
 	var temple := art(canvas, "temple_fighters", Rect2(0, 0, 1280, 720), "TempleBackdrop")
 	canvas.move_child(temple, 0)
+	var under := 1   # how many backdrop pictures lie at the bottom of the canvas, under this page's own layers
 	if ORDER.size() > TWO_ROW_MAX:
-		# Stretch only the empty bay and move the cornice. Keep the title and crest at native size.
+		# (larger portraits) Stretch only the empty bay and move the cornice. Keep the title and crest at native size.
 		for section in [[133, 125, 133, 161], [258, 37, 294, 37]]:
 			var part := AtlasTexture.new()
 			part.atlas = temple.texture
 			part.region = Rect2(0, section[0] * 2, 2560, section[1] * 2)
 			var band := picture(canvas, part, Rect2(0, section[2], 1280, section[3]))
+			band.name = "TempleBand%d" % under
 			band.stretch_mode = TextureRect.STRETCH_SCALE
 			canvas.move_child(band, 1)
+			under += 1
+	# the rays behind the pediment turn slowly: a soft layer over the painted ones, only where the backdrop is sky.
+	# They lie under the two bands, whose bay and cornice are not where the sky mask was cut.
+	var rays := ColorRect.new(); rays.name = "MovingRays"; rays.position = Vector2.ZERO; rays.size = Vector2(1280, 720)
+	rays.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var light := ShaderMaterial.new(); light.shader = load(ART + "rays.gdshader")
+	light.set_shader_parameter("mask", tex(ART + "sky_mask.png"))
+	rays.material = light
+	canvas.add_child(rays); canvas.move_child(rays, 1)
+	# under the roster: one lit 3D scene behind the 2D controls. Nothing is laid over it but a plate behind the hint
+	# row, so the key hints and the prompt stay readable; the scene is dark where it is dark by its own lighting.
+	scene = SelectScene.new(); scene.name = "TempleScene"; scene.quality = scene_quality
+	canvas.add_child(scene); canvas.move_child(scene, under + 1)
+	shade_bottom = picture(canvas, _fade_texture(Color(INK, 0.0), Color(INK, 0.82)), Rect2(0, 650, 1280, 70)); shade_bottom.name = "HintPlate"
+	shade_bottom.stretch_mode = TextureRect.STRETCH_SCALE; canvas.move_child(shade_bottom, under + 2)
 	var back: Button = find_child("BackToMenu", true, false)
 	back.text = "◄ BACK"; back.position = Vector2(40, 18); back.size = Vector2(104, 30)
 	pill(back, Color("5c2a30"), Color("b9756c"), Color("f6dcd2"), 14, 15)
@@ -276,8 +337,7 @@ func _build_fighter_page() -> void:
 		var p: TextureRect = b.get_node("Portrait")
 		var name_h := 16.0 if two_rows else 26.0
 		p.position = Vector2(3, 3); p.size = Vector2(tile_width - 6, tile_height - 6 if two_rows else 108.0); p.stretch_mode = TextureRect.STRETCH_SCALE
-		var source: Texture2D = head(figure_texture(id, Config.default_costume(id))) if id in ["flownium", "fleety", "quark"] or preload("res://newcomers/index.gd").has(id) else tex(ART + "tile_" + id + ".png")
-		p.texture = bust(source, p.size.x / p.size.y) if two_rows else source
+		p.texture = bust(tile_art(id), p.size.x / p.size.y)
 		var nm: Label = b.get_node("Name")
 		var font_size := 15 if count > 8 else 17
 		if two_rows:   # the largest size at which the whole name fits its tile
@@ -307,15 +367,19 @@ func _build_fighter_page() -> void:
 	# player cards
 	for i in 4: _build_card(i)
 	rows[2].kind.select(2); rows[3].kind.select(2)   # start as P1 vs P2; + PLAYER brings in P3 and P4
-	add_button = Button.new(); add_button.name = "AddPlayer"; add_button.size = Vector2(112, 312)
+	add_button = Button.new(); add_button.name = "AddPlayer"; add_button.size = Vector2(112, 26)
 	add_button.tooltip_text = "Add a player"
-	canvas.add_child(add_button); skin(add_button, "add_player")
+	canvas.add_child(add_button)
+	add_button.text = "+ PLAYER"
+	pill(add_button, Color("2b1d0e"), GOLD_MID, GOLD_HI, FS_SMALL, 4)
 	add_button.pressed.connect(_add_player)
 	# footer
-	art(canvas, "hints_fighters", Rect2(40, 668, 387, 36), "KeyHints")
+	_build_hints()
 	go = find_child("StartMatchButton", true, false)
 	go.position = Vector2(560, 658); go.size = Vector2(720, 54)
 	skin(go, "sash_ready")
+	go.modulate.a = 0.0   # the sash arrives when everyone has picked (_update_ready)
+	go.focus_entered.connect(func(): if not ready_valid: _focus_tile_quietly.call_deferred())
 	error_label.position = Vector2(560, 658); error_label.size = Vector2(680, 54)
 	error_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; error_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	error_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -323,68 +387,235 @@ func _build_fighter_page() -> void:
 	error_label.add_theme_color_override("font_color", Color("ffb39c"))
 	canvas.move_child(glove, -1)
 
+# ---------- player cards ----------
+# Clean cards (Mike 12-31): a card carries the fighter, the name, one line of identity, one thin strip saying who plays
+# the slot, and a column of costume dots. The old form controls (kind, device, difficulty, team and costume
+# OptionButtons, the costume arrows) stay in the tree as the page's data, because the match handoff and the tests
+# read them, but they are never shown.
+# Type scale of the page: names in Impact 36 / 32 / 28 (two / three / four players) and 28 for the bottom prompt;
+# Palatino 16 (key hints, taunt line), 14 (identity line), 12 (who-plays strip). One accent colour per player: TPC.
+const FS_LARGE := 16
+const FS_BODY := 14
+const FS_SMALL := 12
+const ROW_B_Y := 324.0     # the who-plays strip
+const ROW_B_H := 24.0
+const PLATE_H := 44.0
+const DOT := 16.0
+const DOT_GAP := 5.0
+const SOFT := Color("eadfc2")
+
+func _fade_texture(from: Color, to: Color) -> GradientTexture2D:
+	var g := Gradient.new(); g.set_color(0, from); g.set_color(1, to)
+	var t := GradientTexture2D.new(); t.gradient = g; t.width = 4; t.height = 64
+	t.fill_from = Vector2(0, 0); t.fill_to = Vector2(0, 1)
+	return t
+
+func _chip(parent: Node, node_name: String, fg: Color) -> Button:
+	var b := Button.new(); b.name = node_name; parent.add_child(b)
+	var normal := sb(Color("16263f"), CLEAR, 0, 3)
+	normal.content_margin_left = 8; normal.content_margin_right = 8
+	var hover: StyleBoxFlat = normal.duplicate(); hover.bg_color = Color("2a4468")
+	for state in ["normal", "disabled"]: b.add_theme_stylebox_override(state, normal)
+	for state in ["hover", "pressed", "hover_pressed"]: b.add_theme_stylebox_override(state, hover)
+	b.add_theme_stylebox_override("focus", sb(CLEAR, Color.WHITE, 2, 3))
+	for key in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color", "font_disabled_color"]:
+		b.add_theme_color_override(key, fg)
+	b.add_theme_font_override("font", f_pal); b.add_theme_font_size_override("font_size", FS_SMALL)
+	b.custom_minimum_size = Vector2(0, ROW_B_H)
+	return b
+
 func _build_card(i: int) -> void:
+	# Second pass (Mike 01-01: "Sound. and a better lit, better scene."): the card is no longer a picture. Its box is the
+	# clear column over a plinth of the 3D scene, and it still carries every control of the first pass.
 	var box: Panel = cards[i].box
 	var c := {}
-	var tab: Button = cards[i].tab   # now an invisible whole-card "make this player active" target
+	var tab: Button = cards[i].tab   # an invisible whole-column "make this player active" target
 	tab.focus_mode = Control.FOCUS_NONE
 	for state in ["normal", "hover", "pressed", "focus", "disabled", "hover_pressed"]: tab.add_theme_stylebox_override(state, empty_box)
 	for key in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]: tab.add_theme_color_override(key, CLEAR)
-	c.body = picture(box, null, Rect2()); c.body.name = "TempleBody"; c.body.stretch_mode = TextureRect.STRETCH_SCALE
-	c.frame = Panel.new(); c.frame.name = "TempleFrame"; c.frame.mouse_filter = Control.MOUSE_FILTER_IGNORE; box.add_child(c.frame)
 	var full: TextureRect = cards[i].full
 	full.stretch_mode = TextureRect.STRETCH_SCALE
-	c.plate = plate(box, Rect2(0, 0, 100, 46), 38, PG[i][1])
-	c.plate.label.queue_free()
+	c.live = null   # the live 3D fighter (select_live.gd), standing on this player's plinth; built only while the column shows
+	c.shown = ""    # the body the plinth's lamp last came up for
+	c.stage = Control.new(); c.stage.name = "LiveStage"; c.stage.mouse_filter = Control.MOUSE_FILTER_IGNORE; box.add_child(c.stage)
+	# the name: a bronze plaque on the front of the plinth, with the player's coin at its left end
+	var plaque := Panel.new(); plaque.name = "NamePlaque"; plaque.mouse_filter = Control.MOUSE_FILTER_IGNORE; box.add_child(plaque)
 	var title: Label = cards[i].name
-	title.reparent(c.plate.root); c.plate.label = title
-	style_plate_label(title, 38, PG[i][1])
-	c.foot = ColorRect.new(); c.foot.name = "CostumeBar"; c.foot.color = Color(INK, 0.85); c.foot.mouse_filter = Control.MOUSE_FILTER_IGNORE; box.add_child(c.foot)
-	c.foot2 = ColorRect.new(); c.foot2.name = "ControlBar"; c.foot2.color = Color(INK, 0.95); c.foot2.mouse_filter = Control.MOUSE_FILTER_IGNORE; box.add_child(c.foot2)
-	var order := [tab, c.body, c.frame, full, c.plate.root, c.foot, c.foot2]
+	title.reparent(plaque)
+	style_plate_label(title, 36, Color(INK, 0.9))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_color_override("font_color", Color("fff1d2"))
+	c.plate = {"root": plaque, "label": title}
+	c.info = Label.new(); c.info.name = "IdentityLine"; c.info.mouse_filter = Control.MOUSE_FILTER_IGNORE; box.add_child(c.info)
+	c.info.add_theme_font_override("font", f_pal); c.info.add_theme_font_size_override("font_size", FS_BODY)
+	c.info.add_theme_constant_override("line_spacing", -1)
+	c.info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; c.info.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	c.info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var info_plate := sb(Color(INK, 0.62), CLEAR, 0, 5); info_plate.content_margin_left = 8; info_plate.content_margin_right = 8
+	c.info.add_theme_stylebox_override("normal", info_plate)
+	c.strip = HBoxContainer.new(); c.strip.name = "WhoStrip"; c.strip.add_theme_constant_override("separation", 1); box.add_child(c.strip)
+	c.kind = _chip(c.strip, "KindChip", Color.WHITE)
+	c.kind.pressed.connect(func(): rows[i].kind.select(1 if rows[i].kind.selected == 0 else 0); active_slot = i; _refresh())
+	c.who = _chip(c.strip, "WhoChip", Color("cfeaf2"))
+	c.who.pressed.connect(_cycle_who.bind(i))
+	c.team = _chip(c.strip, "TeamChip", GOLD_HI)
+	c.team.pressed.connect(func(): rows[i].team.select(1 - rows[i].team.selected); _refresh())
+	c.dots_plate = Panel.new(); c.dots_plate.name = "DotsPlate"; c.dots_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE; box.add_child(c.dots_plate)
+	c.dots_plate.add_theme_stylebox_override("panel", sb(Color(INK, 0.5), CLEAR, 0, 13))
+	c.dots = Control.new(); c.dots.name = "CostumeDots"; c.dots.mouse_filter = Control.MOUSE_FILTER_IGNORE; box.add_child(c.dots)
+	c.dots_key = ""; c.dots_chosen = ""
+	c.quote = Label.new(); c.quote.name = "TauntLine"; c.quote.mouse_filter = Control.MOUSE_FILTER_IGNORE; box.add_child(c.quote)
+	c.quote.add_theme_font_override("font", f_pal); c.quote.add_theme_font_size_override("font_size", FS_LARGE)
+	c.quote.add_theme_color_override("font_color", Color.WHITE)
+	var bubble := sb(Color(INK, 0.88), GOLD_MID, 1, 9); bubble.content_margin_left = 10; bubble.content_margin_right = 10
+	bubble.content_margin_top = 3; bubble.content_margin_bottom = 4
+	c.quote.add_theme_stylebox_override("normal", bubble)
+	c.quote.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; c.quote.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	c.quote.hide()
+	var order := [tab, full, c.stage, plaque, c.info, c.strip, c.dots_plate, c.dots, c.quote]
 	for k in order.size(): box.move_child(order[k], k)
 	box.get_node("CharacterMotif").hide()
-	# existing controls, restyled
-	var costume: OptionButton = rows[i].costume
-	costume.flat = true; costume.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	for state in ["normal", "hover", "pressed", "disabled", "hover_pressed"]: costume.add_theme_stylebox_override(state, empty_box)
-	costume.add_theme_stylebox_override("focus", sb(CLEAR, Color.WHITE, 1, 4))
-	for key in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_disabled_color", "font_hover_pressed_color"]:
-		costume.add_theme_color_override(key, Color("eadfc2"))
-	costume.add_theme_font_override("font", f_pal); costume.add_theme_font_size_override("font_size", 13)
-	costume.add_theme_icon_override("arrow", no_arrow); costume.add_theme_constant_override("arrow_margin", 0)
-	for n in ["CostumePrevious", "CostumeNext"]:
-		var arrow: Button = box.get_node(n)
-		pill(arrow, Color("16263f"), GOLD_MID, Color.WHITE, 16, 4)
-		arrow.add_theme_font_override("font", ThemeDB.fallback_font)
-	rows[i].kind.hide(); rows[i].team.hide()
-	pill(rows[i].difficulty, Color(INK, 0.8), CYAN, Color("cfeaf2"), 12)
-	pill(rows[i].device, Color(INK, 0.8), CYAN, Color("cfeaf2"), 12)
-	c.kind = Button.new(); c.kind.name = "KindChip"; box.add_child(c.kind)
-	pill(c.kind, Color(INK, 0.8), GOLD_MID, Color.WHITE, 12)
-	c.kind.tooltip_text = "Switch between Human and CPU"
-	c.kind.pressed.connect(func(): rows[i].kind.select(1 if rows[i].kind.selected == 0 else 0); active_slot = i; _refresh())
-	c.team = Button.new(); c.team.name = "TeamChip"; box.add_child(c.team)
-	pill(c.team, Color(INK, 0.8), GOLD_MID, Color.WHITE, 12)
-	c.team.pressed.connect(func(): rows[i].team.select(1 - rows[i].team.selected); _refresh())
-	c.tag = art(box, "tag_p%d" % (i + 1), Rect2(2, 19, 110, 60), "PlayerTag")
+	c.tag = art(box, "coin_p%d" % (i + 1), Rect2(0, 0, 40, 42), "PlayerTag")
 	c.remove = null
 	if i > 1:
 		c.remove = Button.new(); c.remove.name = "RemovePlayer"; c.remove.text = "✕"; box.add_child(c.remove)
 		pill(c.remove, Color(INK, 0.8), GOLD_MID, Color.WHITE, 12, 12)
 		c.remove.add_theme_font_override("font", ThemeDB.fallback_font)
-		c.remove.tooltip_text = "Remove player"
 		c.remove.pressed.connect(_remove_player.bind(i))
 	t_cards.append(c)
+
+func _hide_form(i: int) -> void:
+	for key in ["kind", "team", "device", "difficulty", "costume"]: rows[i][key].hide()
+	for n in ["CostumePrevious", "CostumeNext"]: cards[i].box.get_node(n).hide()
+
+func _cycle_who(i: int) -> void:
+	# one press steps to the next keyboard or gamepad of a human, or the next difficulty of a CPU
+	if settings.visible or is_instance_valid(help_page): return
+	var sel: OptionButton = rows[i].device if rows[i].kind.selected == 0 else rows[i].difficulty
+	if sel.item_count > 1: sel.select(posmod(sel.selected + 1, sel.item_count))
+	_refresh()
+
+func who_text(i: int) -> String:
+	if rows[i].kind.selected != 0: return rows[i].difficulty.get_item_text(rows[i].difficulty.selected).to_upper()
+	var label: String = rows[i].device.get_item_text(rows[i].device.selected)
+	if label.begins_with("Pad "): return label.get_slice(":", 0).to_upper()
+	if label.begins_with("Gamepad"): return "NO GAMEPAD"
+	return label.to_upper()
+
+# The one fighter a card describes: the player's pick, or for the active player the fighter under the cursor.
+func shown_fighter(i: int) -> String:
+	var own = rows[i].character.get_selected_metadata()
+	if not own is String: return ""
+	if i == active_slot and preview_id != "" and preview_id != own: return preview_id
+	return own
+
+func shown_costume(i: int) -> String:
+	var id := shown_fighter(i)
+	if id == "": return ""
+	if id == rows[i].character.get_selected_metadata(): return str(rows[i].costume.get_selected_metadata())
+	return str(costume_memory[i].get(id, Config.default_costume(id)))
+
+func dot_colour(id: String, costume: String) -> Color:
+	var look: Dictionary = preload("res://newcomers/index.gd").costume(id, costume)
+	if look.has("dot"): return look.dot                       # a fighter may declare its own
+	var baked: Dictionary = SelectData.DOTS.get(id, {})
+	if baked.has(costume): return Color(str(baked[costume]))
+	var key := id + "/" + costume
+	if not dot_cache.has(key): dot_cache[key] = _sample_dot(figure_texture(id, costume))
+	return dot_cache[key]
+
+func _sample_dot(t: Texture2D) -> Color:
+	# A fighter whose dots were never baked (tools/select_tile.gd): the most colourful part of the costume's own preview.
+	if t == null: return Color("8d98a8")
+	var img := t.get_image()
+	if img == null: return Color("8d98a8")
+	if img.is_compressed(): img.decompress()
+	img.resize(24, 24, Image.INTERPOLATE_BILINEAR)
+	var sum := Vector3.ZERO; var weight := 0.0
+	for y in 24:
+		for x in 24:
+			var p := img.get_pixel(x, y)
+			var k := p.a * (0.05 + p.s * p.s) * (0.2 + p.v)
+			sum += Vector3(p.r, p.g, p.b) * k; weight += k
+	return Color(sum.x / weight, sum.y / weight, sum.z / weight) if weight > 0.001 else Color("8d98a8")
+
+func _set_costume(i: int, costume: String) -> void:
+	var id := shown_fighter(i)
+	if id == "" or costume not in Config.costume_ids(id): return
+	if id == rows[i].character.get_selected_metadata():
+		for k in rows[i].costume.item_count:
+			if rows[i].costume.get_item_metadata(k) == costume: rows[i].costume.select(k)
+	else: costume_memory[i][id] = costume          # the fighter under the cursor: kept for when it is picked
+	toast[i] = Config.costume_name(id, costume)   # the name shows for a moment where the identity line is
+	audio.cue("ui_costume")
+	if toast_tweens[i]: toast_tweens[i].kill()
+	toast_tweens[i] = create_tween()
+	toast_tweens[i].tween_interval(1.6)
+	toast_tweens[i].tween_callback(func(): toast[i] = ""; _apply_cards())
+	_refresh()
+
+func _dot_pressed(i: int, costume: String) -> void:
+	if settings.visible or is_instance_valid(help_page): return
+	if active_slot != i: preview_id = ""; active_slot = i
+	_set_costume(i, costume)
+
+func cycle_costume(slot: int, step: int):
+	if not temple_built: super.cycle_costume(slot, step); return
+	if not ready_ui or not is_visible_in_tree() or settings.visible or is_instance_valid(help_page): return
+	if stage_page.visible or rows[slot].kind.selected == 2: return
+	var ids: Array = costume_list(shown_fighter(slot))
+	if ids.size() < 2: return
+	_set_costume(slot, str(ids[posmod(ids.find(shown_costume(slot)) + step, ids.size())]))
+
+# The costumes a fighter's dots offer. One place, so the page copes with whatever number a fighter has (one today for
+# some, six once more are added), and a probe can try numbers that no fighter has yet.
+func costume_list(id: String) -> Array:
+	return Config.costume_ids(id)
+
+func _dots(i: int, c: Dictionary, id: String, chosen: String, w: float, plate_y: float) -> void:
+	var ids: Array = costume_list(id)
+	# One column down the column's right edge, from under the remove cross to above the plinth. More dots than fit
+	# there (seven or more on the shortest scene) start a second column to its left.
+	var per_column := maxi(int(floor((plate_y - 18.0 - 40.0 + DOT_GAP) / (DOT + DOT_GAP))), 1)
+	var columns := int(ceil(ids.size() / float(per_column)))
+	var in_column := int(ceil(ids.size() / float(maxi(columns, 1))))
+	var layout := "%s/%d/%d" % [id, ids.size(), in_column]
+	if c.dots_key != layout:
+		c.dots_key = layout; c.dots_chosen = ""
+		for old in c.dots.get_children(): c.dots.remove_child(old); old.queue_free()
+		if ids.size() > 1:
+			for k in ids.size():
+				var d := Button.new(); d.name = "Dot_" + str(ids[k]); d.focus_mode = Control.FOCUS_NONE
+				d.set_meta("ui_sound", true)
+				d.position = Vector2((columns - 1 - k / in_column) * (DOT + DOT_GAP), (k % in_column) * (DOT + DOT_GAP)); d.size = Vector2(DOT, DOT)
+				d.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+				d.set_meta("costume", str(ids[k])); d.set_meta("colour", dot_colour(id, str(ids[k])))
+				d.pressed.connect(_dot_pressed.bind(i, str(ids[k])))
+				c.dots.add_child(d)
+	c.dots.visible = ids.size() > 1
+	var h := in_column * DOT + (in_column - 1) * DOT_GAP
+	var across := columns * DOT + (columns - 1) * DOT_GAP
+	c.dots.position = Vector2(w - 12.0 - across, plate_y - 18.0 - h); c.dots.size = Vector2(across, h)
+	c.dots_plate.visible = c.dots.visible
+	c.dots_plate.position = c.dots.position - Vector2(5, 5); c.dots_plate.size = c.dots.size + Vector2(10, 10)
+	if c.dots_chosen == chosen: return
+	c.dots_chosen = chosen
+	for d in c.dots.get_children():
+		var on: bool = d.get_meta("costume") == chosen
+		var s := sb(d.get_meta("colour"), Color.WHITE if on else Color(INK, 0.9), 2 if on else 1, 9, Color(1, 1, 1, 0.5) if on else CLEAR, 2 if on else 0, 2.0 if on else 0.0)
+		for state in ["normal", "hover", "pressed", "disabled", "hover_pressed", "focus"]: d.add_theme_stylebox_override(state, s)
 
 func _add_player() -> void:
 	if settings.visible or is_instance_valid(help_page): return
 	for i in 4:
 		if rows[i].kind.selected == 2:
+			# a player who has just joined has not chosen yet, so the READY sash leaves until they pick
+			picked[i] = false; fresh[i] = true
 			rows[i].kind.select(1); active_slot = i; preview_id = ""; _refresh(); return
 
 func _remove_player(i: int) -> void:
 	rows[i].kind.select(2)
+	picked[i] = false; fresh[i] = false
 	if active_slot == i: active_slot = 0
 	_refresh()
 
@@ -401,63 +632,111 @@ func activate_slot(i: int):
 	super.activate_slot(i)
 
 func focus_portrait(i: int, keyboard: bool):
+	if temple_built and not quiet_focus: cursor_tile = i   # before the tiles are redrawn: this one pops
 	super.focus_portrait(i, keyboard)
-	if not temple_built: return
+	if not temple_built or quiet_focus: return
+	if sound_tile != i:   # the cursor has reached a new tile
+		sound_tile = i
+		if ready_ui and is_visible_in_tree() and not stage_page.visible: audio.cue("ui_hover")
 	var id: String = ORDER[i]
 	preview_id = "" if Unlocks.is_locked(id) else id
 	_apply_cards()
 
 func _tile_exit() -> void:
+	if using_pointer and cursor_tile >= 0:   # the pointer left the roster: nothing is under the cursor, nothing pops
+		cursor_tile = -1
+		refresh_tiles()
 	if preview_id == "": return
 	preview_id = ""
 	_apply_cards()
 
 func select_fighter(id: String):
 	var before: int = confirmations
+	var slot: int = active_slot
 	preview_id = ""
+	if temple_built and not (settings.visible or is_instance_valid(help_page)) and not Unlocks.is_locked(id):
+		picked[slot] = true; fresh[slot] = false   # counted before the page redraws, so the sash can arrive with this pick
+		coin_drop = str(slot + 1) + id
+		if is_visible_in_tree() and not stage_page.visible:
+			audio.cue("ui_pick"); audio.cue("ui_ring_flare")
+			audio.say(id)   # the announcer calls the name on a confirmed pick (never for the fighter under the cursor); "ready" waits for it
 	super.select_fighter(id)
+	coin_drop = ""
 	if not temple_built: return
 	if confirmations == before:
 		_update_ready(error_label.text)   # locked fighter: the reason takes the sash's place
 		return
 	if confirm_tween: confirm_tween.kill()
-	for c in t_cards: c.plate.root.modulate.a = 1.0   # a pick made mid-animation must not leave the last card's plate faded out
-	var full: TextureRect = cards[active_slot].full
-	var root: Control = t_cards[active_slot].plate.root
-	var y := full.position.y; var x := root.position.x
-	full.modulate.a = 0.0; full.position.y = y - 46.0
-	root.modulate.a = 0.0; root.position.x = x - 50.0
-	confirm_tween = create_tween().set_parallel(true)
-	confirm_tween.tween_property(full, "modulate:a", 1.0, 0.2)
-	confirm_tween.tween_property(full, "position:y", y, 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	confirm_tween.tween_property(root, "modulate:a", 1.0, 0.18).set_delay(0.08)
-	confirm_tween.tween_property(root, "position:x", x, 0.22).set_delay(0.08).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	for c in t_cards: c.plate.root.scale = Vector2.ONE   # a pick made mid-animation must not leave the last plaque enlarged
+	# the ring on that plinth flares, the nearer brazier surges, the plaque lands, the fighter taunts
+	scene.flare(slot)
+	var root: Control = t_cards[slot].plate.root
+	root.scale = Vector2(1.16, 1.16)
+	confirm_tween = create_tween()
+	confirm_tween.tween_property(root, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_taunt(slot)
 
 func refresh_motifs():
 	for m in motifs: m.hide()   # the old per-fighter motifs are not part of the temple look
 
+func _pop(b: Button, hot: bool) -> void:
+	# The tile under the cursor grows about its own centre, over its neighbours; nothing else moves.
+	var want := 1.0 + (clampf(9.0 / maxf(b.size.x, 1.0), 0.06, 0.15) if hot else 0.0)
+	if is_equal_approx(float(b.get_meta("pop", 1.0)), want): return
+	b.set_meta("pop", want)
+	b.pivot_offset = b.size * 0.5
+	if b.has_meta("pop_tween") and b.get_meta("pop_tween").is_valid(): b.get_meta("pop_tween").kill()
+	var tw := create_tween()
+	tw.tween_property(b, "scale", Vector2.ONE * want, 0.13 if hot else 0.09).set_trans(Tween.TRANS_BACK if hot else Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	b.set_meta("pop_tween", tw)
+
 func refresh_tiles():
-	super.refresh_tiles()
-	if not temple_built: return
+	if not temple_built: super.refresh_tiles(); return
+	if not ready_ui: return
+	# Only a tile whose state changed is restyled (restyling all of them on every cursor move cost 4.5 ms a move).
+	var scope = preload("res://scripts/release_scope.gd")
 	for i in ORDER.size():
 		var id: String = ORDER[i]; var b: Button = tiles[id]; var hot: bool = hover_index == i
-		var s := sb(Color("12294a"), TPC[active_slot] if hot else GOLD_LO, 3, 4, Color(1, 1, 1, 0.95) if hot else CLEAR, 2 if hot else 0, 3.0 if hot else 0.0)
-		for state in ["normal", "hover", "pressed", "disabled", "hover_pressed"]: b.add_theme_stylebox_override(state, s)
-		b.add_theme_stylebox_override("focus", empty_box)
-		b.z_index = 1 if hot else 0
-		b.get_node("Name").add_theme_color_override("font_color", Color("8d98a8") if Unlocks.is_locked(id) else Color.WHITE)
+		_pop(b, hot and cursor_tile == i)
+		var locked: bool = Unlocks.is_locked(id)
+		var soon: bool = scope.coming_soon(id)
 		var owners := ""
 		for j in rows.size():
 			if rows[j].kind.selected != 2 and rows[j].character.get_selected_metadata() == id: owners += str(j + 1)
+		var state := "%s %s %d %s" % [locked, soon, active_slot if hot else -1, owners]
+		if b.get_meta("drawn", "") == state: continue
+		b.set_meta("drawn", state)
+		# what the inherited page sets on a tile (portrait_match_setup.gd refresh_tiles)
+		var nm: Label = b.get_node("Name")
+		b.get_node("Portrait").modulate = Color(0.06, 0.12, 0.13, 1) if locked else Color.WHITE
+		nm.text = "???" if locked else display_name(id)
+		b.disabled = soon
+		if soon:
+			nm.text = "Bobo · Coming soon"; nm.add_theme_font_size_override("font_size", 12)
+			b.get_node("Portrait").modulate = Color(0.6, 0.6, 0.6, 1)
+		# the temple look
+		var s := sb(Color("12294a"), TPC[active_slot] if hot else GOLD_LO, 3, 4, Color(TPC[active_slot].lightened(0.45), 0.85) if hot else CLEAR, 7 if hot else 0, 2.0 if hot else 0.0)
+		for state_name in ["normal", "hover", "pressed", "disabled", "hover_pressed"]: b.add_theme_stylebox_override(state_name, s)
+		b.add_theme_stylebox_override("focus", empty_box)
+		b.z_index = 1 if hot else 0
+		nm.add_theme_color_override("font_color", Color("8d98a8") if locked else Color.WHITE)
 		var coins: HBoxContainer = b.get_node("Coins")
 		if coins.get_meta("owners", "") == owners: continue
 		coins.set_meta("owners", owners)
 		for old in coins.get_children(): coins.remove_child(old); old.queue_free()
+		var coin_size: Vector2 = coins.get_meta("coin_size", Vector2(36, 38))
 		for ch in owners:
+			var seat := Control.new(); seat.custom_minimum_size = coin_size; seat.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			var coin := TextureRect.new(); coin.texture = tex(ART + "coin_p" + ch + ".png")
 			coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; coin.stretch_mode = TextureRect.STRETCH_SCALE
-			coin.custom_minimum_size = coins.get_meta("coin_size", Vector2(36, 38)); coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			coins.add_child(coin)
+			coin.size = coin_size; coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			seat.add_child(coin); coins.add_child(seat)
+			if coin_drop == ch + id and is_visible_in_tree():   # this player has just picked this fighter: the coin drops onto the tile
+				coin.pivot_offset = coin_size * 0.5; coin.position.y = -coin_size.y * 1.5; coin.scale = Vector2.ONE * 1.6; coin.modulate.a = 0.0
+				var tw := coin.create_tween().set_parallel(true)
+				tw.tween_property(coin, "position:y", 0.0, 0.34).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+				tw.tween_property(coin, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+				tw.tween_property(coin, "modulate:a", 1.0, 0.07)
 
 func _refresh():
 	super._refresh()
@@ -466,104 +745,326 @@ func _refresh():
 	if not stage_page.visible: _update_ready()
 
 func _apply_cards() -> void:
+	if scene == null or scene.plinths.size() < 4: return   # the page is leaving the tree (a tile's mouse-exit can still arrive then)
 	var on: Array = []
 	for i in 4:
 		if rows[i].kind.selected != 2: on.append(i)
 	var n := clampi(on.size(), 2, 4)
-	var w: float = CARD_W[n]
-	var two := n > 2   # three or four players: controls drop to a second footer row so the fighter owns the card
-	var total := on.size() * w + maxi(on.size() - 1, 0) * 14.0 + (126.0 if on.size() < 4 else 0.0)
-	var x := 40.0 + (1200.0 - total) * 0.5
+	var w: float = CARD_W[n]   # a player's column: as wide as the first pass's card
 	var teams: bool = mode.selected == 1
+	# The scene starts under the cornice, wherever the roster's bottom edge really is (it may grow taller), and the
+	# rows under a plinth are counted up from the hint strip: the who-plays strip, the identity line (one line with
+	# two players, two on the narrower columns), the name plaque on the plinth's front.
+	var last_row: Control = roster if roster_more.is_empty() else roster_more[roster_more.size() - 1]
+	var top: float = last_row.position.y + last_row.size.y + CORNICE
+	var strip_y := HINT_TOP - ROW_B_H             # the strip ends on the hint row's top edge
+	var row_a_h := 18.0 if n == 2 else 32.0
+	var plaque_h: float = {2: 40.0, 3: 36.0, 4: 36.0}[n]
+	var row_a_y := strip_y - 1.0 - row_a_h
+	var plaque_y := row_a_y - 2.0 - plaque_h
+	# the tallest fighter's head stops 5 px under the cornice; the plaque's top edge is the foot of the plinth's ring
+	var ppm: float = scene.fit(Rect2(0, top, 1280, 720.0 - top), plaque_y + 1.0, top + 5.0, w + COLUMN_GAP, on, TPC, active_slot)
+	var floor_y: float = scene.on_page(Vector3(0, scene.PLINTH_H, 0)).y - top   # the fighter's feet, in the column's own pixels
+	var plate_y := plaque_y - top
+	var last_x := 0.0
 	for i in 4:
 		var box: Panel = cards[i].box
 		box.visible = i in on
-		if not box.visible: continue
+		_hide_form(i)
 		var c: Dictionary = t_cards[i]
+		if not box.visible:
+			if c.live: c.live.queue_free(); c.live = null   # a column that is not shown keeps no body
+			c.shown = ""
+			continue
 		var act: bool = i == active_slot
-		box.position = Vector2(x, 292.0 if act else 296.0); box.size = Vector2(w, 352); x += w + 14.0
+		var x: float = scene.on_page(scene.plinth_at(i) + Vector3(0, scene.PLINTH_H, 0)).x - w * 0.5
+		last_x = maxf(last_x, x + w)
+		box.position = Vector2(x, top); box.size = Vector2(w, HINT_TOP - top)
 		box.add_theme_stylebox_override("panel", empty_box)
-		box.modulate = Color.WHITE if act else Color(0.82, 0.82, 0.84)
-		cards[i].tab.position = Vector2.ZERO; cards[i].tab.size = Vector2(w, 352)
-		c.body.position = Vector2(0, 40); c.body.size = Vector2(w, 312)
-		c.body.texture = tex(ART + "card_n%d_p%d.png" % [n, i + 1])
-		c.frame.position = Vector2(0, 40); c.frame.size = Vector2(w, 312)
-		c.frame.add_theme_stylebox_override("panel", sb(CLEAR, GOLD_HI if act else Color("7d6228"), 3, [10, 10, 6, 6], Color(PG[i][0], 0.55) if act else CLEAR, 8 if act else 0))
-		# fighter (or the hover preview of another fighter for the active player)
-		var picked = rows[i].character.get_selected_metadata()
-		if not picked is String: continue   # a harness can leave a slot with no fighter; the inherited check reports it
-		var id: String = picked
-		var shown := id
-		if act and preview_id != "" and preview_id != id: shown = preview_id
-		var costume: String = rows[i].costume.get_selected_metadata() if shown == id else costume_memory[i].get(shown, Config.default_costume(shown))
-		var t := crop(figure_texture(shown, costume))
+		box.modulate = Color.WHITE if act else Color(0.84, 0.84, 0.86)
+		cards[i].tab.position = Vector2.ZERO; cards[i].tab.size = box.size
+		# the one fighter this column describes: the pick, or for the active player the fighter under the cursor
+		var id := shown_fighter(i)
+		if id == "": continue   # a harness can leave a slot with no fighter; the inherited check reports it
+		var previewing: bool = id != rows[i].character.get_selected_metadata()
+		var costume := shown_costume(i)
+		var t := crop(figure_texture(id, costume))
 		var full: TextureRect = cards[i].full
 		full.texture = t
-		full.self_modulate.a = 1.0 if shown == id else 0.7
-		var floor_y := 242.0 if two else 272.0
-		var max_h := (240.0 if two else 268.0) - (36.0 if ORDER.size() > TWO_ROW_MAX else 0.0)
-		var max_w := w * (0.96 if two else 0.88)
-		var centre := w * (0.5 if two else 0.58)
+		full.self_modulate = Color(0.62, 0.64, 0.74, 0.9) if previewing else Color.WHITE
+		var max_h := scene.TALL * ppm
+		var max_w := w - 2.0 * (12.0 + DOT + 10.0)   # the fighter stands in the middle and stays clear of the costume dots
+		var centre := w * 0.5
 		if t != null:
+			# the still picture is drawn at the size the live body will have, so the swap does not jump
 			var ts := t.get_size()
-			var k := minf(max_h / ts.y, max_w / ts.x)
+			var measured := LiveFighter.outline_px(id, max_h, max_w)
+			var k := minf(max_h / ts.y, max_w / ts.x) if measured == Vector2.ZERO else minf(measured.y / ts.y, max_w / ts.x)
 			full.size = ts * k
 			full.position = Vector2(centre - full.size.x * 0.5, floor_y - full.size.y)
-		place_plate(c.plate, Rect2(-3, 239.0 if two else 270.0, w + 6, 46))
-		c.plate.label.text = display_name(shown)
-		fit_plate_label(c.plate.label, {2: 36, 3: 32, 4: 28}[n])
-		c.plate.label.self_modulate.a = 1.0 if shown == id else 0.6
-		# costume row
-		var cy := 288.0 if two else 319.0
-		c.foot.position = Vector2(0, cy); c.foot.size = Vector2(w, 33)
-		box.get_node("CostumePrevious").position = Vector2(1, cy); box.get_node("CostumePrevious").size = Vector2(39, 33)
-		box.get_node("CostumeNext").position = Vector2(w - 40, cy); box.get_node("CostumeNext").size = Vector2(39, 33)
-		rows[i].costume.position = Vector2(40, cy); rows[i].costume.size = Vector2(w - 80, 33)
-		# human/cpu, device or difficulty, team
-		var human: bool = rows[i].kind.selected == 0
-		c.kind.text = "HUMAN" if human else "CPU"
+		_live(i, c, id, costume, previewing, scene.TALL, max_w * 0.9 / ppm)   # a turned body is wider than its outline from the front
+		# the plaque: as wide as the name needs, never wider than the column. A name too long for the column at this
+		# size (20 characters with four players) is set smaller until it fits, and squeezed a little as the last resort.
+		var font_size: int = {2: 36, 3: 32, 4: 28}[n]
+		var label: Label = c.plate.label
+		label.text = display_name(id)
+		var coin_w := plaque_h + 2.0
+		var room := w - 8.0 - coin_w - 34.0
+		var name_w := f_imp.get_string_size(label.text.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		while name_w > room and font_size > 20:
+			font_size -= 1
+			name_w = f_imp.get_string_size(label.text.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		label.add_theme_font_size_override("font_size", font_size)
+		label.self_modulate.a = 0.6 if previewing else 1.0
+		var plaque: Panel = c.plate.root
+		var pw := clampf(name_w + coin_w + 34.0, 170.0, w - 8.0)
+		plaque.position = Vector2(centre - pw * 0.5, plate_y); plaque.size = Vector2(pw, plaque_h)
+		plaque.pivot_offset = plaque.size * 0.5
+		plaque.add_theme_stylebox_override("panel", sb(Color("2b1d0e"), GOLD_HI if act else Color("9a7434"), 2, 4, Color(INK, 0.7), 4))
+		var squeeze := minf(room / maxf(name_w, 1.0), 1.0)
+		label.scale = Vector2(squeeze, 1.0)
+		label.position = Vector2(coin_w - 4.0, 0); label.size = Vector2((pw - coin_w - 4.0) / squeeze, plaque_h - 1.0)
+		c.tag.position = plaque.position + Vector2(-8.0, -3.0); c.tag.size = Vector2(coin_w + 4.0, plaque_h + 6.0)
+		# identity line, or for a moment the name of the costume that was just chosen
+		c.info.position = Vector2(8, row_a_y - top); c.info.size = Vector2(w - 16.0, row_a_h)
+		c.info.text = toast[i] if toast[i] != "" else Identity.line(id)
+		c.info.visible = c.info.text != ""
+		c.info.add_theme_color_override("font_color", GOLD_HI if toast[i] != "" else SOFT)
+		c.info.self_modulate.a = 0.75 if previewing and toast[i] == "" else 1.0
+		# who plays this slot
+		c.kind.text = "HUMAN" if rows[i].kind.selected == 0 else "CPU"
+		c.who.text = who_text(i)
 		c.team.text = "TEAM " + "AB"[rows[i].team.selected]
 		c.team.visible = teams
-		rows[i].kind.hide(); rows[i].team.hide()
-		rows[i].device.visible = human; rows[i].difficulty.visible = not human
-		c.foot2.visible = two
-		if two:
-			c.foot2.position = Vector2(0, 321); c.foot2.size = Vector2(w, 31)
-			# Buttons refuse to be narrower than their text, so the row is measured, not assumed.
-			var kind_w := maxf(58.0, c.kind.get_combined_minimum_size().x); var team_w := maxf(64.0, c.team.get_combined_minimum_size().x)
-			var sel_w := minf(98.0, w - 16.0 - kind_w - 6.0 - ((6.0 + team_w) if teams else 0.0))
-			var row_w := kind_w + 6 + sel_w + ((6 + team_w) if teams else 0.0)
-			var rx := (w - row_w) * 0.5
-			c.kind.position = Vector2(rx, 321); c.kind.size = Vector2(kind_w, 31)
-			for sel in [rows[i].device, rows[i].difficulty]:
-				sel.position = Vector2(rx + kind_w + 6, 321); sel.size = Vector2(sel_w, 31)
-			c.team.position = Vector2(rx + kind_w + 6 + sel_w + 6, 321); c.team.size = Vector2(team_w, 31)
-		else:
-			c.kind.position = Vector2(8, 82); c.kind.size = Vector2(74, 25)
-			for sel in [rows[i].device, rows[i].difficulty]:
-				sel.position = Vector2(8, 113); sel.size = Vector2(104, 25)
-			c.team.position = Vector2(8, 144); c.team.size = Vector2(74, 25)
-		if c.remove: c.remove.position = Vector2(w - 32, 48); c.remove.size = Vector2(24, 24)
+		c.strip.size = Vector2(0, ROW_B_H)
+		var strip_w: float = c.strip.get_combined_minimum_size().x
+		c.strip.position = Vector2(maxf(centre - strip_w * 0.5, 6.0), strip_y - top)
+		_dots(i, c, id, costume, w, floor_y)
+		c["quote_at"] = Vector2(centre, floor_y - 10.0)   # the taunt line sits over the fighter's shins, centred under it
+		_place_quote(c, w)
+		if c.remove: c.remove.position = Vector2(w - 32, 10); c.remove.size = Vector2(24, 24)
 	add_button.visible = on.size() < 4 and not stage_page.visible
-	add_button.position = Vector2(x, 336)
+	add_button.size = Vector2(112, ROW_B_H + 2.0)
+	add_button.position = Vector2(minf(last_x + 8.0, 1240.0 - add_button.size.x), strip_y - 1.0)
+	# keyboard and gamepad: down from the roster is the active player's strip, up from a strip is the roster again
+	var here: Button = tiles[ORDER[clampi(hover_index, 0, ORDER.size() - 1)]]
+	if last_row.get_meta("down_to", -1) != active_slot:
+		last_row.set_meta("down_to", active_slot)
+		for b in last_row.get_children(): b.focus_neighbor_bottom = b.get_path_to(t_cards[active_slot].kind)
+	for i in on:
+		for chip in [t_cards[i].kind, t_cards[i].who, t_cards[i].team]: chip.focus_neighbor_top = chip.get_path_to(here)
+	go.focus_neighbor_top = go.get_path_to(here); go.focus_neighbor_left = go.get_path_to(t_cards[active_slot].kind)
+
+# ---------- live fighters ----------
+func _live(i: int, c: Dictionary, id: String, costume: String, previewing: bool, tall_m: float, wide_m: float) -> void:
+	if not live_models: return   # the last fallback: still pictures on the plinths
+	if c.live == null:
+		c.live = LiveFighter.new(); c.live.name = "LiveFighter"; c.live.slot = i
+		c.live.stage = scene.anchor(i)   # the bodies stand in the page's one scene, on this player's plinth
+		c.stage.add_child(c.live)
+		c.live.changed.connect(_live_changed.bind(i))
+	c.live.view = {"max_h": tall_m, "max_w": wide_m}
+	# everyone stands three-quarters to the camera, turned towards the middle of the room
+	var where: float = scene.plinth_at(i).x
+	c.live.turn_to = 0.55 if where < -0.01 else (-0.55 if where > 0.01 else 0.25)
+	c.live.show_fighter(id, costume, not previewing)
+	c.live._sync(); c.live._aim()
+	_live_changed(i)
+
+func _live_changed(i: int) -> void:
+	# the still picture shows until the body is in, and again whenever it is not
+	var c: Dictionary = t_cards[i]
+	if c.live == null: return
+	var on: bool = c.live.is_live()
+	var previewing: bool = shown_fighter(i) != rows[i].character.get_selected_metadata()   # under the cursor, not picked yet
+	c.live.visible = on
+	cards[i].full.visible = not on and rows[i].kind.selected != 2
+	if on:
+		c.live._aim()
+		scene.mark(i)   # the rim lights light only what is marked as a fighter
+		var state: String = c.live.shown_key + ("?" if previewing else "")
+		if c.shown != state:
+			# a fighter that appears rises out of shadow: its lamp comes up over 0.3 s. One that is only being looked at
+			# keeps a little shadow; a pick has none.
+			if c.shown.trim_suffix("?") != c.live.shown_key: scene.reveal(i, 0.3, 0.28 if previewing else 0.0)
+			else: scene.reveal(i, 0.15, 0.28 if previewing else 0.0, 0.0)
+			c.shown = state
+	else:
+		c.shown = ""
+		scene.settle(i, 0.0)
+	if on and c.get("taunt_for", "") == c.live.shown_key: _taunt(i)
+
+func _taunt(i: int) -> void:
+	# A pick: the fighter taunts once and its line shows, as in a match. A body that is still loading taunts when it arrives.
+	var c: Dictionary = t_cards[i]
+	if not live_models or c.live == null: return
+	if not c.live.is_live(): c.taunt_for = c.live.pick_key; return
+	c.taunt_for = ""
+	var said: Dictionary = c.live.taunt()
+	if c.get("quote_tween"): c.quote_tween.kill()
+	c.quote.visible = said.line != ""
+	if not c.quote.visible: return
+	c.quote.text = "\u201c" + str(said.line) + "\u201d"
+	_place_quote(c, cards[i].box.size.x)
+	c.quote.scale = Vector2(0.6, 0.6); c.quote.modulate.a = 0.0
+	c.quote_tween = create_tween()
+	c.quote_tween.tween_property(c.quote, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	c.quote_tween.parallel().tween_property(c.quote, "modulate:a", 1.0, 0.1)
+	c.quote_tween.tween_interval(maxf(float(said.seconds) - 0.4, 0.8))
+	c.quote_tween.tween_property(c.quote, "modulate:a", 0.0, 0.2)
+	c.quote_tween.tween_callback(c.quote.hide)
+
+func _place_quote(c: Dictionary, w: float) -> void:
+	# the bubble hugs its line (two lines on a narrow card) and stays inside the card
+	var at: Vector2 = c.get("quote_at", Vector2(w * 0.5, 200.0))
+	c.quote.autowrap_mode = TextServer.AUTOWRAP_OFF
+	c.quote.size = Vector2.ZERO; c.quote.reset_size()
+	if c.quote.size.x > w - 16.0:
+		c.quote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		c.quote.size = Vector2(w - 16.0, 0); c.quote.reset_size(); c.quote.size.x = w - 16.0
+	c.quote.position = Vector2(clampf(at.x - c.quote.size.x * 0.5, 8.0, w - 8.0 - c.quote.size.x), at.y - c.quote.size.y)
+	c.quote.pivot_offset = Vector2(c.quote.size.x * 0.5, c.quote.size.y)
+
+func live_count() -> int:
+	var n := 0
+	for c in t_cards:
+		if c.live and c.live.is_live(): n += 1
+	return n
+
+func live_ready() -> bool:   # every card that shows has its body in, or has none to wait for
+	for c in t_cards:
+		if c.live and not c.live.is_settled(): return false
+	return true
+
+func _page_visibility() -> void:
+	# The page is kept, hidden, through a match: it gives its bodies back while it is away.
+	if is_visible_in_tree():
+		if audio.open(): audio.say("choose_your_fighter")   # once a visit; not again on the way back from the stage page
+		return
+	audio.close()   # fades out in under half a second, then every player is stopped: nothing carries into a match
+	for c in t_cards:
+		if c.live: c.live.queue_free(); c.live = null
+		c.shown = ""
+		c.quote.hide()
+
+# ---------- ready ----------
+# READY is an event (Mike 12-31). A CPU slot is ready as it stands; a human slot once its player has picked on this
+# visit (the page is kept through a match, so a rematch arrives ready); a slot that has just been added with + PLAYER
+# once it has picked. Until then the bottom strip says who still has to pick, and the gold sash is not there.
+# Only what the player presses is held back: _start() itself, which tests and other code call, starts as before.
+func waiting() -> Array:
+	var out := []
+	for i in 4:
+		if rows[i].kind.selected == 2 or picked[i]: continue
+		if rows[i].kind.selected == 0 or fresh[i]: out.append(i)
+	return out
 
 func _update_ready(message := "") -> void:
-	# The gold sash is only there when the lineup can start; otherwise the reason sits in its place.
 	var error: String = message if message != "" else _lineup_error()
+	var wait := waiting()
 	error_label.text = error
-	var ok := error.is_empty()
+	var ok := error.is_empty() and wait.is_empty()
 	go.disabled = not ok
 	go.mouse_filter = Control.MOUSE_FILTER_STOP if ok else Control.MOUSE_FILTER_IGNORE
-	if ok and not ready_valid:
-		if go_tween: go_tween.kill()
-		go.modulate.a = 0.65; go.position.x = 560.0
-		go_tween = create_tween().set_parallel(true)
-		go_tween.tween_property(go, "modulate:a", 1.0, 0.18)
-
-	elif not ok:
-		if go_tween: go_tween.kill()
-		go.modulate.a = 0.0; go.position.x = 560.0
+	prompt.visible = error.is_empty() and not wait.is_empty()
+	if prompt.visible:
+		var names := PackedStringArray()
+		for i in wait: names.append("P%d" % (i + 1))
+		prompt.text = " + ".join(names) + "   PICK YOUR FIGHTER" + ("S" if wait.size() > 1 else "")
+		prompt.add_theme_color_override("font_color", TPC[wait[0]].lightened(0.35))
+	var confirmed := 0; var players := 0
+	for i in 4:
+		if rows[i].kind.selected != 2:
+			players += 1
+			if picked[i]: confirmed += 1
+	audio.set_progress(confirmed, players, ok)
+	var was: bool = ready_valid
 	ready_valid = ok
+	if ok and not was: _sash_in()
+	elif not ok and was: _sash_out()
+	if not ok and is_inside_tree() and get_viewport().gui_get_focus_owner() == go: _focus_tile_quietly()
+
+func _sash_in() -> void:
+	if go_tween: go_tween.kill()
+	go.pivot_offset = go.size * 0.5
+	go.position = Vector2(560, 658); go.scale = Vector2.ONE; go.modulate.a = 1.0; go.self_modulate = Color.WHITE
+	if not is_visible_in_tree(): return
+	go.modulate.a = 0.0; go.scale = Vector2(1.4, 1.4); go.position.x = 780.0; go.self_modulate = Color(2.6, 2.6, 2.6)
+	go_tween = create_tween().set_parallel(true)
+	go_tween.tween_property(go, "modulate:a", 1.0, 0.07)
+	go_tween.tween_property(go, "position:x", 560.0, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	go_tween.tween_property(go, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	go_tween.tween_property(go, "self_modulate", Color.WHITE, 0.32).set_delay(0.08)
+	audio.cue("ui_ready")
+	audio.say("ready", true)   # after the fighter's name, if one is being called
+	if not using_pointer: go.grab_focus()   # keyboard and gamepad: the hand goes to the sash, one more press starts
+
+func _sash_out() -> void:
+	audio.hush("ready")
+	if go_tween: go_tween.kill()
+	go.scale = Vector2.ONE; go.self_modulate = Color.WHITE
+	if not is_visible_in_tree(): go.modulate.a = 0.0; go.position.x = 560.0; return
+	go_tween = create_tween().set_parallel(true)
+	go_tween.tween_property(go, "modulate:a", 0.0, 0.12)
+	go_tween.tween_property(go, "position:x", 700.0, 0.12)
+
+func _focus_tile_quietly() -> void:
+	# The sash is not there, so the keyboard focus goes back to the roster without moving the cursor or the cards.
+	var tile: Button = tiles[ORDER[clampi(hover_index, 0, ORDER.size() - 1)]]
+	if not is_inside_tree() or not tile.is_inside_tree() or not tile.is_visible_in_tree(): return   # called a frame late: the page may be gone
+	var pointer: bool = using_pointer
+	quiet_focus = true
+	tile.grab_focus()
+	quiet_focus = false
+	using_pointer = pointer
+
+func _nudge() -> void:
+	# Start pressed before everyone has picked: nothing starts. The first player still to pick becomes the active one
+	# and the prompt flashes.
+	var wait := waiting()
+	if wait.is_empty(): return
+	if active_slot != wait[0]: activate_slot(wait[0])
+	if nudge_tween: nudge_tween.kill()
+	prompt.pivot_offset = Vector2(prompt.size.x, prompt.size.y * 0.5)
+	prompt.scale = Vector2(1.18, 1.18); prompt.self_modulate = Color(1.6, 1.6, 1.6)
+	nudge_tween = create_tween().set_parallel(true)
+	nudge_tween.tween_property(prompt, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	nudge_tween.tween_property(prompt, "self_modulate", Color.WHITE, 0.3)
+	var sound = get_node_or_null("/root/UiSound")
+	if sound: sound.say("ui_back")
+
+func _input(event):
+	if temple_built and ready_ui and is_visible_in_tree() and not stage_page.visible and not settings.visible and not is_instance_valid(help_page):
+		if event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_START and not waiting().is_empty():
+			get_viewport().set_input_as_handled(); _nudge(); return
+	super._input(event)
+
+func _build_hints() -> void:
+	# Key hints at a readable size (the baked picture was 36 px high with 11 px letters).
+	var bar := HBoxContainer.new(); bar.name = "KeyHints"; bar.position = Vector2(40, 670); bar.size = Vector2(500, 30)
+	bar.add_theme_constant_override("separation", 5); bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	canvas.add_child(bar)
+	for hint in [[["←", "→"], "move"], [["Enter"], "pick"], [["Q", "E"], "player"], [["C", "V"], "costume"]]:
+		for cap in hint[0]:
+			var key := Label.new(); key.text = cap; key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; key.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			key.custom_minimum_size = Vector2(28, 26); key.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			var cap_box := sb(Color("16263f"), Color("8fb4d9"), 1, 5); cap_box.content_margin_left = 7; cap_box.content_margin_right = 7
+			cap_box.border_width_bottom = 3
+			key.add_theme_stylebox_override("normal", cap_box)
+			key.add_theme_font_override("font", ThemeDB.fallback_font); key.add_theme_font_size_override("font_size", FS_BODY)
+			key.add_theme_color_override("font_color", Color.WHITE)
+			bar.add_child(key)
+		var word := Label.new(); word.text = hint[1] + "   "; word.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		word.add_theme_font_override("font", f_pal); word.add_theme_font_size_override("font_size", FS_LARGE)
+		word.add_theme_color_override("font_color", Color("cfeaf2"))
+		bar.add_child(word)
+	prompt = Label.new(); prompt.name = "ReadyPrompt"; prompt.position = Vector2(560, 658); prompt.size = Vector2(680, 54)
+	prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; prompt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	prompt.add_theme_font_override("font", f_imp); prompt.add_theme_font_size_override("font_size", 28)
+	prompt.add_theme_color_override("font_shadow_color", Color(INK, 0.9))
+	prompt.add_theme_constant_override("shadow_offset_x", 2); prompt.add_theme_constant_override("shadow_offset_y", 2)
+	canvas.add_child(prompt)
 
 # ---------- stage page ----------
 func _build_stage_page() -> void:

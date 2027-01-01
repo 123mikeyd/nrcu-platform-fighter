@@ -28,6 +28,11 @@ const GOLDEN_BROWN=Color(.47,.30,.09) # lit and pale parts
 const RUST=Color(.27,.085,.025) # shaded and dark parts
 func setup(owner_view):
  view=owner_view
+ setup_rig()
+ setup_effects()
+
+# The selection screen needs only the same animated rig and materials.
+func setup_rig():
  var scene=load("res://assets/mephisto03/mephisto03.glb") as PackedScene
  assert(scene!=null,"Mephisto03 asset missing")
  donor_model=scene.instantiate();add_child(donor_model);donor_model.visible=false
@@ -59,6 +64,8 @@ func setup(owner_view):
    mat.set_shader_parameter("fade_bottom",.64);mat.set_shader_parameter("fade_top",1.06)
    mesh.set_surface_override_material(i,mat)
    body_materials.append(mat)
+
+func setup_effects():
  for i in 32:
   var card=MeshInstance3D.new();card.name="Mist"+str(i);card.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
   var quad=QuadMesh.new();quad.size=Vector2(1.05,.82);card.mesh=quad
