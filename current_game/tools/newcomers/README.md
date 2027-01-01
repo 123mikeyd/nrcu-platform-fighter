@@ -21,3 +21,5 @@ Arguments: `blender -b --factory-startup -P <tool> -- <id>.json <source folder> 
 | tinuviel | tinuviel_apose | variants/tinuviel_rig_fighter.py |
 | tunacookie | tunacookie_apose | rig_fighter.py |
 | user123321 | user123321_apose | variants/user123321_rig_fighter.py |
+| doge_v2 | dogeman | variants/doge_don_rig_fighter.py |
+| don_v2 | don_piedro | variants/doge_don_rig_fighter.py |

@@ -1906,7 +1906,7 @@ func try_jump() -> bool:
     _update_move_visuals()
     return true
 
-const AIR_CUSHION_STYLE := {"teknium": "ring", "doge_man": "puff", "turbofit": "whoosh", "don_piedro": "puff", "witcheer": "puff", "mephisto": "whoosh", "bobo": "whoosh", "fleety": "puff", "quark": "ring", "nous_girl": "ring", "adolan": "puff", "arts_bro": "whoosh", "glitchwave": "ring", "gottz": "puff", "tinuviel": "ring", "realtimeuk": "whoosh", "sahil": "puff", "sidbin": "whoosh", "tunacookie": "puff", "user123321": "ring", "gille": "puff", "coffeeblender": "puff", "cthulhu": "whoosh", "sudonightwing": "whoosh", "emo": "puff"}
+const AIR_CUSHION_STYLE := {"teknium": "ring", "doge_man": "puff", "turbofit": "whoosh", "don_piedro": "puff", "witcheer": "puff", "mephisto": "whoosh", "bobo": "whoosh", "fleety": "puff", "quark": "ring", "nous_girl": "ring", "adolan": "puff", "arts_bro": "whoosh", "glitchwave": "ring", "gottz": "puff", "tinuviel": "ring", "realtimeuk": "whoosh", "sahil": "puff", "sidbin": "whoosh", "tunacookie": "puff", "user123321": "ring", "gille": "puff", "coffeeblender": "puff", "cthulhu": "whoosh", "sudonightwing": "whoosh", "emo": "puff", "doge_v2": "puff", "don_v2": "puff"}
 var air_cushion_fx: Node3D
 func _prepare_air_cushion() -> void:
     if not air_cushion_fx:

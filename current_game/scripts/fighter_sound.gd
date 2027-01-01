@@ -7,7 +7,7 @@ extends Node
 
 const ROOT := "res://assets/fighter_sfx/"
 const VOICES := 5
-const SELF_VOICED := ["fleety", "quark", "nous_girl", "adolan", "arts_bro", "glitchwave", "gottz", "tinuviel", "realtimeuk", "sahil", "sidbin", "tunacookie", "user123321", "gille", "coffeeblender", "cthulhu", "sudonightwing", "emo"]
+const SELF_VOICED := ["fleety", "quark", "nous_girl", "adolan", "arts_bro", "glitchwave", "gottz", "tinuviel", "realtimeuk", "sahil", "sidbin", "tunacookie", "user123321", "gille", "coffeeblender", "cthulhu", "sudonightwing", "emo", "doge_v2", "don_v2"]
 # label -> [cue, decibels, delay in seconds]. Several cues may be listed one after another.
 const MOVES := {
 	"teknium": {

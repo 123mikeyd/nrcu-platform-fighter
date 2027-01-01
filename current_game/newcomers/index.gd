@@ -20,6 +20,8 @@ const FIGHTERS := {
 	"coffeeblender": {"name": "CoffeeBlender", "script": "res://newcomers/coffeeblender/fighter.gd", "model": "res://newcomers/coffeeblender/coffeeblender.glb", "hue": 0.07, "cushion": "puff"},
 	"cthulhu": {"name": "Cthulhu", "script": "res://newcomers/cthulhu/fighter.gd", "model": "res://newcomers/cthulhu/cthulhu.glb", "hue": 0.38, "cushion": "whoosh"},
 	"sudonightwing": {"name": "SudoNightwing", "script": "res://newcomers/sudonightwing/fighter.gd", "model": "res://newcomers/sudonightwing/sudonightwing.glb", "hue": 0.58, "cushion": "whoosh"},
+	"doge_v2": {"name": "New Doge Man", "script": "res://newcomers/doge_v2/fighter.gd", "model": "res://newcomers/doge_v2/doge_v2.glb", "hue": 0.09, "cushion": "puff"},
+	"don_v2": {"name": "New Don Piedro", "script": "res://newcomers/don_v2/fighter.gd", "model": "res://newcomers/don_v2/don_v2.glb", "hue": 0.06, "cushion": "puff"},
 	"emo": {"name": "Emo", "script": "res://newcomers/emo/fighter.gd", "model": "res://newcomers/emo/emo.glb", "hue": 0.15, "cushion": "puff"},
 }
 const LEDGE := {"skeleton": "skeleton", "prefix": "mixamorig_", "spine": ["Spine", "Spine1"], "neck": ["Neck", "Head"], "out": 0.29, "yaw": 1.35, "catch": 0.3, "climb": 1.2}

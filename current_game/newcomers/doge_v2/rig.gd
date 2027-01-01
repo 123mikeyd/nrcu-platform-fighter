@@ -1,0 +1,125 @@
+extends "res://newcomers/rig_poses.gd"
+# New Doge Man's body on the shared newcomer rig. On top of the shared pose vocabulary:
+#   roll    the whole body pitched forward about the hips (tackle, all fours, dig)
+#   barrel  the whole body spun about its own long axis (Roll Over)
+#   body    0-1: arms and ankles are given in his own frame and turn with roll and barrel
+#           (0 = the world's frame, as in quark/poses.gd: planted feet stay planted)
+#   neck    chin down at the neck joint, on top of "head"
+#   jaw     mouth open in radians: 0.35 (20 degrees) is a bark, clean to 0.6
+#   LS RS   shoulder shrug in radians
+# Three habits live here too: the near glove stays up by his cheek while he moves (guard),
+# the sprint drops to all fours (gallop), and his mouth moves while he says his taunt.
+const EXTRA := {"roll": 0.0, "barrel": 0.0, "body": 0.0, "neck": 0.0, "jaw": 0.0, "LS": 0.0, "RS": 0.0}
+var hip_height := 0.98
+var guard := {}              # {"RA","RF","RH"}: where the near glove lives
+var guard_hold := 1.0
+var gallop := {}             # {"from": speed, "gather": pose, "stretch": pose, "length": metres per bound}
+var gallop_phase := 0.0
+var gallop_weight := 0.0
+var _roll := 0.0
+var _body := 0.0
+var _hip := Vector2.ZERO
+var _frame := Basis.IDENTITY
+
+func setup(a) -> void:
+	super(a)
+	for n in ["Spine2", "Neck", "LeftShoulder", "RightShoulder", "Jaw"]:
+		var id := sk.find_bone(H + n)
+		if id >= 0:
+			bones[n] = id
+			rest[n] = sk.get_bone_global_rest(id)
+	hip_height = rest.Hips.origin.y
+	fill()
+
+# Every base pose carries every channel, so any move may key any of them.
+func fill() -> void:
+	for pose in [stand, run, rise, fall, hurt, crouch, land, thrown, tumble, open_out, hop_up, hop_down]:
+		for key in EXTRA:
+			if not pose.has(key): pose[key] = EXTRA[key]
+
+func base_pose(delta: float) -> Dictionary:
+	var pose: Dictionary = super(delta)
+	for key in EXTRA:
+		if not pose.has(key): pose[key] = EXTRA[key]
+	var grounded: bool = actor.is_grounded()
+	var speed := absf(actor.velocity.x)
+	var free: bool = actor.move_name == "" and actor.hitstun <= 0.0 and not aerial.on
+	# ---- the sprint: down on all fours, bounding ----
+	var bounding: bool = not gallop.is_empty() and free and grounded and actor.landing_lag <= 0.0 and speed > float(gallop.from)
+	gallop_weight = move_toward(gallop_weight, 1.0 if bounding else 0.0, delta * (7.0 if bounding else 9.0))
+	if gallop_weight > 0.0:
+		gallop_phase = fposmod(gallop_phase + speed * delta / float(gallop.length), 1.0)
+		var u := 0.5 - 0.5 * cos(TAU * gallop_phase)
+		pose = blend(pose, blend(gallop.gather, gallop.stretch, u), smoothstep(0.0, 1.0, gallop_weight))
+		_pelvis *= 1.0 - gallop_weight
+	else: gallop_phase = 0.12
+	# ---- the near glove stays up while he walks and runs ----
+	if not guard.is_empty():
+		var up: bool = free and grounded and squat < 0.2 and gallop_weight < 0.05 and actor.landing_lag <= 0.0
+		guard_hold = move_toward(guard_hold, 1.0 if up else 0.0, delta * (6.0 if up else 14.0))
+		if guard_hold > 0.0: pose = blend(pose, guard, smoothstep(0.0, 1.0, guard_hold) * smoothstep(0.3, 2.0, speed))
+	# ---- he says his line ----
+	var taunt = actor.get("accepted_taunt")
+	if taunt != null and taunt.active: pose.jaw = maxf(0.0, 0.16 + 0.24 * sin(actor.frame_clock * 15.0))
+	return pose
+
+func _write(p: Dictionary) -> void:
+	_roll = p.get("roll", 0.0)
+	_body = clampf(p.get("body", 0.0), 0.0, 1.0)
+	_hip = p.hip
+	var barrel: float = p.get("barrel", 0.0)
+	sk.reset_bone_poses()
+	var model: Node3D = actor.model
+	var turn := Basis(Vector3.RIGHT, barrel) * Basis(Vector3.BACK, -_roll)
+	_frame = Basis(Vector3.RIGHT, barrel * _body) * Basis(Vector3.BACK, -_roll * _body)
+	var pivot := Vector3(0, hip_height, 0)
+	model.basis = turn * Basis(Vector3.UP, PI * 0.5 + p.yaw)
+	model.position = Vector3(p.hip.x, p.hip.y, 0) + pivot - turn * pivot
+	sk.force_update_all_bone_transforms()
+	_turn("Spine", Vector3.UP, p.twist * 0.5)
+	_turn("Spine", Vector3.RIGHT, p.lean * 0.6)
+	_turn("Spine1", Vector3.UP, p.twist * 0.5)
+	_turn("Spine1", Vector3.RIGHT, p.lean * 0.4)
+	if bones.has("Neck"): _turn_in("Neck", "Spine2", Vector3.RIGHT, p.get("neck", 0.0))
+	_turn("Head", Vector3.UP, -p.twist * 0.55)
+	_turn("Head", Vector3.RIGHT, p.head - p.lean * 0.35)
+	if bones.has("Jaw"): _turn_in("Jaw", "Head", Vector3.RIGHT, p.get("jaw", 0.0))
+	for side in ["Left", "Right"]:
+		var s: String = side[0]
+		if bones.has(side + "Shoulder"): _turn_in(side + "Shoulder", "Spine2", Vector3.BACK, p.get(s + "S", 0.0) * (1.0 if side == "Left" else -1.0))
+		_aim(side + "Arm", side + "ForeArm", _dir(p[s + "A"], side))
+		_aim(side + "ForeArm", side + "Hand", _dir(p[s + "F"], side))
+		_aim_hand(side, _dir(p[s + "H"], side))
+		_leg(side, p[s + "K"])
+	sk.force_update_all_bone_transforms()
+	_spin_body(p)    # the shared launch tumble (quark/poses.gd)
+
+# Arms: the world's frame, or his own once "body" is up.
+func _dir(v: Vector3, side: String) -> Vector3:
+	var w := Vector3(v.x, v.y, v.z * (-1.0 if side == "Left" else 1.0))
+	if _body > 0.0: w = _frame * w
+	return (sk.global_basis.inverse() * Vector3(w.x * actor.facing, w.y, w.z)).normalized()
+
+func _ankle(side: String, a: Vector3) -> Vector3:
+	var out := -1.0 if side == "Left" else 1.0
+	var p := Vector3(a.x * reach_scale, 0.148 + (a.y - 0.148) * reach_scale + ankle_lift, a.z * out)
+	if _body > 0.0: p = Vector3(_hip.x * _body, hip_height + _hip.y * _body, 0) + _frame * (p - Vector3(0, hip_height, 0))
+	return sk.global_transform.affine_inverse() * (actor.global_position + Vector3(p.x * actor.facing, p.y, p.z))
+
+# A planted foot stays flat on the floor when the body is rolled over it (all fours); the shared
+# code keeps it flat to the body instead. A raised foot still follows its shin.
+func _leg(side: String, ankle: Vector3) -> void:
+	super(side, ankle)
+	var planted := 1.0 - smoothstep(0.25, 0.55, ankle.y)
+	var tip := _roll * (1.0 - _body)
+	if absf(tip) < 0.0005 or planted <= 0.0: return
+	var id: int = bones[side + "Foot"]
+	var t := sk.get_bone_global_pose(id)
+	t.basis = Basis((sk.global_basis.inverse() * Vector3.BACK).normalized(), tip * planted) * t.basis
+	sk.set_bone_global_pose(id, t)
+
+# Turn a bone about an axis that is fixed to another bone (the jaw's hinge is fixed to the head).
+func _turn_in(bone: String, frame: String, axis: Vector3, angle: float) -> void:
+	if absf(angle) < 0.0005: return
+	var f: Basis = sk.get_bone_global_pose(bones[frame]).basis * (rest[frame].basis as Basis).inverse()
+	_turn(bone, (f * axis).normalized(), angle)
