@@ -1,10 +1,84 @@
 extends "res://tests/newcomer_kit_base.gd"
-# Gottz through real keys in real matches: every normal on both sides against every fighter,
+# GottZ through real keys in real matches: every normal on both sides against every fighter,
 # the padding and X-mark rules, each special, recovery limits, cleanup and the CPU.
+# Optional: -- <costume id>   ("01" Street Rider, the default; "02" the earlier outfit). The kit is the same on both.
 const WIND := "Haymaker (wind-up)"
+var costume := ""
+# The shared launch(), with GottZ in the costume under test. Another GottZ on the far side keeps the default.
+func launch(who: String, foe: String, kind := "human") -> void:
+	var config = load("res://scripts/match_config.gd")
+	if arena: arena.free()
+	arena = load("res://scenes/main.tscn").instantiate()
+	root.add_child(arena)
+	await process_frame
+	var slots = config.default_slots()
+	slots[0].character = who; slots[0].kind = kind
+	slots[1].character = foe; slots[1].kind = "human"
+	slots[2].kind = "empty"; slots[3].kind = "empty"
+	for s in [slots[0], slots[1]]: s.costume = config.default_costume(s.character)
+	if who == "gottz": slots[0].costume = costume
+	if not arena.start_match(slots, false):
+		check(false, "match starts: %s vs %s" % [who, foe]); print(config.validate(slots, false)); quit(1); return
+	arena._cancel_ready()
+	await ticks(8)
+	for f in arena.fighters: f.controls_enabled = true
+func power(a) -> float: return float(a._trim.get_shader_parameter("power"))
 func brace() -> void:
 	key(KEY_S, true); key(KEY_G, true); await ticks(3); key(KEY_G, false); key(KEY_S, false)
 func run() -> void:
+	var config = load("res://scripts/match_config.gd"); var index = load("res://newcomers/index.gd")
+	var args := OS.get_cmdline_user_args()
+	costume = args[0] if args.size() else config.default_costume("gottz")
+	var rider := costume != "02"
+	# ---- the name and the costume list ----
+	check(index.FIGHTERS.gottz.name == "GottZ" and config.NAMES[config.CHARACTERS.find("gottz")] == "GottZ" and load("res://scripts/roster.gd").display_name("gottz") == "GottZ", "players read GottZ, with a capital Z")
+	check(config.costume_ids("gottz") == ["01", "02"] and config.default_costume("gottz") == "01" and config.valid_costume("gottz", "02") and not config.valid_costume("gottz", "03"), "two costumes, 01 the default: %s" % [config.costume_ids("gottz")])
+	check(config.costume_name("gottz", "01") == "Street Rider" and config.costume_name("gottz", "02") == "Padded Jacket", "costume names: %s, %s" % [config.costume_name("gottz", "01"), config.costume_name("gottz", "02")])
+	check(ResourceLoader.exists(config.costume_portrait("gottz", "01")) and ResourceLoader.exists(config.costume_portrait("gottz", "02")), "both costume previews exist")
+	check(config.costume_ids("nous_girl") == ["01"] and config.costume_name("nous_girl", "01") == "Original" and index.costumes("nous_girl").is_empty() and config.costume_ids("teknium").size() == 4, "fighters with no costumes entry answer as before")
+	# ---- both bodies stand on one skeleton ----
+	var bodies := []; var scenes := []
+	for look in index.costumes("gottz"):
+		var scene: Node3D = load(look.model).instantiate(); root.add_child(scene); scenes.append(scene)
+		bodies.append(scene.find_children("*", "Skeleton3D", true, false)[0])
+	var same: bool = bodies[0].get_bone_count() == 22 and bodies[1].get_bone_count() == 22; var worst := 0.0
+	for i in bodies[0].get_bone_count():
+		same = same and bodies[0].get_bone_name(i) == bodies[1].get_bone_name(i) and bodies[0].get_bone_parent(i) == bodies[1].get_bone_parent(i)
+		var p: Transform3D = bodies[0].get_bone_rest(i); var q: Transform3D = bodies[1].get_bone_rest(i)
+		for k in 3: worst = maxf(worst, (p.basis[k] - q.basis[k]).length())
+		worst = maxf(worst, (p.origin - q.origin).length())
+	check(same and worst == 0.0, "both bodies: 22 bones, same names, order and parents, rest poses differ by %s" % worst)
+	var tall := []
+	for scene in scenes:
+		var box: AABB = scene.find_children("*", "MeshInstance3D", true, false)[0].get_aabb(); tall.append(box.position.y + box.size.y)
+		scene.queue_free()
+	check(absf(tall[0] - 1.85) < 0.005 and absf(tall[1] - 1.85) < 0.005, "both bodies stand 1.85 m: %.3f, %.3f" % [tall[0], tall[1]])
+	await launch("gottz", "teknium")
+	var me = arena.fighters[0]
+	check(me.costume_id == costume and me.model.scene_file_path == index.costume("gottz", costume).model and me.skeleton.get_bone_count() == 22, "costume %s wears %s" % [costume, me.model.scene_file_path.get_file()])
+	# ---- what lights up: the visor on the Street Rider, the magenta piping on the earlier outfit ----
+	await place(me, arena.fighters[1], 4.0, 1); await ticks(30)
+	var shader: String = me._trim.shader.resource_path.get_file()
+	check(shader == ("visor_glow.gdshader" if rider else "trim_glow.gdshader") and (me._halo != null) == rider and me.glow == (me.AMBER if rider else me.MAGENTA), "costume %s lights %s; effects are %s" % [costume, shader, "amber" if rider else "magenta"])
+	var dark := power(me); var halo0: float = me._halo.scale.x if rider else 0.0
+	me.marks = 1; await ticks(3); var one := power(me)
+	me.marks = 3; await ticks(3); var three := power(me); var halo3: float = me._halo.scale.x if rider else 1.0
+	check(dark == 0.0 and one > 0.3 and three > one * 2.5 and (not rider or (me._halo.visible and halo3 > halo0 * 1.3)), "it is brighter for each stored X: %.2f, %.2f, %.2f%s" % [dark, one, three, (", visor light %.2f to %.2f" % [halo0, halo3]) if rider else ""])
+	me.marks = 0; await ticks(3)
+	await brace(); await ticks(8)
+	var guard_low := 9.0; var guard_high := 0.0
+	for i in 14:
+		await ticks(1); guard_low = minf(guard_low, power(me)); guard_high = maxf(guard_high, power(me))
+	check(me.move_name == "Brace" and guard_low > 0.5 and guard_high > guard_low + 0.5, "it pulses while he Braces: %.2f to %.2f" % [guard_low, guard_high])
+	await ticks(40)
+	check(power(me) == 0.0, "and goes out after the Brace: %.2f" % power(me))
+	key(KEY_G, true); await ticks(50)
+	var before_full := power(me)
+	var peak := 0.0
+	for i in 14:
+		await ticks(1); peak = maxf(peak, power(me))
+	key(KEY_G, false); await ticks(60)
+	check(before_full == 0.0 and peak > 2.0, "it flashes when the Haymaker is full: %.2f then %.2f" % [before_full, peak])
 	var ground := {"SWAT": [0, 5.0], "STIFF ARM": [1, 11.0], "TIME CHECK": [KEY_W, 9.0], "DOORSTOP": [KEY_S, 8.0]}
 	for foe in FOES + ["nous_girl", "gottz"]:
 		for face in [1, -1]:
@@ -126,7 +200,7 @@ func run() -> void:
 			dived = dived or (a.move_name == "DEAD WEIGHT" and a.velocity.y < -12.0)
 			sat = sat or (a.move_name == "Sit" and a.is_grounded() and a.bone_at("Hips").y - a.global_position.y < 0.45)
 		check(dived and sat and a.move_name == "" and a.last_move == "DEAD WEIGHT", "Dead Weight dives, lands sitting and gets up: dived %s sat %s now '%s'" % [dived, sat, a.move_name])
-	# a real attack into a real Brace, from another Gottz
+	# a real attack into a real Brace, from another GottZ
 	await launch("gottz", "gottz")
 	a = arena.fighters[0]; b = arena.fighters[1]
 	await place(a, b, 1.12, 1)
@@ -184,5 +258,6 @@ func run() -> void:
 			a.reset_fighter(Vector3(-3, 0, 0), true); b.reset_fighter(Vector3(1, 0, 0), true); before = 0.0
 	used.erase("")
 	check(dealt > 10, "CPU lands hits: %.1f with %s" % [dealt, used.keys()])
-	print("GOTTZ_KIT_COMPLETE checks=%d failures=%d" % [checks, failures])
+	arena.queue_free(); await ticks(3); OS.delay_msec(500); await ticks(2)
+	print("GOTTZ_KIT_COMPLETE costume=%s checks=%d failures=%d" % [costume, checks, failures])
 	quit(1 if failures else 0)

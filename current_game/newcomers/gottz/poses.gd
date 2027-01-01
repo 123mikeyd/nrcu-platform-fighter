@@ -1,5 +1,5 @@
 extends RefCounted
-# Gottz's stance and moves. Same pose vocabulary as quark/poses.gd:
+# GottZ's stance and moves. Same pose vocabulary as quark/poses.gd:
 # (forward, up, outward) for arms and hands, ankles from the ground point under him.
 # "roll" pitches the whole body about the hips (newcomers/gottz/rig.gd).
 const G := 0.148   # planted ankle

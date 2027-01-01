@@ -1,5 +1,5 @@
 extends "res://newcomers/rig_poses.gd"
-# Gottz's body on the shared newcomer rig. Three things are his own:
+# GottZ's body on the shared newcomer rig. Three things are his own:
 #   roll    a pose channel that pitches the whole body about the hips (dropkick, trust fall, tumble)
 #   pocket  his near hand lives in his jacket pocket until a move needs it
 #   gait    a heavy man's run: longer on the ground, shoulders rolling, less spring

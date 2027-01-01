@@ -1,7 +1,7 @@
 extends RefCounted
 
 const CHARACTERS := ["teknium", "doge_man", "ggb", "turbofit", "don_piedro", "witcheer", "mephisto", "bobo", "flownium", "fleety", "quark", "nous_girl", "adolan", "arts_bro", "glitchwave", "gottz", "tinuviel", "realtimeuk", "sahil", "sidbin", "tunacookie", "user123321", "gille", "coffeeblender", "cthulhu", "sudonightwing", "emo", "doge_v2", "don_v2"]
-const NAMES := ["Teknium", "Doge Man", "GGB", "TurboFit", "Don Piedro", "Witcheer", "Mephisto", "Hermes Crab", "Flownium", "Fleety", "Quark", "Nous Girl", "Adolan", "Arts Bro", "Glitchwave", "Gottz", "Tinuviel", "RealtimeUK", "Sahil", "Sidbin", "TunaCookie", "User123321", "Gille", "CoffeeBlender", "Cthulhu", "SudoNightwing", "Emo", "New Doge Man", "New Don Piedro"]
+const NAMES := ["Teknium", "Doge Man", "GGB", "TurboFit", "Don Piedro", "Witcheer", "Mephisto", "Hermes Crab", "Flownium", "Fleety", "Quark", "Nous Girl", "Adolan", "Arts Bro", "Glitchwave", "GottZ", "Tinuviel", "RealtimeUK", "Sahil", "Sidbin", "TunaCookie", "User123321", "Gille", "CoffeeBlender", "Cthulhu", "SudoNightwing", "Emo", "New Doge Man", "New Don Piedro"]
 const DIFFICULTIES := ["easy", "normal", "hard"]
 const PLAYER_COLORS := [Color("ed6868"), Color("74b9e5"), Color("edc16d"), Color("8eccad")]
 const COSTUMES := {
@@ -24,13 +24,17 @@ const COSTUME_NAMES := {
     "doge_man": {"01":"Original", "02":"Midnight", "04":"Emerald", "07":"Obsidian"},
 }
 
+# Newcomers declare their costumes in newcomers/index.gd ("costumes"); everyone else is listed above.
 static func costume_name(character: String, costume: String) -> String:
-    return COSTUME_NAMES.get(character, {}).get(costume, "Original")
+    var look: Dictionary = preload("res://newcomers/index.gd").costume(character, costume)
+    return str(look.name) if look.has("name") else COSTUME_NAMES.get(character, {}).get(costume, "Original")
 
 static func costume_portrait(character: String, costume: String) -> String:
     return "res://assets/costume_previews/%s_%s.png" % [character, costume]
 
 static func costume_ids(character: String) -> Array:
+    var looks: Array = preload("res://newcomers/index.gd").costumes(character)
+    if not looks.is_empty(): return looks.map(func(look): return look.id)
     return COSTUMES.get(character, ["01"]).duplicate()
 
 static func default_costume(character: String) -> String:

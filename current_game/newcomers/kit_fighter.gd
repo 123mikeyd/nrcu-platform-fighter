@@ -61,7 +61,8 @@ func _build_visuals() -> void:
 	for child in _visual_root.get_children():
 		_visual_root.remove_child(child)
 		child.queue_free()
-	model = load(INDEX.FIGHTERS[character_id].model).instantiate()
+	var look: Dictionary = INDEX.costume(character_id, costume_id)   # empty for a fighter with no costumes
+	model = load(look.get("model", INDEX.FIGHTERS[character_id].model)).instantiate()
 	model.name = "NewcomerRig"
 	_visual_root.add_child(model)
 	skeleton = model.find_children("*", "Skeleton3D", true, false)[0]
@@ -71,6 +72,7 @@ func _build_visuals() -> void:
 			if mat is BaseMaterial3D:
 				mat = mat.duplicate()
 				mat.cull_mode = BaseMaterial3D.CULL_BACK   # mirrored to turn left; see Quark
+				if look.has("albedo") and mat.albedo_texture: mat.albedo_texture = load(look.albedo)
 				mesh.set_surface_override_material(i, mat)
 	model.rotation.y = PI * 0.5
 	poses = preload("res://newcomers/rig_poses.gd").new()

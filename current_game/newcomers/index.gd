@@ -9,7 +9,8 @@ const FIGHTERS := {
 	"adolan": {"name": "Adolan", "script": "res://newcomers/adolan/fighter.gd", "model": "res://newcomers/adolan/adolan.glb", "hue": 0.12, "cushion": "puff"},
 	"arts_bro": {"name": "Arts Bro", "script": "res://newcomers/arts_bro/fighter.gd", "model": "res://newcomers/arts_bro/arts_bro.glb", "hue": 0.78, "cushion": "whoosh"},
 	"glitchwave": {"name": "Glitchwave", "script": "res://newcomers/glitchwave/fighter.gd", "model": "res://newcomers/glitchwave/glitchwave.glb", "hue": 0.5, "cushion": "ring"},
-	"gottz": {"name": "Gottz", "script": "res://newcomers/gottz/fighter.gd", "model": "res://newcomers/gottz/gottz.glb", "hue": 0.08, "cushion": "puff"},
+	"gottz": {"name": "GottZ", "script": "res://newcomers/gottz/fighter.gd", "model": "res://newcomers/gottz/gottz_street_rider.glb", "hue": 0.08, "cushion": "puff",
+		"costumes": [{"id": "01", "name": "Street Rider", "model": "res://newcomers/gottz/gottz_street_rider.glb"}, {"id": "02", "name": "Padded Jacket", "model": "res://newcomers/gottz/gottz.glb"}]},
 	"tinuviel": {"name": "Tinuviel", "script": "res://newcomers/tinuviel/fighter.gd", "model": "res://newcomers/tinuviel/tinuviel.glb", "hue": 0.64, "cushion": "ring"},
 	"realtimeuk": {"name": "RealtimeUK", "script": "res://newcomers/realtimeuk/fighter.gd", "model": "res://newcomers/realtimeuk/realtimeuk.glb", "hue": 0.6, "cushion": "whoosh"},
 	"sahil": {"name": "Sahil", "script": "res://newcomers/sahil/fighter.gd", "model": "res://newcomers/sahil/sahil.glb", "hue": 0.75, "cushion": "puff"},
@@ -51,8 +52,18 @@ static func table(base: Dictionary, kind: String) -> Dictionary:
 			"taunt":
 				var d := part(id, "taunt")
 				if not d.is_empty(): out[id] = d
-			"results": out[id] = "res://scripts/posed_results.gd"
+			"results": out[id] = "res://newcomers/costume_results.gd" if FIGHTERS[id].has("costumes") else "res://scripts/posed_results.gd"
 			"victory":
 				var path := "res://assets/victory/%s_victory_v1.res" % id
 				if ResourceLoader.exists(path): out[id] = path
 	return out
+
+# Costumes. Optional per fighter: "costumes": [{"id": "01", "name": "...", and "model": a body on the same skeleton OR
+# "albedo": a texture that recolours this body}, ...]. The first is the default. No entry: one costume, "01", as before.
+static func costumes(id: String) -> Array:
+	return FIGHTERS.get(id, {}).get("costumes", [])
+
+static func costume(id: String, costume_id: String) -> Dictionary:
+	for look in costumes(id):
+		if look.id == costume_id: return look
+	return {}

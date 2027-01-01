@@ -1,5 +1,5 @@
 extends RefCounted
-# Gottz reads his watch, looks up and waves you off. Format: scripts/posed_taunt.gd.
+# GottZ reads his watch, looks up and waves you off. Format: scripts/posed_taunt.gd.
 # time, body turn, lean, head (down, turn, tilt), left hand, right hand, how far each palm turns up (0-1)
 const POCKET := Vector3(-0.49, -0.655, 0.195)   # the near hand never leaves his jacket
 const DATA := {"duration": 2.8, "line": "Time's up.", "prefix": "mixamorig_", "spine": "Spine", "head": "Head", "neck": "Neck",
