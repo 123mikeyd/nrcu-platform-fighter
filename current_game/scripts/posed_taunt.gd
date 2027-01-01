@@ -14,6 +14,7 @@ const OWN := {
 			[1.35, 0.70, 0.00, Vector3(0, 0.1, -0.05), Vector3(0.3, -0.1, 0.85), Vector3(-0.34, 0.42, 0.14), 0.6, 0.0],
 			[2.05, 0.80, -0.02, Vector3(-0.06, 0.2, -0.05), Vector3(0.22, 0.05, 0.92), Vector3(-0.34, 0.42, 0.14), 1.0, 0.0],
 			[2.60, 1.10, 0.00, Vector3(0, -0, -0), Vector3(0.35, -0.7, 0.35), Vector3(-0.35, -0.7, 0.35), 0.0, 0.0]]},
+	"flownium": {"duration": 2.4, "line": "Suit up.", "prefix": "", "spine": "Spine02", "head": "Head", "neck": "neck", "keys": []},   # posed by flownium/motion.gd
 	"ggb": {"duration": 2.18, "line": "Your problem.", "whole": true},
 	"mephisto": {"duration": 1.9, "line": "You're outnumbered.", "whole": true},
 	"fleety": {"duration": 3.0, "line": "This better be billable.", "prefix": "", "spine": "Spine02", "head": "Head", "neck": "neck",

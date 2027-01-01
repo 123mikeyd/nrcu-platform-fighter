@@ -29,6 +29,7 @@ const OWN_VISUALS := {
 	"quark": "res://scripts/posed_results.gd",
 	"nous_girl": "res://scripts/posed_results.gd",
 	"mephisto": "res://scripts/posed_results.gd",
+	"flownium": "res://flownium/results.gd",   # his own fighter; the entry's costume is the stage he finished in
 }
 
 

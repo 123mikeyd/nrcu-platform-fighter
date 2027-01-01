@@ -116,7 +116,7 @@ func figurine(id: String, pos: Vector3):
     add_child(figure)
     var scene: PackedScene
     match id:
-        "flownium": scene = load("res://assets/flownium/flownium_default.glb")
+        "flownium": scene = load("res://assets/flownium/flownium_stage2.glb")
         "bobo": scene = load("res://assets/bobo/bobo.glb")
         _: scene = MODELS[id]
     var model: Node3D = scene.instantiate()

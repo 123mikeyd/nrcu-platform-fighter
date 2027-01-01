@@ -10,7 +10,6 @@ const COSTUMES := {
     "ggb": ["01", "02", "03", "05", "06", "07"],
     "witcheer": ["01", "02", "03", "04"],
     "bobo": ["01", "02", "03", "04"],
-    "flownium": ["flownium", "suit", "jacket"], # standalone fighter; looks are cosmetic only (assets/flownium/looks.json)
     "doge_man": ["01", "02", "04", "07"],
 }
 
@@ -20,7 +19,6 @@ const COSTUME_NAMES := {
     "ggb": {"01":"Original", "02":"Candy Cyan", "03":"Orchid Pink", "05":"Amber Honey", "06":"Royal Blue", "07":"Warm Berry"},
     "witcheer": {"01":"Burgundy Burnt Oak", "02":"Midnight Violet", "03":"Emerald Forest", "04":"Mango Eggshell"},
     "bobo": {"01":"Dark Cherry", "02":"Mango Tangerine", "03":"Royal Electric", "04":"Icy Pearl Cobalt"},
-    "flownium": {"flownium":"Flownium", "suit":"Armoured Suit", "jacket":"Jacket + Gauntlet"},
     "doge_man": {"01":"Original", "02":"Midnight", "04":"Emerald", "07":"Obsidian"},
 }
 

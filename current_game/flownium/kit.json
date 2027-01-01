@@ -1,0 +1,67 @@
+{
+	"_note": "Flownium's gameplay numbers. Nothing here depends on a mesh; mesh facts live in bodies/stage_N.json.",
+	"rules": {
+		"plating": 25.0,
+		"lock": {"1": 0.42, "2": 0.60},
+		"suit_time": {"1": 0.62, "2": 0.84},
+		"rearm": 3.0,
+		"armour": 8.0,
+		"hover": 1.2,
+		"purge": {"at": 0.22, "time": 0.70, "damage": 12.0, "push": 7.0, "lift": 0.7, "radius": 1.7}
+	},
+	"stages": {
+		"1": {"speed": 1.12, "launch": 1.15, "jump": 1.04, "fall": 1.0, "land": 0.14,
+			"slots": {"jab": "JAB", "side": "GAUNTLET HOOK", "up": "PISTON UPPERCUT", "down": "SHIN KICK", "run": "SHOULDER BARGE", "nair": "FLARE SPIN", "fair": "DRIVE", "bair": "BACK BURNER", "uair": "SKYHOOK", "dair": "HAMMER DROP"},
+			"specials": {"neutral": "Rocket Punch", "side": "Burst Step", "up": "Gauntlet Haul", "down": "Suit Up"}},
+		"2": {"speed": 1.0, "launch": 1.0, "jump": 1.0, "fall": 1.0, "land": 0.18,
+			"slots": {"jab": "TWIN JAB", "side": "OVERHEAD CHOP", "up": "TWIN RISER", "down": "HYDRAULIC SWEEP", "run": "THRUSTER SHOULDER", "nair": "GYRO", "fair": "DOUBLE HAMMER", "bair": "BACK FIST", "uair": "UPLINK", "dair": "PILE DRIVER"},
+			"specials": {"neutral": "Charge Shot", "side": "Thruster Dash", "up": "Thruster Lift", "down": "Suit Up"}},
+		"3": {"speed": 0.78, "launch": 0.85, "jump": 0.92, "fall": 1.35, "land": 0.26,
+			"slots": {"jab": "HAYMAKER", "side": "SHOULDER CHARGE", "up": "RISING TWO-FIST", "down": "GROUND SLAM", "run": "SHOULDER CHARGE", "nair": "METEOR FIST", "fair": "METEOR FIST", "bair": "METEOR FIST", "uair": "SKYBREAKER", "dair": "DROPSHIP"},
+			"specials": {"neutral": "Palm Beam", "side": "Ram Jet", "up": "Full Burn", "down": "Purge"}}
+	},
+	"normals": {
+		"JAB": {"duration": 0.22, "hits": [[0.05, 0.10, 3, 1.2, 0.1]], "limb": "LeftHand", "offset": [0.12, 0.0], "radius": 0.30, "next": "GAUNTLET CROSS", "next_at": 0.12, "step": [0.0, 0.08, 3.2], "sound": ["swing_light", -13]},
+		"GAUNTLET CROSS": {"duration": 0.36, "hits": [[0.09, 0.16, 7, 4.6, 0.3]], "limb": "RightHand", "offset": [0.10, 0.0], "radius": 0.42, "step": [0.02, 0.12, 4.0], "sound": ["servo_swing", -10], "trail": true},
+		"GAUNTLET HOOK": {"duration": 0.44, "hits": [[0.14, 0.22, 9, 5.4, 0.35]], "limb": "RightHand", "offset": [0.10, 0.0], "radius": 0.44, "step": [0.06, 0.18, 3.6], "sound": ["servo_swing", -9], "trail": true},
+		"PISTON UPPERCUT": {"duration": 0.46, "hits": [[0.10, 0.20, 8, 4.8, 1.15]], "limb": "RightHand", "offset": [0.28, 0.15], "radius": 0.46, "column": 0.8, "sound": ["swing_heavy", -11], "trail": true},
+		"SHIN KICK": {"duration": 0.30, "hits": [[0.08, 0.15, 5, 2.0, 0.25]], "limb": "LeftFoot", "offset": [0.22, 0.0], "radius": 0.36, "low": true, "sound": ["kick_swing", -12]},
+		"SHOULDER BARGE": {"duration": 0.46, "dash": 11.5, "hits": [[0.05, 0.24, 8, 5.0, 0.4]], "limb": "Spine", "offset": [0.38, 0.05], "radius": 0.46, "sound": ["thruster", -13]},
+		"FLARE SPIN": {"duration": 0.40, "air": true, "land": 0.08, "hits": [[0.06, 0.26, 6, 3.6, 0.4]], "limb": "Spine02", "offset": [0.0, 0.0], "radius": 1.0, "around": true, "sound": ["spin_swing", -11]},
+		"DRIVE": {"duration": 0.40, "air": true, "land": 0.10, "hits": [[0.10, 0.20, 8, 5.0, 0.25]], "limb": "RightHand", "offset": [0.10, 0.0], "radius": 0.42, "carry": 3.0, "sound": ["thruster", -13], "trail": true},
+		"BACK BURNER": {"duration": 0.40, "air": true, "land": 0.10, "hits": [[0.10, 0.22, 7, 4.6, 0.3]], "limb": "RightHand", "back": true, "offset": [0.35, 0.0], "radius": 0.50, "carry": 2.0, "sound": ["flame_rise", -12]},
+		"SKYHOOK": {"duration": 0.40, "air": true, "land": 0.08, "hits": [[0.09, 0.19, 7, 4.4, 1.0]], "limb": "RightHand", "offset": [0.0, 0.2], "radius": 0.46, "around": true, "sound": ["servo_swing", -10], "trail": true},
+		"HAMMER DROP": {"duration": 0.65, "air": true, "land": 0.18, "dive": 18.0, "hits": [[0.12, 0.65, 10, 5.0, -0.5]], "limb": "Hips", "offset": [0.1, -0.55], "radius": 0.55, "around": true, "sound": ["swing_heavy", -10]},
+
+		"TWIN JAB": {"duration": 0.30, "hits": [[0.07, 0.13, 4, 1.6, 0.15]], "limb": "LeftHand", "offset": [0.12, 0.0], "radius": 0.34, "next": "BACKHAND", "next_at": 0.17, "step": [0.0, 0.10, 3.0], "sound": ["swing_light", -12]},
+		"BACKHAND": {"duration": 0.42, "hits": [[0.11, 0.19, 6, 4.2, 0.35]], "limb": "RightHand", "offset": [0.10, 0.0], "radius": 0.40, "step": [0.02, 0.14, 3.5], "sound": ["servo_swing", -10], "trail": true},
+		"OVERHEAD CHOP": {"duration": 0.62, "hits": [[0.24, 0.33, 10, 5.6, 0.3]], "limb": "RightHand", "offset": [0.10, -0.05], "radius": 0.46, "column": 0.5, "step": [0.14, 0.26, 3.0], "sound": ["swing_heavy", -10], "trail": true},
+		"TWIN RISER": {"duration": 0.52, "hits": [[0.13, 0.24, 8, 5.0, 1.0]], "limb": "RightHand", "offset": [0.30, 0.15], "radius": 0.48, "column": 0.9, "sound": ["servo_swing", -10], "trail": true},
+		"HYDRAULIC SWEEP": {"duration": 0.56, "hits": [[0.16, 0.27, 7, 3.2, 0.55]], "limb": "RightHand", "offset": [0.15, 0.0], "radius": 0.42, "low": true, "step": [0.08, 0.20, 2.0], "sound": ["servo_swing", -10], "trail": true},
+		"THRUSTER SHOULDER": {"duration": 0.60, "dash": 12.0, "hits": [[0.06, 0.30, 10, 6.0, 0.4]], "limb": "Spine", "offset": [0.40, 0.10], "radius": 0.50, "sound": ["thruster", -10]},
+		"GYRO": {"duration": 0.46, "air": true, "land": 0.10, "hits": [[0.08, 0.30, 7, 4.0, 0.4]], "limb": "Spine02", "offset": [0.0, 0.0], "radius": 1.05, "around": true, "sound": ["spin_swing", -10]},
+		"DOUBLE HAMMER": {"duration": 0.50, "air": true, "land": 0.14, "hits": [[0.16, 0.26, 10, 5.5, -0.35]], "limb": "RightHand", "offset": [0.10, -0.05], "radius": 0.48, "column": 0.6, "sound": ["swing_heavy", -10], "trail": true},
+		"BACK FIST": {"duration": 0.44, "air": true, "land": 0.12, "hits": [[0.12, 0.21, 9, 5.6, 0.3]], "limb": "RightHand", "back": true, "offset": [0.10, 0.0], "radius": 0.44, "sound": ["servo_swing", -10], "trail": true},
+		"UPLINK": {"duration": 0.48, "air": true, "land": 0.10, "hits": [[0.11, 0.22, 8, 5.0, 1.0]], "limb": "RightHand", "offset": [0.0, 0.2], "radius": 0.50, "around": true, "sound": ["cannon_fire", -14]},
+		"PILE DRIVER": {"duration": 0.70, "air": true, "land": 0.22, "dive": 17.0, "hits": [[0.14, 0.70, 12, 5.5, -0.6]], "limb": "Hips", "offset": [0.1, -0.55], "radius": 0.55, "around": true, "sound": ["swing_heavy", -9]},
+
+		"HAYMAKER": {"duration": 0.72, "hits": [[0.30, 0.40, 13, 7.2, 0.4]], "limb": "RightHand", "offset": [0.12, 0.0], "radius": 0.44, "step": [0.20, 0.34, 3.6], "sound": ["swing_heavy", -8], "trail": true},
+		"SHOULDER CHARGE": {"duration": 0.74, "dash": 10.5, "dash_at": 0.12, "hits": [[0.14, 0.42, 12, 7.0, 0.45]], "limb": "Spine", "offset": [0.42, 0.05], "radius": 0.55, "sound": ["thruster", -9]},
+		"RISING TWO-FIST": {"duration": 0.66, "hits": [[0.22, 0.34, 11, 6.4, 1.1]], "limb": "RightHand", "offset": [0.42, 0.2], "radius": 0.52, "column": 0.8, "sound": ["swing_heavy", -9], "trail": true},
+		"GROUND SLAM": {"duration": 0.84, "hits": [[0.32, 0.42, 10, 6.0, 0.9]], "limb": "RightHand", "offset": [0.0, 0.0], "radius": 0.50, "around": true, "quake": 2.3, "low": true, "sound": ["swing_heavy", -8]},
+		"METEOR FIST": {"duration": 0.62, "air": true, "land": 0.18, "hits": [[0.24, 0.34, 12, 6.8, 0.2]], "limb": "RightHand", "offset": [0.12, -0.05], "radius": 0.46, "column": 0.7, "sound": ["swing_heavy", -8], "trail": true},
+		"SKYBREAKER": {"duration": 0.60, "air": true, "land": 0.16, "hits": [[0.20, 0.32, 11, 6.2, 1.1]], "limb": "RightHand", "offset": [0.0, 0.2], "radius": 0.50, "around": true, "sound": ["swing_heavy", -9], "trail": true},
+		"DROPSHIP": {"duration": 0.90, "air": true, "land": 0.30, "dive": 19.0, "hits": [[0.18, 0.90, 13, 6.2, 0.7]], "limb": "Hips", "offset": [0.0, -0.75], "radius": 0.55, "around": true, "quake": 1.6, "sound": ["thruster", -10]}
+	},
+	"specials": {
+		"Rocket Punch": {"time": 0.62, "from": 0.16, "to": 0.40, "speed": 13.0, "damage": 12.0, "push": 6.5, "lift": 0.35, "radius": 0.36, "limb": "RightHand", "offset": [0.10, 0.0]},
+		"Burst Step": {"time": 0.30, "from": 0.03, "to": 0.17, "speed": 15.0, "damage": 3.0, "push": 2.0, "lift": 0.3, "radius": 0.9},
+		"Gauntlet Haul": {"time": 0.70, "rise": 12.6, "from": 0.04, "to": 0.30, "damage": 6.0, "push": 4.0, "lift": 1.0, "radius": 0.42, "limb": "RightHand", "offset": [0.0, 0.2]},
+		"Charge Shot": {"full": 0.9, "least": 0.12, "fire": 0.34, "damage": [5.0, 14.0], "speed": [12.0, 16.0], "push": [2.5, 6.0], "lifetime": 0.9},
+		"Thruster Dash": {"time": 0.66, "from": 0.12, "to": 0.50, "speed": 14.5, "damage": 9.0, "push": 5.5, "lift": 0.35, "radius": 0.50, "limb": "Spine", "offset": [0.55, 0.0]},
+		"Thruster Lift": {"time": 0.75, "rise": 14.5, "from": 0.04, "to": 0.34, "damage": 5.0, "push": 4.0, "lift": 1.0, "radius": 0.50, "limb": "Head", "offset": [0.0, 0.2]},
+		"Palm Beam": {"time": 1.05, "ticks": [0.30, 0.42, 0.54, 0.66, 0.78], "damage": 2.4, "push": 0.6, "last_push": 4.5, "lift": 0.25, "reach": 2.7, "radius": 0.32},
+		"Ram Jet": {"time": 0.95, "from": 0.20, "to": 0.72, "speed": 13.5, "damage": 14.0, "push": 7.5, "lift": 0.4, "radius": 0.52, "limb": "RightHand", "offset": [0.10, 0.0]},
+		"Full Burn": {"time": 0.90, "rise": 16.4, "from": 0.04, "to": 0.40, "damage": 7.0, "push": 5.0, "lift": 1.0, "radius": 0.55, "limb": "Head", "offset": [0.0, 0.2]}
+	}
+}
