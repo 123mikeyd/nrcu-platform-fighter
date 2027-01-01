@@ -17,6 +17,8 @@ const CYAN := Color("58c7e0")
 const CARD_W := {2: 430.0, 3: 330.0, 4: 270.0}
 const CLEAR := Color(0, 0, 0, 0)
 const ONE_ROW_MAX := 10   # more fighters than this and the roster takes two rows
+const TWO_ROW_MAX := 24   # more than this and it takes three rows of face tiles: past twelve to a row the long names
+                           # (New Don Piedro, CoffeeBlender, SudoNightwing) no longer fit a tile at a readable size
 
 var temple_built := false
 var t_cards: Array = []
@@ -30,6 +32,8 @@ var stage_plate: Label
 var squad: Control
 var crop_cache := {}
 var roster_low: HBoxContainer   # second roster row; null while one row is enough
+var roster_more: Array[HBoxContainer] = []   # every roster row after the first
+var per_row := 0               # tiles in a full roster row
 var f_imp: Font
 var f_pal: Font
 var empty_box := StyleBoxEmpty.new()
@@ -176,6 +180,16 @@ func figure_texture(id: String, costume: String) -> Texture2D:
 	if not costume_previews.has(path) and ResourceLoader.exists(path): costume_previews[path] = tex(path)
 	return costume_previews.get(path, portraits.get(id))
 
+# The shape of the roster for a number of fighters. Its box between the temple columns is 1056 x 140 and never grows.
+static func roster_plan(count: int) -> Dictionary:
+	var rows := 1 if count <= ONE_ROW_MAX else (2 if count <= TWO_ROW_MAX else 3)
+	var in_row := ceili(count / float(rows))
+	var gap := 6.0 if rows > 2 else 8.0
+	var row_gap := 4.0 if rows > 2 else 6.0
+	return {"rows": rows, "per_row": in_row, "gap": gap, "row_gap": row_gap,
+		"width": minf(floorf((1056.0 - gap * (in_row - 1)) / in_row), [125.0, 96.0, 64.0][rows - 1]),
+		"height": floorf((140.0 - row_gap * (rows - 1)) / rows)}
+
 # ---------- fighter page ----------
 func _build_fighter_page() -> void:
 	get_child(0).hide()                                  # old menu backdrop
@@ -190,21 +204,35 @@ func _build_fighter_page() -> void:
 	pill(back, Color("5c2a30"), Color("b9756c"), Color("f6dcd2"), 14, 15)
 	mode.position = Vector2(1072, 18); mode.size = Vector2(168, 30)
 	pill(mode, NAVY, CYAN, Color("cfeaf2"), 14, 15)
-	# roster inside the temple. Mike 12-31: "the char select screen is getting crowded". Past ONE_ROW_MAX fighters the tiles
-	# go in two rows of bust portraits, so every name fits. The second row is its own box under the first.
-	var per_row: int = ORDER.size() if ORDER.size() <= ONE_ROW_MAX else ceili(ORDER.size() / 2.0)
-	var two_rows: bool = per_row < ORDER.size()
-	tile_width = minf(floorf((1056.0 - 8.0 * (per_row - 1)) / per_row), 96.0 if two_rows else 125.0)   # 125 for eight fighters
-	var tile_height := 67.0 if two_rows else 140.0
+	# roster inside the temple. Mike 12-31: "the char select screen is getting crowded", and later the same day, with eight
+	# more fighters on the way, "we might need to fix the char select screen again". The roster box between the columns is
+	# 1056 x 140 and never grows; the tiles change shape to fit it:
+	#   up to ONE_ROW_MAX fighters   one row of tall tiles, name under the portrait
+	#   up to TWO_ROW_MAX            two rows of bust tiles, every name still fits its tile
+	#   more                         three rows of face tiles, no names: the fighter under the cursor shows, with its name,
+	#                                on the active player's card, and the tile has the name as its tooltip
+	var count: int = ORDER.size()
+	var plan := roster_plan(count)
+	var row_count: int = plan.rows
+	per_row = plan.per_row
+	var two_rows: bool = row_count > 1          # bust or face tiles
+	var faces: bool = row_count > 2             # face tiles, names off the tile
+	var gap: float = plan.gap
+	var row_gap: float = plan.row_gap
+	tile_width = plan.width                     # 125 for eight fighters
+	var tile_height: float = plan.height         # 140, 67, 44
 	roster.position = Vector2(112, 126); roster.size = Vector2(1056, tile_height)
-	roster.add_theme_constant_override("separation", 8)
+	roster.add_theme_constant_override("separation", int(gap))
 	if two_rows:
 		roster.alignment = BoxContainer.ALIGNMENT_CENTER
-		roster_low = HBoxContainer.new(); roster_low.name = "RosterGridLow"; roster_low.alignment = BoxContainer.ALIGNMENT_CENTER
-		roster_low.position = Vector2(112, 126 + tile_height + 6); roster_low.size = Vector2(1056, tile_height)
-		roster_low.add_theme_constant_override("separation", 8)
-		canvas.add_child(roster_low); canvas.move_child(roster_low, roster.get_index() + 1)
-		for i in range(per_row, ORDER.size()): tiles[ORDER[i]].reparent(roster_low, false)
+		for r in range(1, row_count):
+			var box := HBoxContainer.new(); box.name = "RosterGridLow" if r == 1 else "RosterGridRow%d" % (r + 1); box.alignment = BoxContainer.ALIGNMENT_CENTER
+			box.position = Vector2(112, 126 + (tile_height + row_gap) * r); box.size = Vector2(1056, tile_height)
+			box.add_theme_constant_override("separation", int(gap))
+			canvas.add_child(box); canvas.move_child(box, roster.get_index() + r)
+			for i in range(per_row * r, mini(per_row * (r + 1), count)): tiles[ORDER[i]].reparent(box, false)
+			roster_more.append(box)
+		roster_low = roster_more[0]
 	for id in ORDER:
 		var b: Button = tiles[id]
 		b.custom_minimum_size = Vector2(tile_width, tile_height)
@@ -214,24 +242,26 @@ func _build_fighter_page() -> void:
 		var source: Texture2D = head(figure_texture(id, Config.default_costume(id))) if id in ["flownium", "fleety", "quark"] or preload("res://newcomers/index.gd").has(id) else tex(ART + "tile_" + id + ".png")
 		p.texture = bust(source, p.size.x / p.size.y) if two_rows else source
 		var nm: Label = b.get_node("Name")
-		nm.position = Vector2(3, tile_height - 3 - name_h); nm.size = Vector2(tile_width - 6, name_h)
-		var font_size := 15 if ORDER.size() > 8 else 17
+		var font_size := 15 if count > 8 else 17
 		if two_rows:   # the largest size at which the whole name fits its tile
 			font_size = 14
 			while font_size > 8 and f_imp.get_string_size(nm.text.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > tile_width - 12: font_size -= 1
 		nm.add_theme_font_override("font", f_imp); nm.add_theme_font_size_override("font_size", font_size)
 		nm.uppercase = true; nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; nm.clip_text = true
+		# after the font and the clipping: a label cannot be made narrower than its text until it may clip
+		nm.position = Vector2(3, tile_height - 3 - name_h); nm.size = Vector2(tile_width - 6, name_h)
 		var bar := StyleBoxFlat.new(); bar.bg_color = Color(INK, 0.86) if two_rows else INK; bar.border_color = GOLD_LO; bar.border_width_top = 1 if two_rows else 2
 		nm.add_theme_stylebox_override("normal", bar)
+		if faces: nm.hide(); b.tooltip_text = display_name(id)
 		b.get_node("Markers").hide()
 		var coins := HBoxContainer.new(); coins.name = "Coins"; coins.position = Vector2(0, -1)
 		coins.add_theme_constant_override("separation", -5); coins.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		coins.set_meta("coin_size", Vector2(25, 26) if two_rows else Vector2(36, 38))
+		coins.set_meta("coin_size", Vector2(19, 20) if faces else (Vector2(25, 26) if two_rows else Vector2(36, 38)))
 		b.add_child(coins)
 		b.mouse_exited.connect(_tile_exit)
 	# Size the rows only now: a box cannot be made smaller than its tiles' old minimum size.
 	roster.size = Vector2(1056, tile_height); roster.queue_sort()
-	if roster_low: roster_low.size = Vector2(1056, tile_height); roster_low.queue_sort()
+	for box in roster_more: box.size = Vector2(1056, tile_height); box.queue_sort()
 	# player cards
 	for i in 4: _build_card(i)
 	rows[2].kind.select(2); rows[3].kind.select(2)   # start as P1 vs P2; + PLAYER brings in P3 and P4
