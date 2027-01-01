@@ -14,6 +14,7 @@ Arguments: `blender -b --factory-startup -P <tool> -- <id>.json <source folder> 
 | glitchwave | glitchwave_apose | variants/glitchwave_rig_fighter.py |
 | gottz | gottz_apose | variants/gottz_rig_fighter.py |
 | nous_girl | nous_girl | rig_fighter.py |
+| nous_girl_hermes (her costume 05) | nous_girl_hermes | variants/nous_girl_hermes_rig.py, with newcomers/nous_girl/nous_girl.glb as the third argument: the skeleton is copied from it |
 | realtimeuk | realtimeuk_apose | variants/realtimeuk_rig_fighter.py |
 | sahil | sahil_apose | variants/sahil_rig_fighter.py |
 | sidbin | sidbin_apose | variants/sidbin_rig_fighter.py |

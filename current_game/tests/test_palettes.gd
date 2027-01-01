@@ -14,7 +14,7 @@ func skin(node: Node) -> String:      # the texture on the body
 func run() -> void:
 	var out := OS.get_cmdline_user_args()
 	for id in IDS:
-		check(C.costume_ids(id) == ["01", "02", "03", "04"] and C.default_costume(id) == "01", id + " has four looks, 01 the default")
+		check(C.costume_ids(id).slice(0, 4) == ["01", "02", "03", "04"] and C.default_costume(id) == "01", id + " has its four palette looks first, 01 the default")
 		if arena: arena.free()
 		arena = load("res://scenes/main.tscn").instantiate(); root.add_child(arena); await process_frame
 		var slots = C.default_slots()

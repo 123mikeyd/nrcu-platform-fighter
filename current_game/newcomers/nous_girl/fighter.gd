@@ -15,6 +15,11 @@ var _metronome: MeshInstance3D
 var _sweep: ShaderMaterial              # light that crosses her headband on every beat
 var _glow: Array[BaseMaterial3D] = []   # lit seams of her mecha hips
 var _pips: Array[MeshInstance3D] = []
+# Costume 05, the Hermes armour: another body on the same skeleton, with a caduceus (staff.gd, hermes_poses.gd).
+const GOLD := Color(1.0, 0.84, 0.36)
+var hermes := false
+var _wings: ShaderMaterial              # light on her cap wings, boot wings and the caduceus, in place of band and hips
+var _staff_out := false
 
 func _init() -> void:
 	super()
@@ -23,6 +28,11 @@ func _init() -> void:
 
 func _setup_poses() -> void:
 	var P = preload("res://newcomers/nous_girl/poses.gd")
+	hermes = skeleton.find_bone(H + "Staff") >= 0
+	if hermes:
+		poses = preload("res://newcomers/nous_girl/hermes_poses.gd").new()
+		poses.setup(self)
+		model.set("driven", true)
 	poses.stand = P.STAND.duplicate()
 	poses.run.merge(P.RUN, true)
 	poses.moves = P.moves()
@@ -34,6 +44,10 @@ func _setup_poses() -> void:
 	poses.ear = {"side": "Right", "tumble": true, "at": Vector3(0.190, 1.366, 0.026), "point": Vector3(0.163, 1.490, -0.008),
 		"free": ["HI-HAT", "CROWD SURF", "FEEDBACK", "BASS STOMP", "Bass Note", "Volume Up", "Drop the Beat"]}
 	poses.bounce_rate = PI / float(kit.beat.period)   # she nods exactly on the beat
+	if hermes:
+		# No headphones on this body: the same held gesture puts her fist at her temple, under the wing of her cap.
+		# The wrist is 7 cm higher and 1 cm further out than on her other costumes, clear of the wider hair.
+		poses.ear.at = Vector3(0.200, 1.435, 0.035); poses.ear.point = Vector3(0.165, 1.550, 0.0)
 
 func _ready() -> void:
 	super()
@@ -47,6 +61,13 @@ func _ready() -> void:
 					_sweep = ShaderMaterial.new()
 					_sweep.shader = preload("res://newcomers/nous_girl/band_sweep.gdshader")
 				mat.next_pass = _sweep
+	if hermes:
+		_wings = ShaderMaterial.new()
+		_wings.shader = preload("res://newcomers/nous_girl/wing_glow.gdshader")
+		for mesh in model.find_children("*", "MeshInstance3D", true, false):
+			for i in mesh.mesh.get_surface_count():
+				var mat = mesh.get_active_material(i)
+				if mat is BaseMaterial3D: mat.next_pass = _wings
 	_metronome = MeshInstance3D.new()
 	_metronome.name = "BeatRing"
 	_metronome.mesh = fx.meshes.ring
@@ -104,6 +125,7 @@ func _kit_reset() -> void:
 	on_beat = false
 	step_links = 0
 	step_queued = false
+	if hermes and poses: poses.staff.hold = 0.0; poses.staff.rested = 0.0
 
 func _kit_tick(_dt: float) -> void:
 	var period := float(kit.beat.period)
@@ -118,10 +140,28 @@ func _kit_tick(_dt: float) -> void:
 		_sweep.set_shader_parameter("at", lerpf(-0.15, 1.15, clampf(p * period / 0.34, 0.0, 1.0)))
 		_sweep.set_shader_parameter("tint", MINT.lerp(PINK, groove / 3.0))
 	for mat in _glow: mat.emission_energy_multiplier = lerpf(3.2, 0.9, minf(1.0, p * 1.6)) + 0.6 * groove
+	if _wings:
+		_wings.set_shader_parameter("at", lerpf(-0.15, 1.15, clampf(p * period / 0.34, 0.0, 1.0)))
+		_wings.set_shader_parameter("tint", MINT.lerp(PINK, groove / 3.0))
+		_wings.set_shader_parameter("pulse", (lerpf(3.2, 0.9, minf(1.0, p * 1.6)) + 0.6 * groove) / 3.2)
 	for i in _pips.size():
 		_pips[i].visible = live and i < groove
 		var angle := frame_clock * 2.2 + TAU * i / _pips.size()
 		_pips[i].position = Vector3(cos(angle) * 0.42, 1.80 + 0.04 * sin(frame_clock * TAU / period), sin(angle) * 0.42)
+
+# ---------------- the caduceus (costume 05) ----------------
+func _physics_process(dt: float) -> void:
+	super(dt)
+	if not hermes: return
+	var staff = poses.staff
+	if ledge_grab and ledge_grab.active():        # the ledge poses her without poses.apply
+		staff.hold = 0.0; staff.rested = 0.0
+		staff.place(poses.frame())
+	elif poses.taunting(): staff.place(poses.frame())   # the taunt has just moved her arms again
+	var out: bool = staff.size > 0.5
+	if out != _staff_out:
+		_staff_out = out
+		if visible and stocks > 0: fx.burst(skeleton.global_transform * (staff.head_at as Vector3) + Vector3(0, 0, 0.3), 6, 0.32, 0.22, GOLD)
 
 # ---------------- specials ----------------
 func special(slot: String, _aim: Vector2) -> void:
