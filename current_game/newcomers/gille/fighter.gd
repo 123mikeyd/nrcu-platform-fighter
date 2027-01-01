@@ -1,9 +1,11 @@
 extends "res://newcomers/kit_fighter.gd"
 ## Gille: the night-shift delivery man who answers the support threads.
-## STATUS: a dot floats over his head. It is grey while he moves, attacks, jumps or is hit, and it fills and
-## turns green once he has stood still on the ground for a second. A special started on green is its full
-## version (Send Logs stuns longer, What Version slides further, Works On My Machine answers harder, Pinged
-## from the ground rises higher). Starting any special turns the dot grey again, hit or miss.
+## STATUS: the folded cuff of his beanie is his status light (newcomers/gille/status_light.gd). It is grey
+## while he moves, attacks, jumps or is hit; the green comes round it as he stands still, and it is lit green
+## once he has stood still on the ground for a second, when he also settles back on his heels
+## (newcomers/gille/rig.gd). A special started on green is its full version (Send Logs stuns longer, What
+## Version slides further, Works On My Machine answers harder, Pinged from the ground rises higher). Starting
+## any special turns the cuff grey again, hit or miss. Nothing is drawn over his head.
 
 const AMBER := Color(1.0, 0.72, 0.30)
 const STEAM := Color(0.93, 0.96, 1.0)
@@ -13,6 +15,7 @@ const RED := Color(0.93, 0.20, 0.22)
 const PROPS = preload("res://newcomers/gille/props.gd")
 const STUN = preload("res://newcomers/gille/logs_stun.gd")
 const HOLD = preload("res://newcomers/gille/thread_hold.gd")
+const LIGHT = preload("res://newcomers/gille/status_light.gd")
 const LOGS := "Send Logs"
 const VERSION := "What Version Are You On?"
 const PINGED := "Pinged On My Day Off"
@@ -36,12 +39,12 @@ var answer_target
 var stuns: Array = []       # opponents finding logs
 var logs_immune := {}       # instance id -> seconds before Send Logs can stun that opponent again
 # counted for the tests
-var greens := 0             # times the dot has turned green
+var greens := 0             # times he has turned green
 var full_specials := 0      # specials started on green
 var counters := 0           # blows the shrug has met
 var stun_count := 0
-var _dot: Node3D
-var _dot_flash := 0.0
+var light                   # the cuff of his beanie and the green that runs up and down him
+var _sparks := []           # [effect, hand]: the two flashes of a spent green, kept on his hands while they last
 var _clip: Node3D
 var _thermos: Node3D
 var _parcel: Node3D
@@ -65,6 +68,7 @@ func _setup_poses() -> void:
 	poses.stand = P.STAND.duplicate()
 	poses.defaults()
 	poses.habit = P.HABIT
+	poses.grip = P.GRIP
 	poses.crouch = P.CROUCH.duplicate()
 	poses.land.merge(P.LAND, true)
 	poses.hurt = P.HURT.duplicate()
@@ -77,6 +81,11 @@ func _setup_poses() -> void:
 	poses.hop_up = P.HOP_UP.duplicate()
 	poses.hop_down = P.HOP_DOWN.duplicate()
 	poses.moves = P.moves()
+	for clip in poses.moves.values():      # a key that poses the near arm takes the hand off the drawstring, unless it says RG 1 (rig.gd _hold_string)
+		for k in clip:
+			if k[1] == null or not k[1].has("RA"): continue
+			var on: bool = float(k[1].get("RG", 0.0)) > 0.5
+			k[1] = (k[1] as Dictionary).merged({"RG": 1.0 if on else 0.0, "GA": k[1].RA if on else Vector3.ZERO, "GF": k[1].RF if on else Vector3.ZERO, "GH": k[1].RH if on else Vector3.ZERO}, true)
 	poses.low_moves = ["LEFT AT THE DOOR"]
 	poses.bounce_rate = 2.0
 	var run_speed := MOVE_SPEED * float(kit.speed)
@@ -93,9 +102,8 @@ func _ready() -> void:
 			cap.radius = float(kit.pill[0]); cap.height = float(kit.pill[1])
 			child.position.y = cap.height * 0.5
 			break
-	_dot = PROPS.dot()
-	_dot.top_level = true
-	add_child(_dot)
+	light = LIGHT.new()
+	if not light.build(self, GREEN): push_warning("Gille: his body mesh could not be read, so his beanie has no status light")
 	_clip = _prop(PROPS.clipboard())
 	_thermos = _prop(PROPS.thermos())
 	_parcel = _prop(PROPS.parcel())
@@ -127,28 +135,25 @@ func _tick_status(dt: float) -> void:
 	still = minf(still + dt, float(kit.status.time)) if calm else 0.0
 	if is_green() and not was:
 		greens += 1
-		_dot_flash = 1.0
-		fx.ring(_dot.global_position + Vector3(0, 0, 0.1), 0.08, 0.32, 0.26, GREEN)
+		light.kick()
+		fx.ring(global_position + Vector3(0, 0.05, 0), 0.22, 0.78, 0.30, GREEN, true)      # one ring on the floor at his shoes
 		SOUND.play(self, "ui_pick", -17.0)
 
+# What is drawn: the cuff, and the posture in rig.gd (which asks settled()). Nothing here changes `still`.
 func _show_status(dt: float) -> void:
-	_dot_flash = maxf(0.0, _dot_flash - dt * 3.0)
 	var live: bool = controls_enabled and stocks > 0
-	_dot.visible = live
-	if not live: return
-	var head := bone_at("Head")
-	var thrown: bool = hitstun > 0.0 or (tumble != null and tumble.active)      # turning over: it keeps clear of his whole body
-	var want := Vector3(lerpf(global_position.x, head.x, 0.5), maxf(head.y + 0.60, global_position.y + (1.90 if thrown else 1.05)), 0.45)
-	var x := want.x if absf(_dot.global_position.x - want.x) > 1.5 else lerpf(_dot.global_position.x, want.x, 0.35)
-	_dot.global_position = Vector3(x, want.y, want.z)      # height has no lag: a jump must not carry his head up through it
-	var green := is_green()
-	var fill := _dot.get_node("Fill") as MeshInstance3D
-	var hole := _dot.get_node("Hole") as MeshInstance3D
-	var part := clampf(still / float(kit.status.time), 0.0, 1.0)
-	(fill.material_override as StandardMaterial3D).albedo_color = GREEN if green else GREY.lerp(GREEN, 0.35 * part)
-	hole.visible = not green
-	hole.scale = Vector3(0.048, 0.048, 0.02) * (1.0 - 0.8 * part)      # the grey ring fills in as he stands still
-	_dot.scale = Vector3.ONE * ((1.18 + 0.07 * sin(frame_clock * 6.0) if green else 1.0) + 0.7 * _dot_flash)
+	light.show_state(clampf(still / float(kit.status.time), 0.0, 1.0) if live else 0.0, live and is_green(), dt)
+	for i in range(_sparks.size() - 1, -1, -1):      # the flashes of a spent green stay on his hands as he goes into the move
+		var spark: Dictionary = _sparks[i][0]
+		if spark.age >= spark.life: _sparks.remove_at(i); continue
+		spark.at = bone_at(_sparks[i][1]) + Vector3(0, 0, 0.25); spark.to = spark.at
+
+# The green posture may show: he is green and idle (standing or crouching) and nothing else has started.
+func settled() -> bool:
+	if not is_green() or move_name != "" or hitstun > 0.0 or not controls_enabled or stocks <= 0 or is_instance_valid(caught_by): return false
+	for taunt in [summon_warmup, accepted_taunt]:
+		if taunt and taunt.active: return false
+	return true
 
 # ---------------- input ----------------
 func read_controls(delta: float) -> Dictionary:
@@ -161,7 +166,7 @@ func read_controls(delta: float) -> Dictionary:
 		input.right = false
 	return input
 
-# The CPU knows one thing about the dot: with room to spare it stops, waits for green and sends logs.
+# The CPU knows one thing about his status: with room to spare it stops, waits for green and sends logs.
 func _bot_status(input: Dictionary, delta: float) -> Dictionary:
 	_bot_wait = maxf(0.0, _bot_wait - delta)
 	var gap := 99.0
@@ -193,7 +198,7 @@ func _on_move_started() -> void:
 	tossing = false
 	answering = false
 	machine_live = false
-	still = 0.0      # any attack or special: the dot is grey again
+	still = 0.0      # any attack or special: he is grey again
 	if move_name == "BUMP": velocity.x = move_heading * maxf(velocity.x * move_heading, float(kit.bump.carry))      # he throws himself at them
 
 # The two bodies some moves have (newcomers/gille/rig.gd asks).
@@ -269,6 +274,8 @@ func _kit_reset() -> void:
 	_note_time = 0.0
 	_bot_still = 0.0
 	_bot_wait = 0.0
+	if light: light.clear()
+	if poses: poses.settle = 0.0
 	for s in stuns.duplicate():
 		if is_instance_valid(s): s.release()
 	stuns.clear()
@@ -340,8 +347,10 @@ func special(slot: String, _aim: Vector2) -> void:
 	full = green
 	if green:
 		full_specials += 1
-		_dot_flash = 1.0
-		fx.ring(global_position + Vector3(0, 0.9, 0.3), 1.0, 0.25, 0.22, GREEN)      # the green is spent on this one
+		light.spend()      # the green is spent on this one: it leaves the cuff and runs down him into the move
+		for hand in ["LeftHand", "RightHand"]:
+			fx.flash(bone_at(hand) + Vector3(0, 0, 0.25), 0.19, 0.20, GREEN)
+			_sparks.append([fx.live[-1], hand])
 		SOUND.play(self, "quark_ring", -15.0)
 
 func _tick_special(dt: float) -> void:
@@ -453,7 +462,10 @@ func receive_hit(hit_damage: float, direction: Vector3, base_knockback: float) -
 			return
 	var before := damage_percent
 	super(hit_damage, direction, base_knockback)
-	if damage_percent > before: still = 0.0      # hit: the dot is grey at once, even while the blow's freeze holds him
+	if damage_percent > before:      # hit: he is grey at once, even while the blow's freeze holds him
+		still = 0.0
+		if light: light.clear()
+		if poses: poses.unsettle()
 
 func _answer(amount: float, direction: Vector3, source) -> void:
 	var v: Dictionary = kit.machine

@@ -329,7 +329,7 @@ A reclusive drifter who moves through the edges of cities like smoke through all
 A friendly night-shift delivery man who gets it done when no one else will. Gille handles support threads for the team.
 
 **Playstyle:** stand still, then strike
-- The dot over his head turns green once he has stood still for a second. A special started on green is its full version, and turns the dot grey again
+- The cuff of his beanie turns green once he has stood still for a second. A special started on green is its full version, and turns the cuff grey again
 - **Send Logs** (G) throws a clipboard that stuns · **What Version Are You On?** (↔+G) slides in and trips
 - **Works On My Machine** (↓+G): a counter that only works while he is standing still
 - **Please Open Your Own Thread** (↔+F): a grab that tosses the opponent across the stage

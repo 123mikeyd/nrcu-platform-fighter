@@ -1,6 +1,7 @@
 extends "res://tests/newcomer_kit_base.gd"
 # Gille through real keys in real matches: every normal on both sides against every fighter, the toss and Send Logs
-# on every fighter, the STATUS rules, both sizes of each special, recovery limits, cleanup and the CPU.
+# on every fighter, the STATUS rules and how they are shown (the cuff of his beanie, his posture, nothing over
+# his head), both sizes of each special, recovery limits, cleanup and the CPU.
 # Optional: -- <foe id> ...   to run the per-fighter part against a few fighters only.
 const ME := "gille"
 const LOGS := "Send Logs"
@@ -33,7 +34,7 @@ func shots(a) -> int:
 	for p in get_nodes_in_group("projectiles"):
 		if p.source == a and not p.is_queued_for_deletion(): n += 1
 	return n
-func go_green(a) -> int:      # stand still until the dot is green; returns the ticks it took
+func go_green(a) -> int:      # stand still until he is green; returns the ticks it took
 	var n := 0
 	for i in 200:
 		if a.is_green(): break
@@ -46,8 +47,260 @@ func settle(b) -> void:      # let a victim land, recover and lose its grab immu
 	await ticks(12)
 func stunned(b) -> bool:
 	return is_instance_valid(b.caught_by) and b.caught_by.get("phase") == "logs"
-func dot_green(a) -> bool:
-	return (a._dot.get_node("Fill").material_override as StandardMaterial3D).albedo_color.is_equal_approx(a.GREEN) and not a._dot.get_node("Hole").visible
+# ---- what is drawn: the cuff of his beanie, read from the material it is drawn with ----
+func cuff(a) -> ShaderMaterial:
+	return a.light.cuff.material_override
+func light_fill(a) -> float:
+	return float(cuff(a).get_shader_parameter("fill"))
+func light_green(a) -> bool:
+	return a.light.cuff.is_visible_in_tree() and float(cuff(a).get_shader_parameter("lit")) == 1.0 and light_fill(a) >= 1.0
+func light_grey(a) -> bool:
+	return a.light.cuff.is_visible_in_tree() and float(cuff(a).get_shader_parameter("lit")) == 0.0 and light_fill(a) == 0.0
+func quiet(a) -> bool:      # grey, and nothing of the green still playing on him
+	return light_grey(a) and a.poses.settle == 0.0 and not a.light.wave.visible and a.light.drain < 0.0 and a.light.flash == 0.0
+func grey_in(a) -> int:      # ticks until the cuff is grey and the green posture is gone (9: it never was)
+	for i in 8:
+		if light_grey(a) and a.poses.settle == 0.0 and not a.light.wave.visible: return i
+		await ticks(1)
+	return 9
+func fired(a, kind: String) -> int:
+	return int(a.fx.fired.get(kind, 0))
+# His visible nodes, other than his own skinned body and the shared name tag, that are drawn over him:
+# above the top of his beanie (or the highest part of him, when he is turning over in the air), over where he is.
+func above_him(a) -> Array:
+	var lo := 1.0e9; var hi := -1.0e9; var top: float = a.light.crown().y
+	for id in a.skeleton.get_bone_count():
+		var p: Vector3 = a.skeleton.global_transform * a.skeleton.get_bone_global_pose(id).origin
+		lo = minf(lo, p.x); hi = maxf(hi, p.x); top = maxf(top, p.y + 0.10)
+	var found := []
+	var stack: Array = a.get_children()
+	while not stack.is_empty():
+		var n = stack.pop_back()
+		stack.append_array(n.get_children())
+		if not n is GeometryInstance3D or not n.is_visible_in_tree() or n.name == "PlayerLabel": continue
+		if n is MeshInstance3D and n.skin != null: continue
+		var owner_script = n.get_parent().get_script()
+		if owner_script != null and owner_script.resource_path == "res://scripts/tumble_effects.gd": continue      # the trail every launched fighter leaves in the air (shared, not his)
+		var box: AABB = n.global_transform * n.get_aabb()
+		if box.end.y > top + 0.03 and box.end.x > lo - 0.2 and box.position.x < hi + 0.2:
+			var what := str(n.name) if not str(n.name).begins_with("@") else str(n.get_parent().name)
+			for item in a.fx.live:
+				if item.node == n: what = "effect:%s" % item.kind
+			found.append(what)
+	return found
+func go_green_posed(a) -> void:      # green, and settled into it
+	await go_green(a)
+	for i in 60:
+		if a.poses.settle >= 1.0: break
+		await ticks(1)
+
+# The look of STATUS on one facing: grey, the fill, green and its posture, what ends it, the spend, nothing overhead.
+func status_look(a, b, face: int) -> void:
+	var side := "facing right" if face == 1 else "facing left"
+	await place(a, b, 6.0, face); await ticks(2)
+	key(fwd(face), true); await ticks(12)
+	var walking_grey: bool = quiet(a)
+	key(fwd(face), false)
+	var rings: int = fired(a, "ring")
+	var wrong := 0; var last := 0.0; var fell := 0; var most := 0.0; var rose := 0; var early := 0
+	var ref := {}
+	for i in 200:
+		if a.is_green(): break
+		await ticks(1)
+		if light_green(a) != a.is_green(): wrong += 1
+		if a.is_green(): break
+		var f := light_fill(a)
+		if f < last: fell += 1
+		last = f; most = maxf(most, f)
+		if a.light.wave.visible: rose += 1
+		if a.poses.settle > 0.0: early += 1
+		if ref.is_empty() and a.still >= 0.5: ref = {"hips": a.bone_at("Hips"), "far": a.bone_at("LeftArm"), "near": a.bone_at("RightArm"), "head": a.bone_at("Head"), "lf": a.bone_at("LeftFoot"), "rf": a.bone_at("RightFoot"), "hand": a.bone_at("RightHand").distance_to(a.bone_at("Spine2"))}
+	var kicked: bool = light_green(a) and a.light.flash > 0.5 and fired(a, "ring") == rings + 1 and not a.light.wave.visible
+	var on_floor := false
+	for item in a.fx.live:
+		if item.kind == "ring" and absf(item.at.y - a.global_position.y) < 0.15 and absf(item.at.x - a.global_position.x) < 0.1: on_floor = true
+	check(walking_grey and wrong == 0 and fell == 0 and most > 0.80 and most < 1.0 and early == 0,
+		"%s: the cuff is grey while he walks; standing still the green comes round it (%.0f%% of the way) and it is drawn full green on the tick he is green, never before (%d ticks wrong, posture early on %d)" % [side, most * 100.0, wrong, early])
+	check(rose >= 12 and rose <= 24 and kicked and on_floor,
+		"%s: the green climbs his body for the last %d ticks; the instant he is green the cuff kicks and one ring opens on the floor at his shoes (rings %d)" % [side, rose, fired(a, "ring") - rings])
+	# the green posture, on top of idle
+	await ticks(45)
+	var back_cm: float = (ref.head.x - a.bone_at("Head").x) * face * 100.0
+	var drop_cm: float = (ref.far.y - a.bone_at("LeftArm").y) * 100.0
+	var near_cm: float = (ref.near.y - a.bone_at("RightArm").y) * 100.0
+	var hand: float = a.bone_at("RightHand").distance_to(a.bone_at("Spine2"))
+	var carried: float = absf(hand - float(ref.hand)) * 100.0      # the hold is measured against his chest, so the lean carries the hand
+	var slid: float = maxf(ref.hips.distance_to(a.bone_at("Hips")), maxf(ref.lf.distance_to(a.bone_at("LeftFoot")), ref.rf.distance_to(a.bone_at("RightFoot")))) * 1000.0
+	check(a.poses.settle >= 1.0 and light_green(a) and back_cm > 3.0 and drop_cm > 2.0 and near_cm < drop_cm - 1.5 and hand > 0.22 and hand < 0.36 and carried < 1.0 and slid < 1.0 and a.light.cuff.global_transform.basis.determinant() * face > 0.0,
+		"%s: green has its own posture: head %.1f cm back over his heels, far shoulder %.1f cm lower (the near one, which carries the hand on the drawstring, %.1f cm), that hand still on the hoodie at the drawstring (wrist %.2f m from the chest bone, %.1f cm from where it is on grey), hips and shoes where they were (moved %.2f mm); the cuff is turned with him" % [side, back_cm, drop_cm, near_cm, hand, carried, slid])
+	# what ends it, and how fast
+	key(fwd(face), true); var by_walk: int = await grey_in(a); key(fwd(face), false); await ticks(30)
+	await go_green_posed(a)
+	key(KEY_W, true); var by_jump: int = await grey_in(a); key(KEY_W, false); await ticks(80)
+	await go_green_posed(a)
+	key(KEY_F, true); var by_attack: int = await grey_in(a); key(KEY_F, false); await ticks(60)
+	await go_green_posed(a)
+	poke(a, b, face, 3.0); var by_hit: int = await grey_in(a); await ticks(60)
+	check(maxi(maxi(by_walk, by_jump), maxi(by_attack, by_hit)) <= 2 and mini(mini(by_walk, by_jump), mini(by_attack, by_hit)) >= 1,
+		"%s: a step, a jump, an attack and a hit each turn the cuff grey and end the posture at once (%d, %d, %d and %d ticks after)" % [side, by_walk, by_jump, by_attack, by_hit])
+	# a green special: its cue on his body, then grey, hit or miss
+	for row in [[LOGS, 0, 3.0, true], [LOGS, 0, 13.0, false], [VERSION, fwd(face), 2.0, true], [VERSION, fwd(face), 13.0, false], [PINGED, KEY_W, 1.12, true], [PINGED, KEY_W, 13.0, false], [MACHINE, KEY_S, 13.0, false]]:
+		await place(a, b, minf(row[2], 6.0), face)
+		if row[2] > 6.0: b.global_position.x = a.global_position.x + face * row[2]
+		await ticks(2); await go_green_posed(a)
+		var balls: int = fired(a, "ball"); var ring_count: int = fired(a, "ring")
+		await special_key(row[1], 2); await ticks(1)
+		var cue: bool = a.full and a.light.drain >= 0.0 and a.light.wave.visible and a.light.flash > 0.3 and fired(a, "ball") == balls + 2
+		var grey_now: bool = light_grey(a) and a.poses.settle == 0.0 and not a.is_green()
+		var over := {}      # every tick of the cue, for the two specials whose own props stay below his head
+		for i in 18:
+			if row[0] in [LOGS, VERSION]:
+				for n in above_him(a): over[n] = true
+			await ticks(1)
+		var done: bool = a.light.drain < 0.0 and not a.light.wave.visible and a.light.flash == 0.0 and light_grey(a)
+		await ticks(70)
+		check(a.last_move == row[0] and cue and grey_now and done and (b.damage_percent > 0.0) == row[3] and over.is_empty(),
+			"%s: %s on green, %s: the cuff empties with a kick, the green runs down him and both hands flash (cue %s), he is grey at once (%s) and nothing of it is left 0.35 s later (%s); over his head in those 18 ticks: %s" % [side, row[0], "hit" if row[3] else "miss", cue, grey_now, done, over.keys()])
+	await place(a, b, 3.0, face); await ticks(8)
+	var balls_grey: int = fired(a, "ball")
+	await special_key(0, 2); await ticks(1)
+	check(a.last_move == LOGS and not a.full and a.light.drain < 0.0 and not a.light.wave.visible and fired(a, "ball") == balls_grey and light_grey(a), "%s: the same special on grey shows none of the green cue" % side)
+	await ticks(70)
+	# nothing over his head
+	await place(a, b, 4.0, face); await ticks(6)
+	var over_grey: Array = above_him(a)
+	await go_green_posed(a)
+	var over_green: Array = above_him(a)
+	key(KEY_S, true); await ticks(50)
+	var low: bool = a.poses.squat > 0.9 and light_green(a) and a.poses.settle >= 1.0
+	var over_low: Array = above_him(a)
+	var crown_low: float = a.light.crown().y - a.global_position.y
+	key(KEY_S, false); await ticks(20)
+	var crown_up: float = a.light.crown().y - a.global_position.y
+	poke(a, b, face, 3.0); await ticks(3)
+	var over_hit: Array = above_him(a) if a.hitstun > 0.0 else ["no hitstun"]
+	await ticks(50)
+	a.damage_percent = 65.0
+	a.hit_source = b; a.receive_contact_hit(15.0, Vector3(-0.25 * face, 1, 0), 5.5, a.global_position + Vector3(0, 1.0, 0), "body")
+	var over_air := {}; var lit_air := 0; var flown := 0
+	for i in 90:
+		await ticks(1)
+		if a.is_grounded() and i > 10: break
+		flown += 1
+		for n in above_him(a): over_air[n] = true
+		if not quiet(a): lit_air += 1
+	var tag = a.get_node_or_null("PlayerLabel")
+	check(over_grey.is_empty() and over_green.is_empty() and over_low.is_empty() and over_hit.is_empty() and over_air.is_empty() and tag != null and tag.position.y > crown_up + 0.3,
+		"%s: nothing of his is drawn above the top of his beanie but the shared name tag (%.2f m above it; the launch trail every fighter leaves is not counted): standing grey %s, green %s, crouching green %s, hit %s, launched for %d ticks %s" % [side, tag.position.y - crown_up if tag != null else 0.0, over_grey, over_green, over_low, over_hit, flown, over_air.keys()])
+	check(low and crown_low < crown_up - 0.15 and lit_air == 0 and flown >= 20, "%s: the crouch shows green too (cuff lit and posture settled with his beanie %.2f m lower); launched, the cuff is grey for the whole flight (%d ticks lit)" % [side, crown_up - crown_low, lit_air])
+	await settle(a)
+
+# The light is a piece of what he wears, and the dot is gone.
+func status_built(a) -> void:
+	var body: MeshInstance3D
+	for m in a.model.find_children("*", "MeshInstance3D", true, false):
+		if m.skin != null and m.name != "StatusCuff" and m.name != "StatusWave": body = m; break
+	var own := {}
+	for v in body.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]: own[v] = true
+	var cut: PackedVector3Array = a.light.cuff.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var strays := 0; var highest := 0.0
+	for v in cut:
+		if not own.has(v): strays += 1
+		highest = maxf(highest, v.y)
+	var on_him: bool = a.light.cuff.get_parent() == a.skeleton and a.light.wave.get_parent() == a.skeleton and a.light.cuff.skin == body.skin and a.light.wave.mesh == body.mesh and not a.light.cuff.top_level and not a.light.wave.top_level
+	check(a.light.triangles > 200 and strays == 0 and highest <= a.light.CROWN.y + 0.001 and on_him and a.light.BAND_HIGH + a.light.BAND_TILT.y * a.light.SPAN.y < a.light.CROWN.y,
+		"the status light is his beanie's cuff: %d triangles of his own head, every vertex one of his body's (%d strays), none above the top of the beanie (%.3f m at rest), skinned to his skeleton" % [a.light.triangles, strays, highest])
+	var names := []
+	for m in a.PROPS.get_script_method_list(): names.append(m.name)
+	var probe := MeshInstance3D.new(); probe.name = "Probe"; probe.mesh = SphereMesh.new(); probe.scale = Vector3.ONE * 0.1; probe.top_level = true
+	a.add_child(probe); probe.global_position = a.light.crown() + Vector3(0, 0.45, 0.4)
+	var caught: Array = above_him(a)
+	a.remove_child(probe); probe.free()
+	check(a.find_child("StatusDot", true, false) == null and a.get("_dot") == null and not "dot" in names and caught == ["Probe"] and above_him(a).is_empty(),
+		"the old dot is gone, not hidden: no StatusDot node, no _dot, no dot() in his props; a ball hung where the dot was is caught by the overhead check (%s)" % [caught])
+
+# Nothing is left behind or stuck: a launch, a ledge, a lost stock.
+func status_after(a, b) -> void:
+	# launched on green: grey at once, grey all the way, and the light works again when he is back on his feet
+	await place(a, b, 4.0, 1); await go_green_posed(a)
+	a.damage_percent = 65.0
+	a.hit_source = b; a.receive_contact_hit(15.0, Vector3(-0.25, 1, 0), 5.5, a.global_position + Vector3(0, 1.0, 0), "body")
+	await ticks(1)
+	var at_once: bool = quiet(a)
+	var lit := 0; var turned := false
+	for i in 400:
+		await ticks(1)
+		if a.tumble != null and a.tumble.active: turned = true
+		if a.hitstun > 0.0 or not a.is_grounded():
+			if not quiet(a): lit += 1
+		elif i > 30: break
+	await go_green_posed(a)
+	check(at_once and lit == 0 and light_green(a) and a.poses.settle >= 1.0, "a launch on green: grey on the next tick, grey for the whole flight (%d ticks lit, tumbled %s), green and settled again once he has stood still" % [lit, turned])
+	# a ledge
+	var g = a.ledge_grab
+	var hung := false; var lit_hang := 0
+	if g != null:
+		var l
+		for e in g.ledges():
+			if e.side == 1.0: l = e
+		a.reset_fighter(Vector3(l.side * 0.5 + g.hang_spot(l.edge, l.side).x, g.hang_spot(l.edge, l.side).y + 0.9, 0), true)
+		a.velocity = Vector3.ZERO
+		for i in 150:
+			if g.phase == "hang": hung = true; break
+			await ticks(1)
+		for i in 80:
+			await ticks(1)
+			if not quiet(a) or a.is_green(): lit_hang += 1
+		key(KEY_W, true); await ticks(2); key(KEY_W, false)
+		for i in 150:
+			await ticks(1)
+			if a.is_grounded() and not g.active(): break
+		await go_green_posed(a)
+	check(hung and lit_hang == 0 and light_green(a) and a.is_grounded(), "hanging from a ledge he is grey with nothing playing (%d ticks lit in 80); climbed up and standing still he is green again" % lit_hang)
+	# a stock lost in the middle of spending the green
+	await place(a, b, 6.0, 1); await go_green_posed(a)
+	await special_key(0, 2)
+	var spending: bool = a.light.drain >= 0.0 and a.light.wave.visible
+	var stocks: int = a.stocks
+	a.lose_stock(); await ticks(2)
+	var cleared: bool = a.light.drain < 0.0 and not a.light.wave.visible and a.light.flash == 0.0 and a.poses.settle == 0.0 and not a.is_green() and float(cuff(a).get_shader_parameter("lit")) == 0.0
+	for i in 600:
+		await ticks(1)
+		if a.controls_enabled and a.is_grounded() and a.stocks == stocks - 1 and a.hitstun <= 0.0 and i > 20: break
+	await go_green_posed(a)
+	check(spending and cleared and a.stocks == stocks - 1 and light_green(a), "a stock lost while the green was running down him: everything stops at once; on the next stock the same cuff goes green again")
+
+# A new match starts grey with one light per Gille, and a second player's Gille has his own.
+func status_two() -> void:
+	await launch(ME, ME)
+	var a = arena.fighters[0]; var c = arena.fighters[1]
+	var fresh: bool = light_grey(a) and light_grey(c) and a.poses.settle == 0.0 and c.poses.settle == 0.0 and not a.light.wave.visible and not c.light.wave.visible
+	var cuffs := 0; var waves := 0; var dots := 0
+	var stack: Array = root.get_children()
+	while not stack.is_empty():
+		var n = stack.pop_back()
+		stack.append_array(n.get_children())
+		if n.name == "StatusCuff": cuffs += 1
+		if n.name == "StatusWave": waves += 1
+		if str(n.name).begins_with("StatusDot"): dots += 1
+	await place(a, c, 6.0, 1); await ticks(2)
+	check(cuffs == 2 and waves == 2 and dots == 0 and fresh and a.light.paint != c.light.paint and a.light.cuff.mesh != c.light.cuff.mesh,
+		"a new match with two Gilles: %d cuffs, %d waves and %d dots in the whole tree, each his own, both grey at the start" % [cuffs, waves, dots])
+	# P1 keeps walking, P2 stands: only P2 goes green
+	var mixed := 0
+	for i in 90:
+		key(KEY_D if (i / 15) % 2 == 0 else KEY_A, true); key(KEY_A if (i / 15) % 2 == 0 else KEY_D, false)
+		await ticks(1)
+		if light_green(a) or a.poses.settle > 0.0: mixed += 1
+	key(KEY_D, false); key(KEY_A, false)
+	var only_two: bool = c.is_green() and light_green(c) and c.poses.settle > 0.5 and light_grey(a) and mixed == 0
+	await go_green_posed(a)
+	var both: bool = light_green(a) and light_green(c)
+	# P2 spends his on his own recovery (up + his special key): P1 stays green
+	key(KEY_UP, true); key(KEY_PERIOD, true); await ticks(2); key(KEY_PERIOD, false); key(KEY_UP, false); await ticks(1)
+	check(only_two and both and c.last_move == PINGED and c.full and light_grey(c) and c.light.drain >= 0.0 and light_green(a) and a.light.drain < 0.0 and a.poses.settle >= 1.0,
+		"a second player's Gille has his own light: P2 green while P1 walks grey (%s), both green (%s), then P2 spends his and P1 is still green and settled" % [only_two, both])
+	await ticks(90)
 func poke(a, b, face: int, amount := 5.0) -> void:      # a light contact hit on Gille from the opponent
 	a.hit_source = b
 	a.receive_contact_hit(amount, Vector3(-face, 0.3, 0), 2.0, a.global_position + Vector3(0, 0.9, 0), "body")
@@ -135,25 +388,26 @@ func run() -> void:
 		for i in 60:
 			if absf(a.velocity.x) <= float(v.status.still_speed): break
 			await ticks(1); stopping += 1
-		var grey_at_start: bool = not a.is_green() and not dot_green(a)
+		var grey_at_start: bool = not a.is_green() and not light_green(a)
 		var took: int = await go_green(a); await ticks(2)
-		check(grey_at_start and took >= 58 and took <= 62 and dot_green(a), "after walking he stops in %d ticks; the dot is grey, then green after %.2f s of standing still (drawn green %s)" % [stopping, took / 60.0, dot_green(a)])
+		check(grey_at_start and took >= 58 and took <= 62 and light_green(a), "after walking he stops in %d ticks; the cuff is grey, then green after %.2f s of standing still (drawn green %s)" % [stopping, took / 60.0, light_green(a)])
 		key(fwd(face), true); await ticks(4); key(fwd(face), false); await ticks(3)
-		check(not a.is_green() and not dot_green(a), "walking turns the dot grey (still %.2f)" % a.still)
+		check(not a.is_green() and not light_green(a), "walking turns the cuff grey (still %.2f)" % a.still)
 		await ticks(20); await go_green(a)
 		key(KEY_W, true); await ticks(3); key(KEY_W, false); await ticks(4)
-		check(not a.is_green() and not dot_green(a) and not a.is_grounded(), "jumping turns the dot grey")
+		check(not a.is_green() and not light_green(a) and not a.is_grounded(), "jumping turns the cuff grey")
 		await ticks(70); await go_green(a)
 		await hit(0, 2); await ticks(2)
-		check(a.last_move == "KNOCK KNOCK" and not a.is_green() and not dot_green(a), "attacking turns the dot grey")
+		check(a.last_move == "KNOCK KNOCK" and not a.is_green() and not light_green(a), "attacking turns the cuff grey")
 		await ticks(60); await go_green(a)
 		poke(a, b, face, 3.0); await ticks(2)
-		check(a.damage_percent > 0 and not a.is_green() and not dot_green(a), "being hit turns the dot grey")
+		check(a.damage_percent > 0 and not a.is_green() and not light_green(a), "being hit turns the cuff grey")
 		await ticks(60)
 		key(KEY_S, true); await ticks(80)
 		var low_green: bool = a.is_green() and a.poses.squat > 0.9
 		key(KEY_S, false); await ticks(10)
-		check(low_green, "crouching is standing still: the dot goes green down there too")
+		check(low_green, "crouching is standing still: he goes green down there too")
+		await status_look(a, b, face)
 		# ---- Send Logs: grey and green ----
 		var stuns := []
 		for green in [false, true]:
@@ -161,13 +415,13 @@ func run() -> void:
 			if green: await go_green(a)
 			var was_green: bool = a.is_green()
 			await special_key(0); await ticks(1)
-			var spent: bool = not a.is_green() and not dot_green(a) and a.full == green
+			var spent: bool = not a.is_green() and not light_green(a) and a.full == green
 			var held := 0
 			for i in 170:
 				await ticks(1)
 				if stunned(b): held += 1
 			stuns.append(held / 60.0)
-			check(was_green == green and spent and near(b.damage_percent, 4.0), "Send Logs %s: the dot is grey the moment it starts, dmg %.1f, opponent finds logs for %.2f s" % ["on green" if green else "on grey", b.damage_percent, held / 60.0])
+			check(was_green == green and spent and near(b.damage_percent, 4.0), "Send Logs %s: the cuff is grey the moment it starts, dmg %.1f, opponent finds logs for %.2f s" % ["on green" if green else "on grey", b.damage_percent, held / 60.0])
 		check(absf(stuns[0] - float(v.send_logs.stun)) < 0.06 and absf(stuns[1] - float(v.send_logs.green_stun)) < 0.06, "Send Logs stuns %.2f s on grey and %.2f s on green" % stuns)
 		# a second clipboard straight after a stun hurts but does not stun again; a hit ends the stun
 		await place(a, b, 3.0, face)
@@ -208,7 +462,7 @@ func run() -> void:
 				await ticks(1)
 				if a.move_name == VERSION and a.move_clock > 0.1 and a.move_clock < 0.28: lowest = minf(lowest, a.bone_at("Head").y - a.global_position.y)
 			slides.append(absf(a.global_position.x - from))
-			check(spent and a.move_name == "" and lowest < 0.85, "What Version %s: slid %.2f m with his head down at %.2f m, dot grey at once" % ["on green" if green else "on grey", slides[-1], lowest])
+			check(spent and a.move_name == "" and lowest < 0.85, "What Version %s: slid %.2f m with his head down at %.2f m, grey at once" % ["on green" if green else "on grey", slides[-1], lowest])
 		check(slides[0] > 2.2 and slides[0] < 3.4 and slides[1] > slides[0] + 1.2, "the slide goes %.2f m on grey and %.2f m on green" % slides)
 		var edge := 0.0
 		while floor_at(a, face * (edge + 0.25)) and edge < 30.0: edge += 0.25
@@ -237,7 +491,7 @@ func run() -> void:
 				if i < 14: drift = maxf(drift, absf(a.global_position.x - x0))
 				if i == 14: spent = spent and a.recovery_spent and not a.is_grounded()
 			rises.append(top - from_y)
-			check(a.last_move == PINGED and spent and drift < 0.12, "Pinged from %s: rises %.2f m straight up (drift %.2f m), dot grey at once" % [row[0], top - from_y, drift])
+			check(a.last_move == PINGED and spent and drift < 0.12, "Pinged from %s: rises %.2f m straight up (drift %.2f m), grey at once" % [row[0], top - from_y, drift])
 		check(rises[0] > 2.6 and rises[0] < 3.6 and rises[1] > rises[0] + 1.0 and absf(rises[2] - rises[0]) < 0.45, "Pinged rises %.2f m on grey, %.2f m on green from the ground, %.2f m from the air" % rises)
 		await place(a, b, 6.0, face); a.global_position.y = 6.0; await ticks(2)
 		await special_key(KEY_W); await ticks(44)
@@ -259,7 +513,7 @@ func run() -> void:
 			key(KEY_COMMA, true); await ticks(3); key(KEY_COMMA, false)
 			await ticks(50)
 			answers.append(b.damage_percent)
-			check(a.last_move == MACHINE and live and a.counters == c0 + 1 and a.damage_percent == 0 and b.damage_percent > 0, "the shrug %s meets the opponent's attack: Gille %.1f%%, opponent %.1f%%" % ["on green" if green else "standing still, dot grey", a.damage_percent, b.damage_percent])
+			check(a.last_move == MACHINE and live and a.counters == c0 + 1 and a.damage_percent == 0 and b.damage_percent > 0, "the shrug %s meets the opponent's attack: Gille %.1f%%, opponent %.1f%%" % ["on green" if green else "standing still, cuff grey", a.damage_percent, b.damage_percent])
 		check(answers[0] >= float(v.machine.least) - 0.05 and answers[1] > answers[0] * 1.45, "the answer does %.1f on grey and %.1f on green" % answers)
 		# the two sizes measured with the same 8-damage blow
 		var sized := []
@@ -437,6 +691,9 @@ func run() -> void:
 		key(KEY_F, true); await ticks(2); key(KEY_F, false)
 		a.receive_hit(9, Vector3(-face, 0.4, 0), 6.0); await ticks(14)
 		check(a.move_name == "" and b.damage_percent == 0 and not a.is_green(), "a hit interrupts Knock Knock")
+	# ---- the look of STATUS: what it is built from, and nothing left behind ----
+	await status_built(a)
+	await status_after(a, b)
 	# ---- planted feet, props, cleanup, stock loss ----
 	await place(a, b, 5, 1); await ticks(40)
 	var drift := 0.0; var start: Vector3 = a.bone_at("LeftFoot"); var sink := 9.0
@@ -444,7 +701,9 @@ func run() -> void:
 		await ticks(1); drift = maxf(drift, start.distance_to(a.bone_at("LeftFoot"))); sink = minf(sink, a.bone_at("LeftFoot").y - a.global_position.y)
 	check(drift < 0.012 and sink > 0.04, "idle feet planted: drift %.4f ankle %.3f" % [drift, sink])
 	var habit_gap: float = a.bone_at("RightHand").distance_to(a.bone_at("Spine2"))
-	check(habit_gap < 0.30 and a.bone_at("RightHand").y > a.bone_at("Spine1").y, "his near hand rests at the hoodie drawstring (%.2f m from his chest)" % habit_gap)
+	# The wrist bone is compared with the chest bone, and the hoodie front is 0.15 to 0.19 m in front of that bone:
+	# nearer than 0.22 m the hand is inside the cloth (it used to sit at 0.12 m), further than 0.36 m it has left it.
+	check(habit_gap > 0.22 and habit_gap < 0.36 and a.bone_at("RightHand").y > a.bone_at("Spine1").y, "his near hand rests on the hoodie at the drawstring (wrist %.2f m from the chest bone)" % habit_gap)
 	var shown := []
 	for row in [[KEY_W, KEY_F, "THERMOS POP", "_thermos"], [KEY_S, KEY_F, "LEFT AT THE DOOR", "_parcel"], [0, KEY_G, LOGS, "_clip"], [KEY_W, KEY_G, PINGED, "_badge"]]:
 		await place(a, b, 6.0, 1); await ticks(6)
@@ -471,7 +730,9 @@ func run() -> void:
 	await ticks(70); await go_green(a)
 	var green_before: bool = a.is_green()
 	a.lose_stock(); await ticks(3)
-	check(finding_logs and green_before and not a.is_green() and a.still < 0.1 and a.stuns.is_empty() and not is_instance_valid(b.caught_by), "losing a stock clears the dot and anyone finding logs")
+	check(finding_logs and green_before and not a.is_green() and a.still < 0.1 and a.stuns.is_empty() and not is_instance_valid(b.caught_by), "losing a stock clears his status and anyone finding logs")
+	# ---- a new match, and two of him ----
+	await status_two()
 	# ---- the CPU can use him ----
 	await launch(ME, "teknium", "bot")
 	a = arena.fighters[0]; b = arena.fighters[1]
@@ -485,14 +746,14 @@ func run() -> void:
 			a.reset_fighter(Vector3(-3, 0, 0), true); b.reset_fighter(Vector3(1, 0, 0), true); was = 0.0
 	used.erase("")
 	check(dealt > 10, "CPU lands hits: %.1f with %s" % [dealt, used.keys()])
-	print("INFO CPU and the dot, 60 s against a passive Teknium: went green %d times, %d green specials, green for %.1f s" % [a.greens, a.full_specials, green_ticks / 60.0])
+	print("INFO CPU and his status, 60 s against a passive Teknium: went green %d times, %d green specials, green for %.1f s" % [a.greens, a.full_specials, green_ticks / 60.0])
 	# against an opponent who keeps away the CPU has room to stop
 	a.reset_fighter(Vector3(-5, 0, 0), true); b.reset_fighter(Vector3(5, 0, 0), true)
 	var g0: int = a.greens; var f0: int = a.full_specials
 	for i in 1200:
 		await ticks(1)
 		b.global_position.x = a.global_position.x + (5.5 if a.global_position.x < 0 else -5.5)
-	print("INFO CPU and the dot, 20 s with the opponent kept 5.5 m away: went green %d times, %d green specials" % [a.greens - g0, a.full_specials - f0])
+	print("INFO CPU and his status, 20 s with the opponent kept 5.5 m away: went green %d times, %d green specials" % [a.greens - g0, a.full_specials - f0])
 	arena.queue_free(); await ticks(3); OS.delay_msec(500); await ticks(2)
 	print("GILLE_KIT_COMPLETE checks=%d failures=%d" % [checks, failures])
 	quit(1 if failures else 0)

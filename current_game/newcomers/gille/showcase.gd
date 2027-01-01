@@ -50,7 +50,7 @@ func against(id: String) -> void:      # a fresh match against someone else
 	me = null; foe = null
 	await launch("gille", id)
 	tidy()
-func green() -> void:      # stand still until the dot is green, and a moment more so it is seen
+func green() -> void:      # stand still until he is green, and a moment more so it is seen
 	for i in 200:
 		if me.is_green(): break
 		await ticks(1)
@@ -71,7 +71,7 @@ func run() -> void:
 	close = true
 	await shot(a, b, 3.0, "GILLE", "The night-shift delivery man who answers the support threads. One hand stays on his hoodie string"); await ticks(120)
 	await place(a, b, 6.0, 1); b.global_position.x = 7.6
-	say("STATUS", "The dot over his head is grey. Stand still on the ground for one second and it turns green"); await ticks(130)
+	say("STATUS", "The cuff of his beanie is grey. Stand still on the ground for one second and it turns green"); await ticks(130)
 	say("STATUS", "Walking turns it grey again"); key(KEY_D, true); await ticks(22); key(KEY_D, false); await ticks(100)
 	say("STATUS", "So does jumping"); key(KEY_W, true); await ticks(3); key(KEY_W, false); await ticks(150)
 	say("STATUS", "So does any attack. A special started on green is its full version, and spends the green"); await hit(0, 2); await ticks(130)
@@ -118,8 +118,8 @@ func run() -> void:
 	b.set_physics_process(true); await ticks(70)
 	# ---- his own specials, grey and then green ----
 	tall = 3.9
-	await shot(a, b, 3.0, "SEND LOGS", "G, dot grey: a clipboard. They stop to find logs for 0.7 seconds   4"); await special_key(0); await ticks(120)
-	await shot(a, b, 3.0, "SEND LOGS", "G, dot green: the same clipboard, and they look for 1.6 seconds. The dot is grey again   4"); await green(); await special_key(0); await ticks(165)
+	await shot(a, b, 3.0, "SEND LOGS", "G on grey: a clipboard. They stop to find logs for 0.7 seconds   4"); await special_key(0); await ticks(120)
+	await shot(a, b, 3.0, "SEND LOGS", "G on green: the same clipboard, and they look for 1.6 seconds. The cuff is grey again   4"); await green(); await special_key(0); await ticks(165)
 	await shot(a, b, 3.0, "SEND LOGS, THEN THE THREAD", "Green clipboard, walk in, side + F: someone finding logs can be taken by the collar   4 + 10"); await green(); await special_key(0); await ticks(24)
 	key(KEY_D, true)
 	for i in 60:
@@ -127,11 +127,11 @@ func run() -> void:
 		if absf(a.global_position.x - b.global_position.x) < 1.35: break
 	key(KEY_D, false); await ticks(8); await hit(KEY_D); await ticks(140)
 	tall = 3.6
-	await shot(a, b, 3.0, "WHAT VERSION ARE YOU ON?", "Side + G, dot grey: he slides in feet first and trips them   7"); await special_key(KEY_D); await ticks(90)
-	await shot(a, b, 4.6, "WHAT VERSION ARE YOU ON?", "Side + G, dot green: the slide goes half as far again   7"); await green(); await special_key(KEY_D); await ticks(100)
+	await shot(a, b, 3.0, "WHAT VERSION ARE YOU ON?", "Side + G on grey: he slides in feet first and trips them   7"); await special_key(KEY_D); await ticks(90)
+	await shot(a, b, 4.6, "WHAT VERSION ARE YOU ON?", "Side + G on green: the slide goes half as far again   7"); await green(); await special_key(KEY_D); await ticks(100)
 	tall = 6.4
-	await shot(a, b, 1.12, "PINGED ON MY DAY OFF", "Up + G, dot grey: a notification hauls him up by the scruff. His recovery, once per airtime   6"); await special_key(KEY_W); await ticks(125)
-	await shot(a, b, 4.0, "PINGED ON MY DAY OFF", "Up + G, dot green, from the ground: half as high again"); await green(); await special_key(KEY_W); await ticks(140)
+	await shot(a, b, 1.12, "PINGED ON MY DAY OFF", "Up + G on grey: a notification hauls him up by the scruff. His recovery, once per airtime   6"); await special_key(KEY_W); await ticks(125)
+	await shot(a, b, 4.0, "PINGED ON MY DAY OFF", "Up + G on green, from the ground: half as high again"); await green(); await special_key(KEY_W); await ticks(140)
 	tall = 3.6
 	await shot(a, b, 2.6, "WORKS ON MY MACHINE", "Down + G while moving: only a shrug. No window, and the punch lands on him")
 	key(KEY_D, true)
@@ -139,8 +139,8 @@ func run() -> void:
 		await ticks(1)
 		if absf(a.global_position.x - b.global_position.x) < 1.5: break
 	await shrug_under_attack(0); key(KEY_D, false); await ticks(95)
-	await shot(a, b, 1.12, "WORKS ON MY MACHINE", "Down + G standing still, dot grey: the same punch is stopped and handed back   6 at least"); await shrug_under_attack(2); await ticks(100)
-	await shot(a, b, 1.12, "WORKS ON MY MACHINE", "Down + G standing still, dot green: handed back 1.6 times as hard   10 at least"); await green(); await shrug_under_attack(2); await ticks(110)
+	await shot(a, b, 1.12, "WORKS ON MY MACHINE", "Down + G standing still, on grey: the same punch is stopped and handed back   6 at least"); await shrug_under_attack(2); await ticks(100)
+	await shot(a, b, 1.12, "WORKS ON MY MACHINE", "Down + G standing still, on green: handed back 1.6 times as hard   10 at least"); await green(); await shrug_under_attack(2); await ticks(110)
 	# ---- the toss on other bodies ----
 	await against("ggb"); await toss("The same grab on GGB   10")
 	await against("bobo"); await toss("The same grab on Hermes Crab   10")
@@ -150,7 +150,7 @@ func run() -> void:
 	close = true; tall = 6.4; tally.hide()      # his line is drawn well above his head
 	await shot(me, foe, 3.0, "TAUNT", "E"); key(KEY_E, true); await ticks(2); key(KEY_E, false); await ticks(185)
 	tall = 3.6; tally.show()
-	await shot(me, foe, 4.0, "A LIGHT HIT", "Staged hit, 3 damage: head and chest rock back, hands thrown up. The dot goes grey")
+	await shot(me, foe, 4.0, "A LIGHT HIT", "Staged hit, 3 damage: head and chest rock back, hands thrown up. The cuff goes grey")
 	await green()
 	me.hit_source = foe; me.receive_contact_hit(3.0, Vector3(-1, 0.2, 0), 1.0, me.global_position + Vector3(0, 1.0, 0), "body"); await ticks(80)
 	tall = 6.0

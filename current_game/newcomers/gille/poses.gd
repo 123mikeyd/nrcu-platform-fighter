@@ -9,12 +9,14 @@ static func m(parts: Array) -> Dictionary:
 	return out
 
 # The near hand keeps hold of his hoodie drawstring (his habit); the far arm hangs.
-const HABIT := {"RA": Vector3(-0.12, -0.92, 0.26), "RF": Vector3(0.62, 0.50, -0.62), "RH": Vector3(0.35, 0.85, -0.35)}
+const HABIT := {"RA": Vector3(0.27, -0.64, 0.72), "RF": Vector3(0.96, 0.05, -0.27), "RH": Vector3(0.29, 0.45, -0.85)}
+# The same arm measured against his own chest (his left, up, his front): newcomers/gille/rig.gd _hold_string.
+const GRIP := {"RA": Vector3(-0.51, -0.62, 0.48), "RF": Vector3(0.64, 0.02, 0.77), "RH": Vector3(0.82, 0.42, -0.06), "palm": Vector3(0.00, 0.00, -1.00)}
 # Short, stocky and settled: feet apart, belly forward, weight a little back.
 const STAND := {
 	"hip": Vector2(-0.02, -0.03), "lean": -0.03, "twist": 0.10, "yaw": -0.52, "roll": 0.0, "head": 0.03, "FW": 0.0, "LS": 0.0, "RS": 0.0,
-	"LA": Vector3(-0.06, -0.96, 0.26), "LF": Vector3(0.20, -0.97, 0.10), "LH": Vector3(0.3, -0.95, 0.0),
-	"RA": Vector3(-0.12, -0.92, 0.26), "RF": Vector3(0.62, 0.50, -0.62), "RH": Vector3(0.35, 0.85, -0.35),
+	"LA": Vector3(0.12, -0.95, 0.28), "LF": Vector3(0.38, -0.92, 0.10), "LH": Vector3(0.45, -0.89, 0.00),
+	"RA": Vector3(0.27, -0.64, 0.72), "RF": Vector3(0.96, 0.05, -0.27), "RH": Vector3(0.29, 0.45, -0.85),
 	"LK": Vector3(-0.17, G, 0.17), "RK": Vector3(0.15, G, 0.16)}
 # Down on his haunches the way he sets a parcel on a step: seat low, knees wide, a hand on each knee.
 const CROUCH := {
@@ -57,15 +59,15 @@ const FALL := {"hip": Vector2(0, 0), "lean": 0.04, "twist": 0.06, "yaw": -0.44, 
 # The mid-air jump is a hop up a step: both arms swing down and back as the knees come up, then the arms
 # are thrown forward and up as the shoes push off the cushion.
 const HOP_UP := {"hip": Vector2(0, 0), "lean": 0.34, "twist": 0.0, "yaw": -0.44, "head": 0.10,
-	"LA": Vector3(-0.62, -0.74, 0.26), "LF": Vector3(-0.72, -0.66, 0.20), "LH": Vector3(-0.7, -0.7, 0.1),
-	"RA": Vector3(-0.62, -0.74, 0.26), "RF": Vector3(-0.72, -0.66, 0.20), "RH": Vector3(-0.7, -0.7, 0.1),
+	"LA": Vector3(-0.62, -0.72, 0.40), "LF": Vector3(-0.72, -0.64, 0.30), "LH": Vector3(-0.7, -0.7, 0.1),
+	"RA": Vector3(-0.62, -0.72, 0.40), "RF": Vector3(-0.72, -0.64, 0.30), "RH": Vector3(-0.7, -0.7, 0.1),
 	"LK": Vector3(0.10, 0.42, 0.13), "RK": Vector3(0.18, 0.46, 0.13)}
 const HOP_DOWN := {"hip": Vector2(0, 0.03), "lean": -0.10, "twist": 0.0, "yaw": -0.44, "head": -0.20,
 	"LA": Vector3(0.62, 0.74, 0.26), "LF": Vector3(0.50, 0.85, 0.16), "LH": Vector3(0.4, 0.9, 0.1),
 	"RA": Vector3(0.62, 0.74, 0.26), "RF": Vector3(0.50, 0.85, 0.16), "RH": Vector3(0.4, 0.9, 0.1),
 	"LK": Vector3(-0.04, 0.150, 0.09), "RK": Vector3(0.05, 0.165, 0.09)}
 
-const L_HANG := {"LA": Vector3(-0.06, -0.96, 0.26), "LF": Vector3(0.20, -0.97, 0.10), "LH": Vector3(0.3, -0.95, 0.0)}
+const L_HANG := {"LA": Vector3(0.12, -0.93, 0.42), "LF": Vector3(0.38, -0.90, 0.22), "LH": Vector3(0.45, -0.89, 0.05)}
 const L_BACK := {"LA": Vector3(-0.50, -0.80, 0.34), "LF": Vector3(-0.30, -0.90, 0.30), "LH": Vector3(-0.3, -0.9, 0.2)}
 const STEP := {"LK": Vector3(-0.26, G, 0.16), "RK": Vector3(0.26, G, 0.15)}
 const WIDE := {"LK": Vector3(-0.20, G, 0.24), "RK": Vector3(0.20, G, 0.23)}
@@ -73,7 +75,7 @@ const WIDE := {"LK": Vector3(-0.20, G, 0.24), "RK": Vector3(0.20, G, 0.23)}
 # Off and On Again: the curl and the star.
 const CURL := {"hip": Vector2(0, 0), "lean": 0.80, "twist": 0.0, "yaw": -0.60, "head": 0.55, "roll": 0.0,
 	"LA": Vector3(0.45, -0.80, 0.25), "LF": Vector3(0.55, -0.20, -0.75), "LH": Vector3(0.4, -0.2, -0.8),
-	"RA": Vector3(0.45, -0.80, 0.25), "RF": Vector3(0.55, -0.20, -0.75), "RH": Vector3(0.4, -0.2, -0.8),
+	"RA": Vector3(0.45, -0.80, 0.25), "RF": Vector3(0.55, -0.20, -0.75), "RH": Vector3(0.4, -0.2, -0.8), "RG": 1.0,
 	"LK": Vector3(0.00, 0.47, 0.10), "RK": Vector3(0.04, 0.50, 0.10)}
 const STAR := {"hip": Vector2(0, 0), "lean": -0.06, "twist": 0.0, "yaw": -1.50, "head": -0.10, "roll": 0.0,
 	"LA": Vector3(0.80, 0.60, 0.0), "LF": Vector3(0.82, 0.57, 0.0), "LH": Vector3(0.8, 0.6, 0),
@@ -81,8 +83,8 @@ const STAR := {"hip": Vector2(0, 0), "lean": -0.06, "twist": 0.0, "yaw": -1.50, 
 	"LK": Vector3(0.56, 0.23, 0.02), "RK": Vector3(-0.56, 0.23, 0.02)}
 # Bump: a plank, beanie first, arms laid back along his sides.
 const PLANK := {"hip": Vector2(0, 0), "lean": -0.04, "twist": 0.0, "yaw": -0.30, "head": 0.10, "roll": 1.47,
-	"LA": Vector3(-0.22, -0.96, 0.16), "LF": Vector3(-0.26, -0.96, 0.08), "LH": Vector3(-0.3, -0.95, 0.0),
-	"RA": Vector3(-0.22, -0.96, 0.16), "RF": Vector3(-0.26, -0.96, 0.08), "RH": Vector3(-0.3, -0.95, 0.0),
+	"LA": Vector3(-0.22, -0.90, 0.40), "LF": Vector3(-0.26, -0.92, 0.28), "LH": Vector3(-0.3, -0.95, 0.0),
+	"RA": Vector3(-0.22, -0.90, 0.40), "RF": Vector3(-0.26, -0.92, 0.28), "RH": Vector3(-0.3, -0.95, 0.0),
 	"LK": Vector3(-0.04, 0.165, 0.08), "RK": Vector3(0.00, 0.160, 0.08)}
 # Out of Office: chest to the floor, forearms braced in front of him, both shoes driven out behind.
 const MULE := {"hip": Vector2(0, 0.10), "lean": 0.12, "twist": 0.0, "yaw": -0.30, "head": -0.70, "roll": 1.72,
@@ -106,25 +108,25 @@ const SLIDE := {"hip": Vector2(-0.06, -0.60), "lean": 0.10, "twist": 0.20, "yaw"
 	"LK": Vector3(0.66, 0.170, 0.09), "RK": Vector3(0.50, 0.215, 0.10), "LP": -0.9, "RP": -0.7, "GW": 1.0}
 # Pinged: hung by the scruff. Head down, arms and legs dangling.
 const DANGLE := {"hip": Vector2(0, 0), "lean": 0.30, "twist": 0.0, "yaw": -0.48, "head": 0.50, "roll": 0.0, "LS": 0.5, "RS": 0.5,
-	"LA": Vector3(0.12, -0.98, 0.14), "LF": Vector3(0.18, -0.98, 0.04), "LH": Vector3(0.2, -0.98, 0),
-	"RA": Vector3(0.12, -0.98, 0.14), "RF": Vector3(0.18, -0.98, 0.04), "RH": Vector3(0.2, -0.98, 0),
+	"LA": Vector3(0.12, -0.90, 0.50), "LF": Vector3(0.18, -0.94, 0.32), "LH": Vector3(0.2, -0.98, 0),
+	"RA": Vector3(0.12, -0.90, 0.50), "RF": Vector3(0.18, -0.94, 0.32), "RH": Vector3(0.2, -0.98, 0),
 	"LK": Vector3(-0.06, 0.20, 0.10), "RK": Vector3(0.08, 0.25, 0.10)}
 # Works On My Machine: the shrug.
 # He turns to the camera for it, so his arms open along the stage: each forearm out to its own side, palms up.
 const SHRUG := {"hip": Vector2(-0.02, -0.03), "lean": -0.08, "twist": 0.0, "yaw": -1.36, "head": -0.06, "LS": 0.60, "RS": 0.60,
-	"LA": Vector3(0.34, -0.92, -0.10), "LF": Vector3(0.88, 0.30, -0.30), "LH": Vector3(0.95, 0.05, -0.2),
-	"RA": Vector3(-0.34, -0.92, 0.10), "RF": Vector3(-0.88, 0.30, 0.30), "RH": Vector3(-0.95, 0.05, 0.2),
+	"LA": Vector3(0.48, -0.86, -0.10), "LF": Vector3(0.88, 0.30, -0.30), "LH": Vector3(0.95, 0.05, -0.2),
+	"RA": Vector3(-0.48, -0.86, 0.10), "RF": Vector3(-0.88, 0.30, 0.30), "RH": Vector3(-0.95, 0.05, 0.2),
 	"LK": Vector3(0.20, G, 0.03), "RK": Vector3(-0.20, G, 0.03)}
 
 static func moves() -> Dictionary:
 	var knock_up := {"RA": Vector3(0.62, -0.25, 0.30), "RF": Vector3(0.20, 0.98, -0.05), "RH": Vector3(0.3, 0.95, 0)}
 	var lift := {"LA": Vector3(0.62, 0.70, -0.34), "LF": Vector3(0.60, 0.72, -0.36), "LH": Vector3(0.5, 0.8, -0.3),
-		"RA": Vector3(0.62, 0.70, -0.34), "RF": Vector3(0.60, 0.72, -0.36), "RH": Vector3(0.5, 0.8, -0.3)}
+		"RA": Vector3(0.74, 0.62, 0.20), "RF": Vector3(0.70, 0.68, 0.18), "RH": Vector3(0.5, 0.8, -0.3)}
 	var kneel := {"hip": Vector2(0.02, -0.30), "lean": 0.62, "twist": 0.0, "yaw": -0.40, "head": -0.42,
 		"LK": Vector3(-0.50, 0.19, 0.16), "RK": Vector3(0.24, G, 0.17), "LP": 0.75, "RP": 0.0, "GW": 1.0}
 	var barge := {"hip": Vector2(0.08, -0.14), "lean": 0.74, "twist": -0.70, "yaw": -0.16, "head": 0.16,
-		"LA": Vector3(0.88, 0.05, 0.25), "LF": Vector3(-0.15, 0.55, -0.82), "LH": Vector3(-0.2, 0.5, -0.85),
-		"RA": Vector3(-0.38, -0.88, 0.28), "RF": Vector3(0.95, -0.28, -0.10), "RH": Vector3(0.95, -0.2, -0.2)}
+		"LA": Vector3(0.88, 0.05, 0.25), "LF": Vector3(0.55, 0.78, -0.18), "LH": Vector3(0.5, 0.8, -0.3),
+		"RA": Vector3(-0.38, -0.88, 0.28), "RF": Vector3(0.95, -0.28, -0.10), "RH": Vector3(0.95, -0.2, -0.2), "RG": 1.0}
 	return {
 	# 1 Knock Knock: the forearm does the knocking, the way a fist meets a door. Twice.
 	"KNOCK KNOCK": [[0.0, null],
@@ -137,7 +139,7 @@ static func moves() -> Dictionary:
 		[0.46, null]],
 	# 2 Thermos Pop: down with the flask at his chest, then both hands punch it up over the opponent and the lid goes.
 	"THERMOS POP": [[0.0, null],
-		[0.085, m([WIDE, {"hip": Vector2(0, -0.16), "lean": 0.22, "twist": 0.0, "yaw": -0.62, "head": 0.1,
+		[0.085, m([WIDE, {"hip": Vector2(0, -0.16), "lean": 0.22, "twist": 0.0, "yaw": -0.62, "head": 0.1, "RG": 1.0,
 			"LA": Vector3(0.30, -0.80, 0.20), "LF": Vector3(0.60, 0.45, -0.66), "LH": Vector3(0.3, 0.8, -0.5),
 			"RA": Vector3(0.30, -0.80, 0.20), "RF": Vector3(0.60, 0.45, -0.66), "RH": Vector3(0.3, 0.8, -0.5)}])],
 		[0.15, m([WIDE, lift, {"hip": Vector2(0.08, 0.0), "lean": 0.06, "twist": 0.0, "yaw": -0.62, "head": -0.36}])],
@@ -186,7 +188,7 @@ static func moves() -> Dictionary:
 	# ---- his own five ----
 	# Send Logs: a flat backhand flick, like sliding a clipboard across a counter.
 	"Send Logs": [[0.0, null],
-		[0.075, m([STEP, L_HANG, {"hip": Vector2(-0.04, -0.05), "lean": 0.04, "twist": -0.62, "yaw": -0.50,
+		[0.075, m([STEP, L_HANG, {"hip": Vector2(-0.04, -0.05), "lean": 0.04, "twist": -0.62, "yaw": -0.50, "RG": 1.0,
 			"RA": Vector3(0.35, -0.50, -0.45), "RF": Vector3(-0.20, 0.30, -0.93), "RH": Vector3(-0.3, 0.2, -0.9)}])],
 		[0.14, m([STEP, L_BACK, {"hip": Vector2(0.12, -0.06), "lean": 0.20, "twist": 0.66, "yaw": -0.26, "head": -0.05,
 			"RA": Vector3(0.96, 0.02, 0.24), "RF": Vector3(0.98, 0.06, 0.10), "RH": Vector3(1, 0, 0.2)}])],
@@ -221,11 +223,11 @@ static func moves() -> Dictionary:
 	# The answer to a blow that met the shrug: both palms turned out at it.
 	"Closed": [[0.0, SHRUG],
 		[0.06, m([STEP, {"hip": Vector2(0.10, -0.06), "lean": 0.16, "twist": 0.0, "yaw": -0.40, "head": -0.05,
-			"LA": Vector3(0.90, -0.05, 0.25), "LF": Vector3(0.97, 0.10, 0.0), "LH": Vector3(0.2, 0.98, 0),
-			"RA": Vector3(0.90, -0.05, 0.25), "RF": Vector3(0.97, 0.10, 0.0), "RH": Vector3(0.2, 0.98, 0)}])],
+			"LA": Vector3(0.90, -0.05, 0.34), "LF": Vector3(0.97, 0.10, 0.06), "LH": Vector3(0.2, 0.98, 0),
+			"RA": Vector3(0.90, -0.05, 0.34), "RF": Vector3(0.97, 0.10, 0.06), "RH": Vector3(0.2, 0.98, 0)}])],
 		[0.22, m([STEP, {"hip": Vector2(0.10, -0.06), "lean": 0.14, "twist": 0.0, "yaw": -0.40, "head": -0.05,
-			"LA": Vector3(0.90, -0.08, 0.25), "LF": Vector3(0.97, 0.06, 0.0), "LH": Vector3(0.2, 0.98, 0),
-			"RA": Vector3(0.90, -0.08, 0.25), "RF": Vector3(0.97, 0.06, 0.0), "RH": Vector3(0.2, 0.98, 0)}])],
+			"LA": Vector3(0.90, -0.08, 0.34), "LF": Vector3(0.97, 0.06, 0.06), "LH": Vector3(0.2, 0.98, 0),
+			"RA": Vector3(0.90, -0.08, 0.34), "RF": Vector3(0.97, 0.06, 0.06), "RH": Vector3(0.2, 0.98, 0)}])],
 		[0.40, null]],
 	# Please Open Your Own Thread: the reach for the collar...
 	"Please Open Your Own Thread": [[0.0, null],

@@ -1,7 +1,7 @@
 extends "res://tests/newcomer_kit_base.gd"
 # godot --path . --fixed-fps 60 --resolution 1280x720 -s res://newcomers/gille/strip.gd -- <out folder>/<prefix> [vs=<id>] <shot> [<shot> ...]
-# Gille's moves as they really play: real keys in a real match, so the props, the effects, the status dot
-# and the opponent are in the picture. One picture per shot (<prefix>_<shot>.png), eight moments in two rows of four. Shots are named below.
+# Gille's moves as they really play: real keys in a real match, so the props, the effects, the status light
+# on his beanie and the opponent are in the picture. One picture per shot (<prefix>_<shot>.png), eight moments in two rows of four. Shots are named below.
 const CELL := 340
 var cam: Camera3D
 var me

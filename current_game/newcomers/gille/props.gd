@@ -111,19 +111,3 @@ static func badge() -> Node3D:
 	var line := part(box(Vector3(0.018, 1.0, 0.018)), flat(Color(0.93, 0.20, 0.22), 2), Vector3.ZERO, root, "Line")
 	line.visible = false
 	return root
-
-# The status dot: a dark rim, a coloured disc and a dark middle that closes as he stands still.
-static func dot() -> Node3D:
-	var root := Node3D.new()
-	root.name = "StatusDot"
-	var rim := part(ball(1.0), flat(Color(0.10, 0.11, 0.14), 4), Vector3(0, 0, -0.01), root, "Rim")
-	rim.scale = Vector3(0.118, 0.118, 0.02)
-	var fill := part(ball(1.0), flat(Color(0.5, 0.53, 0.58), 5), Vector3(0, 0, 0.02), root, "Fill")
-	fill.scale = Vector3(0.088, 0.088, 0.02)
-	var hole := part(ball(1.0), flat(Color(0.10, 0.11, 0.14), 6), Vector3(0, 0, 0.05), root, "Hole")
-	hole.scale = Vector3(0.048, 0.048, 0.02)
-	for n in [rim, fill, hole]:
-		var mat := n.material_override as StandardMaterial3D
-		mat.no_depth_test = true
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA      # drawn in order, over the stage
-	return root

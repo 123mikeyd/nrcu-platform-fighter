@@ -42,7 +42,7 @@ const loadingGuide = (() => {
    ['Sight → Frame','Cross Out; running: Smudge','Highlight','Horizon'],['Ink Stroke: ink','Samurai Draw: samurai','Mecha Boost: mecha','Chibi Pop: chibi'],['Spread','Forward: Vanishing Point; back: Blind Spot','Zenith','Drop Shadow']],
   ['sidbin','Sidbin','Blind Side: his hits on an opponent’s back do 1.4 times the damage. His lenses turn prismatic while he is behind someone in reach.',
    ['Brush Off → Coat Snap','Alley Boot; running: Slip Past','Collar Up','Loose Chain'],['Glint','Smoke Drift','Updraft','About Face'],['Swirl','Forward: Heel Down; back: Over the Shoulder','Looking Up','Looking Down']],
-  ['gille','Gille','Stand still for a second and the dot over his head turns green: the next special is its full version. Works On My Machine only counters while he stands still.',
+  ['gille','Gille','Stand still for a second and the cuff of his beanie turns green: the next special is its full version. Works On My Machine only counters while he stands still.',
    ['Knock Knock','Please Open Your Own Thread (grab); running: Last Mile','Thermos Pop','Left at the Door'],['Send Logs','What Version Are You On?','Pinged On My Day Off','Works On My Machine'],['Off and On Again','Forward: Bump; back: Out of Office','Escalate','Marked as Resolved']],
   ['coffeeblender','CoffeeBlender','Hits and Top Up fill the Caffeine bar. Full: Buzzed for 6 seconds, faster, with more hits on the spinning moves. Then a 3 second Crash, slow, with the bar locked empty.',
    ['Pulse','Handle Hook; running: Rolling Boil','Whipped Peak','Spill'],['Espresso Shot','Frappe Dash','Froth Up','Top Up (hold)'],['Blend','Forward: Cream Top; back: Backwash','Shaken','Grind']],

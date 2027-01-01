@@ -317,9 +317,9 @@ G Send Logs: a clipboard that stuns
 ↑+G Pinged On My Day Off  
 ↓+G Works On My Machine: counter, only while he  
 stands still  
-The dot over his head turns green after he stands  
+The cuff of his beanie turns green once he stands  
 still for 1s. A special started on green is the  
-full version and turns the dot grey again.
+full version and turns the cuff grey again.
 
 ### CoffeeBlender
 
