@@ -25,10 +25,12 @@ func run():
 		var plan: Dictionary = Menu.roster_plan(count)
 		ok(plan.rows * plan.per_row >= count and (plan.rows - 1) * plan.per_row < count, "%d fighters: %d rows of %d" % [count, plan.rows, plan.per_row])
 		ok(plan.per_row * plan.width + (plan.per_row - 1) * plan.gap <= 1056.0, "%d fighters: a row is wider than the box" % count)
-		ok(plan.rows * plan.height + (plan.rows - 1) * plan.row_gap <= 140.0, "%d fighters: the rows are taller than the box" % count)
+		ok(plan.rows * plan.height + (plan.rows - 1) * plan.row_gap <= (176.0 if plan.rows == 3 else 140.0), "%d fighters: the rows are taller than the box" % count)
 		if plan.rows == 2: ok(plan.width >= 80.0, "%d fighters: two-row tiles are %d wide, too narrow for the long names" % [count, plan.width])
 		if plan.rows == 3: ok((plan.width - 6.0) / (plan.height - 6.0) <= 1.6, "%d fighters: face tiles are cut wider than a face" % count)
 		if count <= 45: ok(plan.width >= 64.0, "%d fighters: tiles are %d wide" % [count, plan.width])
+	var target: Dictionary = Menu.roster_plan(27)
+	ok(target.rows == 3 and target.per_row == 9 and target.width >= 80 and target.height >= 54, "27 fighters: larger portraits in three rows of nine")
 	# 2. the real page with today's roster
 	var menu = Menu.new()
 	root.add_child(menu)
@@ -36,7 +38,7 @@ func run():
 	var count: int = menu.ORDER.size()
 	var plan: Dictionary = Menu.roster_plan(count)
 	ok(1 + menu.roster_more.size() == plan.rows, "the page has %d rows, the plan %d" % [1 + menu.roster_more.size(), plan.rows])
-	var box := Rect2(112, 126, 1056, 141)
+	var box := Rect2(112, 126, 1056, 177 if plan.rows == 3 else 141)
 	var rects := []
 	for id in menu.ORDER:
 		var b: Button = menu.tiles[id]

@@ -180,15 +180,15 @@ func figure_texture(id: String, costume: String) -> Texture2D:
 	if not costume_previews.has(path) and ResourceLoader.exists(path): costume_previews[path] = tex(path)
 	return costume_previews.get(path, portraits.get(id))
 
-# The shape of the roster for a number of fighters. Its box between the temple columns is 1056 x 140 and never grows.
+# The shape of the roster for a number of fighters. Its box between the temple columns is 1056 wide; three rows use 176 px vertically.
 static func roster_plan(count: int) -> Dictionary:
 	var rows := 1 if count <= ONE_ROW_MAX else (2 if count <= TWO_ROW_MAX else 3)
 	var in_row := ceili(count / float(rows))
 	var gap := 6.0 if rows > 2 else 8.0
 	var row_gap := 4.0 if rows > 2 else 6.0
 	return {"rows": rows, "per_row": in_row, "gap": gap, "row_gap": row_gap,
-		"width": minf(floorf((1056.0 - gap * (in_row - 1)) / in_row), [125.0, 96.0, 64.0][rows - 1]),
-		"height": floorf((140.0 - row_gap * (rows - 1)) / rows)}
+		"width": minf(floorf((1056.0 - gap * (in_row - 1)) / in_row), [125.0, 96.0, 86.0][rows - 1]),
+		"height": floorf(((176.0 if rows == 3 else 140.0) - row_gap * (rows - 1)) / rows)}
 
 # ---------- fighter page ----------
 func _build_fighter_page() -> void:
@@ -199,6 +199,15 @@ func _build_fighter_page() -> void:
 		if child is TextureRect and child != glove: child.hide()   # old badge
 	var temple := art(canvas, "temple_fighters", Rect2(0, 0, 1280, 720), "TempleBackdrop")
 	canvas.move_child(temple, 0)
+	if ORDER.size() > TWO_ROW_MAX:
+		# Stretch only the empty bay and move the cornice. Keep the title and crest at native size.
+		for section in [[133, 125, 133, 161], [258, 37, 294, 37]]:
+			var part := AtlasTexture.new()
+			part.atlas = temple.texture
+			part.region = Rect2(0, section[0] * 2, 2560, section[1] * 2)
+			var band := picture(canvas, part, Rect2(0, section[2], 1280, section[3]))
+			band.stretch_mode = TextureRect.STRETCH_SCALE
+			canvas.move_child(band, 1)
 	var back: Button = find_child("BackToMenu", true, false)
 	back.text = "◄ BACK"; back.position = Vector2(40, 18); back.size = Vector2(104, 30)
 	pill(back, Color("5c2a30"), Color("b9756c"), Color("f6dcd2"), 14, 15)
@@ -206,7 +215,7 @@ func _build_fighter_page() -> void:
 	pill(mode, NAVY, CYAN, Color("cfeaf2"), 14, 15)
 	# roster inside the temple. Mike 12-31: "the char select screen is getting crowded", and later the same day, with eight
 	# more fighters on the way, "we might need to fix the char select screen again". The roster box between the columns is
-	# 1056 x 140 and never grows; the tiles change shape to fit it:
+	# 1056 wide; three rows use 176 px vertically; the tiles change shape to fit it:
 	#   up to ONE_ROW_MAX fighters   one row of tall tiles, name under the portrait
 	#   up to TWO_ROW_MAX            two rows of bust tiles, every name still fits its tile
 	#   more                         three rows of face tiles, no names: the fighter under the cursor shows, with its name,
@@ -220,7 +229,7 @@ func _build_fighter_page() -> void:
 	var gap: float = plan.gap
 	var row_gap: float = plan.row_gap
 	tile_width = plan.width                     # 125 for eight fighters
-	var tile_height: float = plan.height         # 140, 67, 44
+	var tile_height: float = plan.height         # 140, 67, 56
 	roster.position = Vector2(112, 126); roster.size = Vector2(1056, tile_height)
 	roster.add_theme_constant_override("separation", int(gap))
 	if two_rows:
@@ -459,7 +468,7 @@ func _apply_cards() -> void:
 		full.texture = t
 		full.self_modulate.a = 1.0 if shown == id else 0.7
 		var floor_y := 242.0 if two else 272.0
-		var max_h := 240.0 if two else 268.0
+		var max_h := (240.0 if two else 268.0) - (36.0 if ORDER.size() > TWO_ROW_MAX else 0.0)
 		var max_w := w * (0.96 if two else 0.88)
 		var centre := w * (0.5 if two else 0.58)
 		if t != null:
