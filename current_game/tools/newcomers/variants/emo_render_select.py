@@ -1,0 +1,23 @@
+# Emo's select-screen picture. tools/newcomers/render_select.py with two changes for this body:
+#   - the arms are NOT posed (the shared script lifts them; his hands stay in his pockets)
+#   - the picture is fitted to his width as well as his height (he is nearly as wide as he is tall)
+# blender -b -P emo_render_select.py -- <model.glb> <out.png> <angle in degrees>
+import bpy,sys,os,math
+from mathutils import Vector
+glb,o,ang=sys.argv[-3:]
+bpy.ops.wm.read_factory_settings(use_empty=True);bpy.ops.import_scene.gltf(filepath=glb)
+s=bpy.context.scene;dg=bpy.context.evaluated_depsgraph_get();pts=[]
+for x in bpy.data.objects:
+    if x.type=='MESH' and len(x.data.vertices)>200:
+        e=x.evaluated_get(dg);pts+=[e.matrix_world@v.co for v in e.data.vertices]
+    elif x.type=='MESH':x.hide_render=True
+a=math.radians(float(ang));d=Vector((math.sin(a),-math.cos(a),.06)).normalized();r=Vector((math.cos(a),math.sin(a),0))
+us=[p.dot(r) for p in pts];zs=[p.z for p in pts];c=r*((min(us)+max(us))/2)+Vector((0,0,(min(zs)+max(zs))/2))
+cd=bpy.data.cameras.new('c');cam=bpy.data.objects.new('c',cd);s.collection.objects.link(cam);s.camera=cam;cd.type='ORTHO';cam.location=c+d*8;cam.rotation_euler=(-d).to_track_quat('-Z','Y').to_euler()
+H=(max(zs)-min(zs))
+s.render.resolution_x=764;s.render.resolution_y=1722;cd.sensor_fit='VERTICAL';cd.ortho_scale=max(H/.93,(max(us)-min(us))/(764/1722)/.94)
+w=bpy.data.worlds.new('w');s.world=w;w.use_nodes=True;w.node_tree.nodes['Background'].inputs[0].default_value=(.42,.45,.52,1)
+for e,p in(((48,0,35),2.6),((70,0,-150),2.2)):
+    l=bpy.data.lights.new('l','SUN');l.energy=p;q=bpy.data.objects.new('l',l);q.rotation_euler=[math.radians(v) for v in e];s.collection.objects.link(q)
+s.render.film_transparent=True;s.view_settings.view_transform='Standard';s.render.engine='CYCLES';s.cycles.samples=96
+s.render.filepath=o;bpy.ops.render.render(write_still=True)

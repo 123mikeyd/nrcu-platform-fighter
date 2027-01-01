@@ -172,7 +172,10 @@ func _write(p: Dictionary) -> void:
 		var s: String = side[0]
 		_aim(side + "Arm", side + "ForeArm", _claw(p[s + "A"], side))
 		_aim(side + "ForeArm", side + "Hand", _claw(p[s + "F"], side))
-		_aim_hand(side, _claw(p[s + "H"], side))
+		# RISE and HURT point the claws opposite ways. At their zero midpoint
+		# keep the hand aligned with its forearm rather than aiming at no direction.
+		var claw := _claw(p[s + "H"], side)
+		if not claw.is_zero_approx(): _aim_hand(side, claw)
 		var k: Vector3 = p[s + "K"]
 		var pitch: float = p.get(s + "P", 0.0)
 		if k.length() > 0.0005 or absf(pitch) > 0.0005:

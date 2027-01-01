@@ -1,0 +1,24 @@
+{
+ "speed": 0.95,
+ "body": {"head": [0.1, 0.32, 0.38], "torso": 0.38, "leg": 0.08, "arm": 0.07},
+ "zilla": {"mid_at": 50.0, "big_at": 100.0, "sizes": [1.0, 1.5, 2.0], "launch": [1.0, 1.15, 1.3], "damage": [1.0, 1.1, 1.2], "pill": [[0.55, 1.4], [0.70, 2.1], [0.88, 2.7]], "grow": 0.4},
+ "sigh": {"longest": 1.25, "start": 0.19, "least": 0.52, "blow": 1.0, "recover": 0.26, "pulse": 0.3, "length": 2.7, "radius": [0.42, 0.58, 0.72], "damage": 1.5, "push": 3.3, "lift": 0.16, "breathe": 0.7, "breathe_per": 1.0, "cough": 0.36, "bot_hold": 0.7},
+ "rampage": {"duration": 0.86, "start": 0.09, "run_end": 0.56, "speed": 9.6, "armour_from": 0.05, "damage": 12.0, "push": 6.2, "lift": 0.42, "radius": 0.46, "hit_recover": 0.22, "whiff_recover": 0.34},
+ "huff": {"duration": 0.6, "rise": 12.6, "drift": 2.6, "blast": 0.2, "damage": 4.0, "push": 3.4, "lift": 0.25, "radius": 0.5, "reach": 1.7},
+ "brothers": {"count": 3, "size": 0.5, "duration": 0.5, "call_at": 0.2, "whistle": 0.55, "rest": 4.0, "behind": 0.75, "gap": 0.14, "spacing": 0.5, "speed": 8.5, "life": 1.15, "drop_speed": 10.0, "drop_life": 1.3, "leave": 0.3, "damage": 5.0, "push": 2.6, "lift": 0.3, "radius": 0.3},
+ "lean": {"speed": 9.2, "hop": 2.0},
+ "weight_bounce": 8.0,
+ "slots": {"jab": "WHATEVER", "side": "GOGGLE BONK", "run": "PILL ROLL", "up": "EYE ROLL", "down": "FLOP", "nair": "TUMBLE DRY", "fair": "LEAN IN", "bair": "COLD SHOULDER", "uair": "NOT LISTENING", "dair": "DEAD WEIGHT"},
+ "normals": {
+  "WHATEVER": {"duration": 0.34, "hits": [[0.1, 0.19, 6, 3.6, 0.3]], "limb": "Spine2", "spot": [0.45, 0.58, -0.04], "offset": [0.12, 0.1], "radius": 0.38, "step": [0.03, 0.12, 2.8], "sound": ["swing_light", -11]},
+  "GOGGLE BONK": {"duration": 0.56, "hits": [[0.19, 0.31, 11, 6.0, 0.4]], "limb": "Head", "spot": [0, 1.03, 0.43], "offset": [0.1, 0.0], "radius": 0.36, "step": [0.11, 0.22, 4.2], "sound": ["swing_heavy", -10], "root": ["Spine2", 0, 0.62, 0.3]},
+  "EYE ROLL": {"duration": 0.5, "hits": [[0.12, 0.25, 9, 5.4, 1.9]], "limb": "Head", "spot": [0, 1.32, 0.28], "offset": [0.1, 0.12], "radius": 0.44, "step": [0.03, 0.12, 2.2], "sound": ["kick_swing", -10], "root": ["Spine2", 0, 0.55, 0.58]},
+  "FLOP": {"duration": 0.7, "hits": [[0.15, 0.26, 8, 4.0, 0.55]], "limb": "Head", "spot": [0, 1.03, 0.43], "offset": [0.15, 0.12], "radius": 0.4, "sound": ["fleety_stomp", -9]},
+  "PILL ROLL": {"duration": 0.6, "hits": [[0.08, 0.4, 9, 5.0, 0.5]], "limb": "Spine2", "spot": [0, 0.7, 0], "offset": [0.5, 0.0], "radius": 0.5, "dash": 10.2, "sound": ["dash", -10]},
+  "TUMBLE DRY": {"air": true, "duration": 0.5, "hits": [[0.07, 0.2, 3, 1.0, 0.3], [0.24, 0.4, 5, 4.8, 0.45]], "limb": "Spine2", "spot": [0, 0.7, 0], "offset": [0, 0], "radius": 1.0, "around": true, "land": 0.08, "sound": ["spin_swing", -11]},
+  "LEAN IN": {"air": true, "duration": 0.5, "hits": [[0.1, 0.33, 10, 5.6, 0.3]], "limb": "Head", "spot": [0, 1.38, 0], "offset": [0.18, 0.0], "radius": 0.42, "land": 0.12, "sound": ["dash", -11], "root": ["Spine2", 0, 0.7, 0.0]},
+  "COLD SHOULDER": {"air": true, "duration": 0.48, "hits": [[0.11, 0.28, 10, 5.6, 0.35]], "limb": "Hips", "spot": [0, 0.38, -0.42], "offset": [0.12, 0.0], "radius": 0.45, "back": true, "land": 0.11, "sound": ["swing_heavy", -11], "root": ["Spine2", 0, 0.7, -0.2]},
+  "NOT LISTENING": {"air": true, "duration": 0.48, "hits": [[0.11, 0.28, 9, 5.0, 1.8]], "limb": "Head", "spot": [0, 1.03, 0.43], "offset": [0, 0.25], "radius": 0.48, "around": true, "land": 0.09, "sound": ["kick_swing", -10], "root": ["Spine2", 0, 0.8, 0.2]},
+  "DEAD WEIGHT": {"air": true, "duration": 0.62, "hits": [[0.14, 0.58, 10, 4.6, 0.55]], "limb": "Hips", "spot": [0, 0.12, 0], "offset": [0, -0.08], "radius": 0.46, "around": true, "dive": 13.0, "land": 0.2, "sound": ["swing_heavy", -10]}
+ }
+}

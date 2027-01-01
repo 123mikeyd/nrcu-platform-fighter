@@ -79,6 +79,16 @@ func run() -> void:
 				var from_pct := 0.0 if turn < 2 else 60.0
 				b.damage_percent = from_pct
 				var marks: int = a.blind_hits
+				if foe == "emo" and from_pct == 60.0:
+					# Setting 60% starts Zilla's growth on the next tick. Keep the
+					# immediate kick as a guard check, then retry on the settled body.
+					await hit(fwd(face))
+					check(b.grow_clock >= 0.0 and a.move_name == "ALLEY BOOT", "ALLEY BOOT starts during growth %s turn %d" % [tag, turn])
+					for i in 40:
+						if b.grow_clock < 0.0 and a.move_name == "" and a.attack_cooldown <= 0.0: break
+						await ticks(1)
+					check(b.damage_percent == from_pct and b.hitstun <= 0.0 and a.blind_hits == marks, "growth guards the first kick %s turn %d" % [tag, turn])
+					check(b.grow_clock < 0.0 and b.stage == 2 and near(b.size, 1.5) and a.move_name == "" and a.attack_cooldown <= 0.0, "grown and ready for retry %s turn %d" % [tag, turn])
 				await hit(fwd(face))
 				for i in 34:
 					await ticks(1)
@@ -167,7 +177,13 @@ func run() -> void:
 			await ticks(2)
 			var cleared: bool = a.turned.is_empty()
 			await ticks(150)
-			check(cleared and a.turned.is_empty() and up_axis(b) > 0.95 and absf(boxes(b).y - box_before.y) < 0.35, "About Face %s: launched while turned, nothing left behind (up %.2f)" % [tag, up_axis(b)])
+			# The launch takes Zilla from his small reference body to 104% (double size).
+			# Compare the same body landmark at its new scale, with the same world-space tolerance.
+			var expected_y := box_before.y
+			if foe == "emo":
+				check(b.stage == 3 and b.grow_clock < 0.0 and near(b.size, 2.0), "Zilla fully grown after launch %s" % tag)
+				expected_y *= 2.0
+			check(cleared and a.turned.is_empty() and up_axis(b) > 0.95 and absf(boxes(b).y - expected_y) < 0.35, "About Face %s: launched while turned, nothing left behind (up %.2f, height %.2f expected %.2f)" % [tag, up_axis(b), boxes(b).y, expected_y])
 			await place(a, b, 1.12, face); await ticks(6)
 			await about_face()
 			b.lose_stock(); await ticks(4)
