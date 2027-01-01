@@ -231,6 +231,10 @@ func _process(_delta: float) -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
     if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+        if has_node("FinalBlow"):
+            get_viewport().set_input_as_handled()
+            get_node("FinalBlow").finish()
+            return
         if preparing:
             show_setup()
             get_viewport().set_input_as_handled()
@@ -377,6 +381,7 @@ func _spawn_match_fighter(slot: Dictionary, i: int, teams: bool, palette_counts:
     hud_labels[fighters.size()].modulate = Config.PLAYER_COLORS[i]
     var player_marker: Label3D = fighter.get_node_or_null("PlayerLabel")
     if player_marker:
+        player_marker.layers = 1 << 19  # match camera only; keep replay closeups clean
         player_marker.modulate = Config.PLAYER_COLORS[i]
         player_marker.text = "P%d" % [i + 1] + (" · " + ("A" if slot.team == 0 else "B") if teams else "")
     fighters.append(fighter)
@@ -1039,6 +1044,11 @@ func _on_fighter_eliminated(_loser: CharacterBody3D) -> void:
         story_panel.show()
         story_action.grab_focus()
         return
+    var take = _loser.get_node_or_null("ImpactTake")
+    if take and take.locked and not take.is_queued_for_deletion() and take.attacker in survivors and (take.frames.size() or DisplayServer.get_name() == "headless"):
+        take.play()
+        await take.completed
+        if not match_over or _loser not in fighters: return
     if survivors.is_empty():
         winner_label.text = "DRAW"
     elif teams_enabled:
@@ -1077,6 +1087,7 @@ func _layout_result(compact: bool) -> void:
         action.position = Vector2(30 + i * 335, 62 if compact else 160)
 
 func _reset_match() -> void:
+    if has_node("FinalBlow"): return
     if preparing: return
     if is_instance_valid(encounter):
         _clear_encounter()

@@ -163,6 +163,8 @@ static func begin_ko(f) -> bool:
         else: kind = "star"
         if kind == "screen" and not SCREEN_KO_ENABLED: kind = "star"
     preload("res://scripts/local_audio_polish.gd").stop_owned(f)
+    var take = f.get_node_or_null("ImpactTake")
+    if take and not take.is_queued_for_deletion(): take.locked = true
     beat.start(f, kind)
     preload("res://scripts/local_audio_polish.gd").bank(f).cue("ko",0.25)
     return true
@@ -201,6 +203,7 @@ static func on_hit(victim, source, damage: float, base_knockback: float) -> void
     rumble(victim, 0.7, 0.85, victim_rumble_seconds(damage))
     if is_instance_valid(source) and source != victim and source.get("input_device") != null:
         rumble(source, 0.5, 0.0, attacker_rumble_seconds(damage))
+    preload("res://scripts/final_blow.gd").arm(victim, source)
     _push_in(victim, damage, base_knockback)
     if not HIT_SPARK_ENABLED: return
 
