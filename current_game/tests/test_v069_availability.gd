@@ -14,7 +14,7 @@ func run():
  for dev in [false, true]:
   root.get_node("DevMode").enabled = dev
   for id in RELEASED: check(U.is_playable(id), "released fighter available: " + id)
-  for id in ["sidbin", "unknown"]: check(not U.is_playable(id), "unavailable even with save/dev: " + id) # sidbin: a newcomer whose kit is not built yet
+  for id in ["emo", "unknown"]: check(not U.is_playable(id), "unavailable even with save/dev: " + id) # emo: a newcomer whose kit is not built yet (this was sidbin until his kit was built; only emo and sudonightwing are left, so change it again when they are built)
  check(FileAccess.get_file_as_bytes(U.path_override) == before, "availability does not rewrite saved progress/settings")
  var home = load("res://scenes/home.tscn").instantiate();root.add_child(home)
  await process_frame
@@ -25,16 +25,16 @@ func run():
  home.queue_free();await process_frame
  var arena = load("res://scenes/main.tscn").instantiate();root.add_child(arena)
  await process_frame
- check(not arena.setup.tiles.has("sidbin"), "unfinished newcomer has no card")
+ check(not arena.setup.tiles.has("emo"), "unfinished newcomer has no card")
  check(arena.setup.tiles["bobo"].get_node("Name").text.to_upper() == "HERMES CRAB", "Bobo's card is named Hermes Crab")
  for id in RELEASED: check(arena.setup.tiles.has(id) and not arena.setup.tiles[id].disabled, "card selectable: " + id)
  arena.open_story();check(not arena.story_panel.visible, "legacy Story opener blocked in release")
  var selected = arena.setup.rows[0].character
- selected.select(arena.Config.CHARACTERS.find("sidbin"));arena.setup._refresh()
+ selected.select(arena.Config.CHARACTERS.find("emo"));arena.setup._refresh()
  check(selected.get_selected_metadata() in RELEASED, "stale unfinished-fighter choice falls back without save mutation")
  var slots = arena.Config.default_slots()
  for kind in ["human", "bot"]:
-  slots[0].kind = kind;slots[0].character = "sidbin"
+  slots[0].kind = kind;slots[0].character = "emo"
   check(not arena.Config.validate(slots, false).is_empty(), "unfinished fighter excluded from " + kind + " validation")
   slots[0].character = "bobo"
   check(arena.Config.validate(slots, false).is_empty(), "Hermes Crab accepted by " + kind + " validation")

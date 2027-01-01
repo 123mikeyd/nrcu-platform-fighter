@@ -16,7 +16,7 @@ Arguments: `blender -b --factory-startup -P <tool> -- <id>.json <source folder> 
 | nous_girl | nous_girl | rig_fighter.py |
 | realtimeuk | realtimeuk_apose | variants/realtimeuk_rig_fighter.py |
 | sahil | sahil_apose | variants/sahil_rig_fighter.py |
-| sidbin | sidbin_apose | variants/arts_bro_rig_fighter.py |
+| sidbin | sidbin_apose | variants/sidbin_rig_fighter.py |
 | sudonightwing | sudonightwing_apose | variants/sudonightwing_rig_fighter.py |
 | tinuviel | tinuviel_apose | variants/tinuviel_rig_fighter.py |
 | tunacookie | tunacookie_apose | rig_fighter.py |
