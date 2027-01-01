@@ -8,7 +8,7 @@ static func ids() -> Array[String]:
     return all
 
 static func display_name(id: String) -> String:
-    return {"teknium": "Teknium", "doge_man": "Doge Man", "ggb": "GGB", "turbofit": "Turbofit", "don_piedro": "Don Piedro", "witcheer": "Witcheer", "mephisto": "Mephisto", "bobo": "Hermes Crab", "flownium": "Flownium", "fleety": "Fleety", "quark": "Quark", "nous_girl": "Nous Girl", "adolan": "Adolan", "arts_bro": "Arts Bro", "glitchwave": "Glitchwave", "gottz": "GottZ", "tinuviel": "Tinuviel", "realtimeuk": "RealtimeUK", "sahil": "Sahil", "sidbin": "Sidbin", "tunacookie": "TunaCookie", "user123321": "User123321", "gille": "Gille", "coffeeblender": "CoffeeBlender", "cthulhu": "Cthulhu", "sudonightwing": "SudoNightwing", "emo": "Emo", "doge_v2": "New Doge Man", "don_v2": "New Don Piedro"}.get(id, "Unknown")
+    return {"teknium": "Teknium", "doge_man": "Doge Man", "ggb": "GGB", "turbofit": "Turbofit", "don_piedro": "Don Piedro", "witcheer": "Witcheer", "mephisto": "Mephisto", "bobo": "Hermes Crab", "flownium": "Flownium", "fleety": "Fleety", "quark": "Quark", "nous_girl": "Nous Girl", "adolan": "Adolan", "arts_bro": "Arts Bro", "glitchwave": "Glitchwave", "gottz": "GottZ", "tinuviel": "Tinuviel", "realtimeuk": "RealtimeUK", "sahil": "Sahil", "sidbin": "Sidbin", "tunacookie": "TunaCookie", "user123321": "User123321", "gille": "Gille", "coffeeblender": "CoffeeBlender", "cthulhu": "Cthulhu", "sudonightwing": "SudoNightwing", "emo": "Emozilla", "doge_v2": "New Doge Man", "don_v2": "New Don Piedro"}.get(id, "Unknown")
 
 
 static func palette(id: String, slot_index_zero_based: int) -> Color:

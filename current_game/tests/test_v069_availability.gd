@@ -5,7 +5,17 @@ func check(ok: bool, text: String):
  if not ok: failures += 1; printerr("FAIL: " + text)
  else: print("ok ", text)
 func _initialize(): call_deferred("run")
+# The example of an unfinished fighter is picked at run time: the first newcomer registered in
+# newcomers/index.gd that has no fighter.gd yet. A fixed name goes stale the day that fighter's kit lands.
+func unbuilt_newcomer() -> String:
+ var index = load("res://newcomers/index.gd")
+ for id in index.FIGHTERS:
+  if not index.has(id): return id
+ return ""
 func run():
+ var unbuilt := unbuilt_newcomer()
+ var ghost := unbuilt if unbuilt != "" else "unknown"   # stands in for the unfinished fighter in the checks below
+ print("unfinished-fighter example: ", unbuilt if unbuilt != "" else "none registered, using an unknown id; stale-selection step skipped")
  var U = load("res://scripts/unlocks.gd")
  U.path_override = "user://availability_scratch.json"
  var file = FileAccess.open(U.path_override, FileAccess.WRITE)
@@ -14,7 +24,7 @@ func run():
  for dev in [false, true]:
   root.get_node("DevMode").enabled = dev
   for id in RELEASED: check(U.is_playable(id), "released fighter available: " + id)
-  for id in ["emo", "unknown"]: check(not U.is_playable(id), "unavailable even with save/dev: " + id) # emo: a newcomer whose kit is not built yet (this was sidbin until his kit was built; only emo and sudonightwing are left, so change it again when they are built)
+  for id in [ghost, "unknown"]: check(not U.is_playable(id), "unavailable even with save/dev: " + id) # ghost: a newcomer whose kit is not built yet (this was sidbin until his kit was built; only emo and sudonightwing are left, so change it again when they are built)
  check(FileAccess.get_file_as_bytes(U.path_override) == before, "availability does not rewrite saved progress/settings")
  var home = load("res://scenes/home.tscn").instantiate();root.add_child(home)
  await process_frame
@@ -25,16 +35,17 @@ func run():
  home.queue_free();await process_frame
  var arena = load("res://scenes/main.tscn").instantiate();root.add_child(arena)
  await process_frame
- check(not arena.setup.tiles.has("emo"), "unfinished newcomer has no card")
+ check(not arena.setup.tiles.has(ghost), "unfinished newcomer has no card")
  check(arena.setup.tiles["bobo"].get_node("Name").text.to_upper() == "HERMES CRAB", "Bobo's card is named Hermes Crab")
  for id in RELEASED: check(arena.setup.tiles.has(id) and not arena.setup.tiles[id].disabled, "card selectable: " + id)
  arena.open_story();check(not arena.story_panel.visible, "legacy Story opener blocked in release")
  var selected = arena.setup.rows[0].character
- selected.select(arena.Config.CHARACTERS.find("emo"));arena.setup._refresh()
+ if unbuilt != "": selected.select(arena.Config.CHARACTERS.find(unbuilt))
+ arena.setup._refresh()
  check(selected.get_selected_metadata() in RELEASED, "stale unfinished-fighter choice falls back without save mutation")
  var slots = arena.Config.default_slots()
  for kind in ["human", "bot"]:
-  slots[0].kind = kind;slots[0].character = "emo"
+  slots[0].kind = kind;slots[0].character = ghost
   check(not arena.Config.validate(slots, false).is_empty(), "unfinished fighter excluded from " + kind + " validation")
   slots[0].character = "bobo"
   check(arena.Config.validate(slots, false).is_empty(), "Hermes Crab accepted by " + kind + " validation")

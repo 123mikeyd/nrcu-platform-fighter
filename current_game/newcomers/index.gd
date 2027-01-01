@@ -23,7 +23,7 @@ const FIGHTERS := {
 	"sudonightwing": {"name": "SudoNightwing", "script": "res://newcomers/sudonightwing/fighter.gd", "model": "res://newcomers/sudonightwing/sudonightwing.glb", "hue": 0.58, "cushion": "whoosh"},
 	"doge_v2": {"name": "New Doge Man", "script": "res://newcomers/doge_v2/fighter.gd", "model": "res://newcomers/doge_v2/doge_v2.glb", "hue": 0.09, "cushion": "puff"},
 	"don_v2": {"name": "New Don Piedro", "script": "res://newcomers/don_v2/fighter.gd", "model": "res://newcomers/don_v2/don_v2.glb", "hue": 0.06, "cushion": "puff"},
-	"emo": {"name": "Emo", "script": "res://newcomers/emo/fighter.gd", "model": "res://newcomers/emo/emo.glb", "hue": 0.15, "cushion": "puff"},
+	"emo": {"name": "Emozilla", "script": "res://newcomers/emo/fighter.gd", "model": "res://newcomers/emo/emo.glb", "hue": 0.15, "cushion": "puff"},
 }
 # Palettes: four looks of the same body. "trail" is the kick-trail colour that goes with the suit.
 const LOOKS := {
