@@ -9,6 +9,8 @@ extends "res://newcomers/rig_poses.gd"
 #   LS RS   shoulder shrug in radians
 # Three habits live here too: the near glove stays up by his cheek while he moves (guard),
 # the sprint drops to all fours (gallop), and his mouth moves while he says his taunt.
+# And two things kept from the old Doge Man: his take-off and air idle (air), and the
+# superhero landing that ends the Flying Tackle (hero).
 const EXTRA := {"roll": 0.0, "barrel": 0.0, "body": 0.0, "neck": 0.0, "jaw": 0.0, "LS": 0.0, "RS": 0.0}
 var hip_height := 0.98
 var guard := {}              # {"RA","RF","RH"}: where the near glove lives
@@ -16,6 +18,19 @@ var guard_hold := 1.0
 var gallop := {}             # {"from": speed, "gather": pose, "stretch": pose, "length": metres per bound}
 var gallop_phase := 0.0
 var gallop_weight := 0.0
+# In the air with nothing else going on: {"takeoff", "a", "b": poses, "lead": seconds of take-off after a jump,
+# "period": seconds for the idle to drift from a to b and back}. Empty = the shared rise and fall poses.
+var air := {}
+var air_clock := 0.0         # seconds since he left the floor
+var air_jumped := false      # he left it by jumping (the take-off plays), not by falling or being sent
+var _was_grounded := true
+var _air_last := {}
+# After the Flying Tackle: {"fall": pose while he comes down, "land": the superhero landing}. The fighter says
+# which one is wanted (hero_phase, hero_clock); these are how far each is laid over the body.
+var hero := {}
+var hero_fall := 0.0
+var hero_land := 0.0
+const HERO_HOLD := 0.38      # seconds on one knee before he starts to get up
 var _roll := 0.0
 var _body := 0.0
 var _hip := Vector2.ZERO
@@ -37,11 +52,31 @@ func fill() -> void:
 		for key in EXTRA:
 			if not pose.has(key): pose[key] = EXTRA[key]
 
+# What he looks like in the air when nothing else is posing him. After a jump: the take-off, then the idle
+# from its first pose. Falling off something or coming out of a move: straight into the idle.
+func air_pose(delta: float, grounded: bool) -> Dictionary:
+	if grounded:      # landed: the pose he came down in fades out, it does not start again
+		_was_grounded = true
+		return _air_last if not _air_last.is_empty() else air.a
+	if _was_grounded:
+		air_clock = 0.0
+		air_jumped = actor.velocity.y > 2.0 and actor.hitstun <= 0.0 and actor.move_name == ""
+	_was_grounded = false
+	air_clock += delta
+	var lead: float = float(air.lead) if air_jumped else 0.0
+	var pose: Dictionary = blend(air.a, air.b, 0.5 - 0.5 * cos(TAU * maxf(0.0, air_clock - lead) / float(air.period)))
+	if air_clock < lead: pose = blend(pose, air.takeoff, 1.0 - smoothstep(lead * 0.45, lead, air_clock))
+	_air_last = pose
+	return pose
+
 func base_pose(delta: float) -> Dictionary:
+	var grounded: bool = actor.is_grounded()
+	if not air.is_empty():      # the shared code blends rise into fall by his speed; both are the same pose here
+		rise = air_pose(delta, grounded)
+		fall = rise
 	var pose: Dictionary = super(delta)
 	for key in EXTRA:
 		if not pose.has(key): pose[key] = EXTRA[key]
-	var grounded: bool = actor.is_grounded()
 	var speed := absf(actor.velocity.x)
 	var free: bool = actor.move_name == "" and actor.hitstun <= 0.0 and not aerial.on
 	# ---- the sprint: down on all fours, bounding ----
@@ -58,6 +93,21 @@ func base_pose(delta: float) -> Dictionary:
 		var up: bool = free and grounded and squat < 0.2 and gallop_weight < 0.05 and actor.landing_lag <= 0.0
 		guard_hold = move_toward(guard_hold, 1.0 if up else 0.0, delta * (6.0 if up else 14.0))
 		if guard_hold > 0.0: pose = blend(pose, guard, smoothstep(0.0, 1.0, guard_hold) * smoothstep(0.3, 2.0, speed))
+	# ---- after the Flying Tackle: coming down, then the superhero landing ----
+	if not hero.is_empty():
+		var phase := str(actor.get("hero_phase"))
+		var falling: bool = phase == "fall"
+		var kneeling: bool = phase == "land" and float(actor.get("hero_clock")) < HERO_HOLD
+		hero_fall = move_toward(hero_fall, 1.0 if falling else 0.0, delta * (10.0 if falling else 16.0))
+		# down in four ticks; up again in fifteen when it has run its course, or four when he is cut short
+		hero_land = move_toward(hero_land, 1.0 if kneeling else 0.0, delta * (16.0 if kneeling else (4.0 if phase == "land" else 15.0)))
+		if actor.hitstun > 0.0:      # hit: the flinch shows at once, as it does out of any other pose
+			hero_fall = 0.0
+			hero_land = 0.0
+		if hero_fall > 0.0: pose = blend(pose, hero.fall, smoothstep(0.0, 1.0, hero_fall))
+		if hero_land > 0.0:
+			pose = blend(pose, hero.land, smoothstep(0.0, 1.0, hero_land))
+			_pelvis *= 1.0 - hero_land
 	# ---- he says his line ----
 	var taunt = actor.get("accepted_taunt")
 	if taunt != null and taunt.active: pose.jaw = maxf(0.0, 0.16 + 0.24 * sin(actor.frame_clock * 15.0))

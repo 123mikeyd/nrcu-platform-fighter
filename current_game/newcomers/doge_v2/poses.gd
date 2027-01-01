@@ -69,6 +69,35 @@ const HOP_DOWN := {"hip": Vector2(0, 0.03), "lean": -0.12, "roll": 0.42, "twist"
 	"RA": Vector3(0.74, 0.64, 0.16), "RF": Vector3(0.80, 0.58, 0.06), "RH": Vector3(0.9, 0.1, 0.0),
 	"LK": Vector3(-0.34, 0.20, 0.10), "RK": Vector3(-0.46, 0.24, 0.10)}
 
+# ---------------- in the air, and the landing after the Flying Tackle ----------------
+# Matched by eye to the old Doge Man (his clips JumpMoves2, MidairMoves2, Brake and Landing).
+# Take-off: both arms thrown forward and up, body straight, legs together, toes pointed.
+const TAKEOFF := {"hip": Vector2(0, 0), "lean": -0.22, "twist": -0.25, "yaw": -0.25, "roll": 0.0, "head": -0.20, "neck": -0.05, "jaw": 0.0, "LS": 0.40, "RS": 0.20,
+	"LA": Vector3(0.78, 0.55, 0.30), "LF": Vector3(0.74, 0.66, 0.12), "LH": Vector3(0.75, 0.65, 0.1),
+	"RA": Vector3(0.90, 0.36, 0.22), "RF": Vector3(0.80, 0.60, 0.05), "RH": Vector3(0.8, 0.6, 0.0),
+	"LK": Vector3(-0.12, 0.195, 0.09), "RK": Vector3(-0.04, 0.200, 0.10), "LP": 1.0, "RP": 1.0, "GW": 1.0}
+# Air idle: a hero hanging in mid-stride. Near knee up in front, far leg trailing, near hand by his hip,
+# far arm back. He drifts between these two over one second, there and back.
+const AIR_A := {"hip": Vector2(0, 0), "lean": 0.08, "twist": 0.10, "yaw": -0.25, "roll": 0.0, "head": 0.12, "neck": 0.0, "jaw": 0.0, "LS": 0.0, "RS": 0.0,
+	"LA": Vector3(-0.55, -0.53, 0.65), "LF": Vector3(0.04, -0.29, 0.96), "LH": Vector3(0.1, -0.3, 0.95),
+	"RA": Vector3(-0.61, -0.70, 0.37), "RF": Vector3(-0.53, -0.57, 0.63), "RH": Vector3(-0.5, -0.6, 0.6),
+	"LK": Vector3(-0.36, 0.333, 0.04), "RK": Vector3(0.21, 0.635, 0.16), "LP": 0.9, "RP": 0.6, "GW": 1.0}
+const AIR_B := {"hip": Vector2(0, 0), "lean": 0.20, "twist": 0.16, "yaw": -0.25, "roll": 0.0, "head": 0.12, "neck": 0.0, "jaw": 0.0, "LS": 0.0, "RS": 0.0,
+	"LA": Vector3(-0.99, 0.10, 0.02), "LF": Vector3(-0.25, -0.12, 0.96), "LH": Vector3(-0.2, -0.1, 0.97),
+	"RA": Vector3(-0.73, -0.58, 0.37), "RF": Vector3(0.55, -0.60, 0.58), "RH": Vector3(0.6, -0.6, 0.5),
+	"LK": Vector3(-0.28, 0.267, 0.04), "RK": Vector3(0.12, 0.655, 0.18), "LP": 0.9, "RP": 0.7, "GW": 1.0}
+# Coming down after the tackle: leaning in, far leg reaching for the floor, near leg trailing, near arm
+# reaching ahead, far hand thrown up above his head.
+const TACKLE_FALL := {"hip": Vector2(0, 0), "lean": 0.25, "twist": 0.10, "yaw": -0.20, "roll": 0.35, "head": -0.10, "neck": 0.0, "jaw": 0.0, "LS": 0.4, "RS": 0.0,
+	"LA": Vector3(-0.05, 0.88, 0.47), "LF": Vector3(0.25, 0.93, 0.27), "LH": Vector3(0.4, 0.9, 0.2),
+	"RA": Vector3(0.55, -0.80, 0.22), "RF": Vector3(0.75, -0.60, 0.28), "RH": Vector3(0.8, -0.55, 0.2),
+	"LK": Vector3(-0.12, 0.243, 0.19), "RK": Vector3(-0.51, 0.490, 0.25), "LP": 0.1, "RP": 0.6, "GW": 1.0}
+# The superhero landing: near knee and near fist on the floor, far foot planted in front, far arm thrown up behind him, head down.
+const HERO_LAND := {"hip": Vector2(0.0, -0.44), "lean": 0.40, "twist": 0.60, "yaw": -0.15, "roll": 0.90, "head": 0.10, "neck": 0.05, "jaw": 0.0, "LS": 0.3, "RS": -0.1,
+	"LA": Vector3(-0.86, 0.50, 0.10), "LF": Vector3(-0.80, 0.55, 0.25), "LH": Vector3(-0.8, 0.55, 0.25),
+	"RA": Vector3(-0.30, -0.95, 0.04), "RF": Vector3(0.22, -0.97, -0.05), "RH": Vector3(0.1, -1.0, 0.0),
+	"LK": Vector3(0.10, G, 0.20), "RK": Vector3(-0.46, 0.26, 0.30), "LP": 0.0, "RP": 0.6, "GW": 1.0}
+
 # ---------------- shared by several moves ----------------
 const SEATED := {"hip": Vector2(0, -0.56), "roll": -0.30, "lean": 0.30, "twist": 0.0, "yaw": -0.42, "head": 0.10, "neck": 0.0, "jaw": 0.0,
 	"LA": Vector3(0.40, -0.80, 0.34), "LF": Vector3(0.80, -0.50, -0.10), "LH": Vector3(0.9, -0.3, 0.0),
@@ -227,7 +256,8 @@ static func moves() -> Dictionary:
 		[0.09, m([R_BACK, L_BACK, {"hip": Vector2(-0.14, -0.36), "lean": 0.66, "twist": 0.0, "yaw": -0.20, "head": -0.50, "neck": -0.2, "LK": Vector3(0.20, G, 0.18), "RK": Vector3(-0.24, G, 0.19)}])],
 		[0.15, TORPEDO],
 		[0.42, m([TORPEDO, {"roll": 1.48}])],
-		[0.52, m([ARMS_AHEAD, {"roll": 0.80, "lean": 0.40, "twist": 0.0, "yaw": -0.25, "hip": Vector2(0, -0.20), "head": -0.50, "neck": -0.2, "LK": Vector3(0.10, G, 0.18), "RK": Vector3(-0.40, 0.22, 0.19), "LA": Vector3(0.70, -0.70, 0.12), "RA": Vector3(0.70, -0.70, 0.12)}])],
+		# From here his body is the base pose: coming down (in the air) or the superhero landing (on the floor). See rig.gd.
+		[0.50, null],
 		[0.64, null]],
 	# ---- up + G: FLAME UPPERCUT ----
 	"Flame Uppercut": [[0.0, null],

@@ -37,6 +37,14 @@ var _glow: ShaderMaterial   # lights the gold of his hood, belt and trim
 var _shine: StandardMaterial3D
 var _meshes: Array = []
 var _bark: AudioStreamPlayer
+# The end of the Flying Tackle, kept from the old Doge Man. Looks only: "fall" while he comes down from a
+# tackle thrown in the air, "land" for the superhero landing. Any action, a hit or leaving the floor ends it.
+var hero_phase := ""
+var hero_clock := 0.0       # seconds into the landing
+var hero_landings := 0      # for tests
+var _hero_jumps := 0
+var _hero_dusted := false
+var _dust: Node3D
 
 func _init() -> void:
 	super()
@@ -64,6 +72,14 @@ func _setup_poses() -> void:
 	poses.guard = P.GUARD
 	poses.gallop = {"from": run_speed + 0.9, "gather": P.GALLOP_GATHER, "stretch": P.GALLOP_STRETCH, "length": 3.3}
 	poses.fill()
+	poses.air = {"takeoff": _whole(P.TAKEOFF), "a": _whole(P.AIR_A), "b": _whole(P.AIR_B), "lead": 0.33, "period": 1.0}
+	poses.hero = {"fall": _whole(P.TACKLE_FALL), "land": _whole(P.HERO_LAND)}
+
+func _whole(pose: Dictionary) -> Dictionary:      # every channel present, so it can stand in for a base pose
+	var out: Dictionary = poses.stand.duplicate()
+	out.merge({"LP": 0.0, "RP": 0.0, "GW": 0.0})
+	out.merge(pose, true)
+	return out
 
 func _ready() -> void:
 	super()
@@ -104,6 +120,8 @@ func _ready() -> void:
 	_bark.stream = load("res://assets/doge_man/bark/Shadow_ONE_BARK.wav")
 	_bark.volume_db = -5.0
 	add_child(_bark)
+	_dust = preload("res://newcomers/doge_v2/land_dust.gd").new()
+	add_child(_dust)
 
 func _label(text: String, size: int, color: Color) -> Label3D:
 	var l := Label3D.new()
@@ -180,6 +198,8 @@ func _kit_reset() -> void:
 	_pow_hold = 0.0
 	_flash = 0.0
 	_clear_words()
+	_end_hero()
+	if is_instance_valid(_dust): _dust.clear()
 	if is_instance_valid(_badge): _badge.hide()
 	if is_instance_valid(_flame): _flame.out()
 
@@ -202,6 +222,7 @@ func basic_attack(aim: Vector2, air: bool) -> void:
 	super(aim, air)
 
 func _kit_tick(dt: float) -> void:
+	_tick_hero(dt)
 	_flash = maxf(0.0, _flash - dt * 2.2)
 	_pow_hold = maxf(0.0, _pow_hold - dt)
 	if _pow_hold <= 0.0 and move_name != "Super Doge Punch" and _badge.visible: _badge.hide()
@@ -393,6 +414,42 @@ func _tick_tackle() -> void:
 	else:
 		if not is_grounded(): tackle_spent = true
 		velocity.x = move_toward(velocity.x, 0.0, 1.6)
+		if hero_phase == "" and not fired:      # the flight is over: down he comes
+			fired = true
+			_hero_jumps = jumps_used
+			_hero_dusted = false
+			hero_clock = 0.0
+			hero_phase = "land" if is_grounded() else "fall"
+			if hero_phase == "land": hero_landings += 1
+
+# ---------------- the superhero landing (looks only) ----------------
+# It never holds him: control comes back when the tackle ends, exactly as before, and the first
+# thing he does (walk, crouch, jump, attack, shield, taunt) or a hit cuts the pose short.
+func _end_hero() -> void:
+	hero_phase = ""
+	hero_clock = 0.0
+
+func _tick_hero(dt: float) -> void:
+	if hero_phase == "": return
+	var tackling := move_name == "Flying Tackle"
+	var taunting: bool = accepted_taunt != null and accepted_taunt.active
+	if hitstun > 0.0 or not controls_enabled or stocks <= 0 or (move_name != "" and not tackling) or (ledge_grab and ledge_grab.active()) or (tumble != null and tumble.active):
+		_end_hero()
+		return
+	if hero_phase == "fall":
+		if jumps_used != _hero_jumps: _end_hero()      # a mid-air jump: back to the air idle
+		elif is_grounded() and velocity.y <= 0.0:
+			hero_phase = "land"
+			hero_clock = 0.0
+			hero_landings += 1
+		return
+	hero_clock += dt
+	if not _hero_dusted and (poses.hero_land > 0.7 or hero_clock > 0.10):      # knee, fist and foot reach the floor
+		_hero_dusted = true
+		_dust.burst(Vector3(global_position.x, global_position.y, 0))
+		preload("res://scripts/local_audio_polish.gd").bank(self).cue("land", 0.25)
+	if not is_grounded() or hero_clock >= 0.64: _end_hero()      # 0.38 s on one knee, 0.25 s getting up
+	elif not tackling and (absf(velocity.x) > 0.8 or crouch_held or shielding or taunting): _end_hero()
 
 func _tick_flame() -> void:
 	var v := _v("flame")

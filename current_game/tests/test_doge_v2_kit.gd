@@ -29,9 +29,196 @@ func land(a, b, face: int, what: String) -> float:
 		"PUNCH": await spot(a, b, 1.6, face); await special_key(0); await ticks(70)
 		"TACKLE": await spot(a, b, 3.0, face); await special_key(fwd(face)); await ticks(60)
 	return b.damage_percent
+# ---------------- kept from the old Doge Man: the air idle, and the superhero landing after the Flying Tackle ----------------
+func rel(a, bone: String) -> Vector3:      # a joint, from the point under his feet, forward positive
+	var p: Vector3 = a.bone_at(bone) - a.global_position
+	return Vector3(p.x * a.facing, p.y, p.z)
+func reaching(a) -> bool:      # the take-off: both hands up in front of him, legs straight under him
+	var hips := rel(a, "Hips")
+	return rel(a, "RightHand").y > rel(a, "Head").y and rel(a, "LeftHand").y > rel(a, "Spine2").y + 0.15 and rel(a, "RightHand").x > hips.x + 0.15 and rel(a, "LeftFoot").y < hips.y - 0.75 and rel(a, "RightFoot").y < hips.y - 0.75
+func hanging(a) -> bool:       # the air idle: near knee up in front, far foot trailing, both hands down
+	var hips := rel(a, "Hips")
+	return rel(a, "RightLeg").y > hips.y - 0.22 and rel(a, "RightLeg").x > hips.x + 0.25 and rel(a, "LeftFoot").x < hips.x - 0.20 and rel(a, "RightHand").y < rel(a, "Spine2").y and rel(a, "LeftHand").y < rel(a, "Head").y
+func coming_down(a) -> bool:   # after an air tackle: far arm up behind his head, near arm reaching ahead, near leg trailing
+	var hips := rel(a, "Hips")
+	return rel(a, "LeftHand").y > rel(a, "Spine2").y + 0.2 and rel(a, "RightHand").x > hips.x + 0.35 and rel(a, "RightHand").y < rel(a, "Spine2").y and rel(a, "RightFoot").x < hips.x - 0.4
+func kneeling(a) -> bool:      # the superhero landing: near fist and near knee on the floor, far foot planted ahead, far arm up behind, hips low
+	var hips := rel(a, "Hips")
+	return rel(a, "RightHand").y < 0.24 and rel(a, "RightLeg").y < 0.22 and rel(a, "LeftFoot").y < 0.20 and rel(a, "LeftFoot").x > hips.x and rel(a, "LeftHand").y > rel(a, "Head").y + 0.2 and rel(a, "LeftHand").x < rel(a, "Head").x - 0.3 and hips.y < 0.70
+func fall_probe(a, count: Dictionary) -> void:
+	if a.hero_phase != "fall" or a.is_grounded(): return
+	count.air += 1
+	count.pose += int(coming_down(a))
+func keys_up() -> void:
+	for k in [KEY_W, KEY_A, KEY_S, KEY_D, KEY_F, KEY_G, KEY_SPACE]: key(k, false)
+# Runs `limit` ticks. Once he has landed (or from tick `from` when it is 0 or more) F is pressed on alternate ticks.
+# Returns what was seen: the tick he landed, the tick the jab began, the most dust puffs shown, whether he ever knelt.
+func watch(a, limit: int, events: Dictionary, from := -1) -> Dictionary:
+	var out := {"landed": -1, "jab": -1, "dust": 0, "knelt": false, "landings": a.hero_landings, "hung": false, "reached": false, "phases": {}}
+	var flew := false; var down := false
+	for t in limit:
+		if events.has(t): events[t].call()
+		if out.jab < 0 and ((from >= 0 and t >= from) or (from < 0 and out.landed >= 0)):
+			down = not down; key(KEY_F, down)
+		await ticks(1)
+		if not a.is_grounded(): flew = true
+		elif flew and out.landed < 0: out.landed = t
+		if out.jab < 0 and a.move_name == "JAB": out.jab = t
+		out.dust = maxi(out.dust, a._dust.shown())
+		out.knelt = out.knelt or kneeling(a)
+		out.hung = out.hung or (not a.is_grounded() and hanging(a))
+		out.reached = out.reached or (not a.is_grounded() and reaching(a))
+		if a.hero_phase != "": out.phases[a.hero_phase] = true
+	keys_up()
+	out.landings = a.hero_landings - out.landings
+	return out
+func air_and_landing() -> void:
+	await launch("doge_v2", "teknium")
+	var a = arena.fighters[0]; var b = arena.fighters[1]
+	var w := func(): key(KEY_W, true)
+	var wu := func(): key(KEY_W, false)
+	for face in [1, -1]:
+		var fw: Key = fwd(face)
+		var g := func(): key(fw, true); key(KEY_G, true)
+		var gu := func(): key(KEY_G, false); key(fw, false)
+		# ---- the air idle ----
+		await place(a, b, 6.0, face); await ticks(30)
+		key(KEY_W, true)
+		var took_off := false; var hung := 0; var low := 9.0; var high := 0.0; var airborne := 0
+		for t in 70:
+			if t == 14: key(KEY_W, false)
+			await ticks(1)
+			if a.is_grounded(): continue
+			airborne += 1
+			if airborne >= 5 and airborne <= 9: took_off = took_off or reaching(a)
+			if airborne >= 24:
+				hung += int(hanging(a) and a.move_name == "")
+				low = minf(low, rel(a, "LeftHand").y - rel(a, "Hips").y); high = maxf(high, rel(a, "LeftHand").y - rel(a, "Hips").y)
+		check(took_off and a.poses.air_jumped, "face %d: a jump takes off with both arms thrown forward and up, legs straight" % face)
+		check(hung >= 30 and high - low > 0.12, "face %d: in the air and idle he hangs in the old air idle (near knee up, far leg trailing) for %d ticks, far arm drifting %.2f m" % [face, hung, high - low])
+		await ticks(40)
+		await place(a, b, 6.0, face, 7.0)
+		var fell := 0; var arms_up := false
+		for t in 40:
+			await ticks(1)
+			if t >= 6 and not a.is_grounded():
+				fell += int(hanging(a)); arms_up = arms_up or reaching(a)
+		check(fell >= 30 and not arms_up and not a.poses.air_jumped, "face %d: falling without a jump goes straight to the air idle, no take-off (%d ticks)" % [face, fell])
+		await ticks(60)
+		# the mid-air jump still plays over it, and hands back to it
+		await place(a, b, 6.0, face); await ticks(30)
+		var hop := 0; var after := 0
+		for t in 75:
+			if t == 0 or t == 26: key(KEY_W, true)
+			if t == 12 or t == 30: key(KEY_W, false)
+			await ticks(1)
+			if a.poses.aerial.hop >= 0.0: hop += 1
+			elif t > 48 and not a.is_grounded(): after += int(hanging(a))
+		check(hop >= 12 and after >= 20 and a.jumps_used == 2, "face %d: the mid-air jump animation plays for %d ticks, then he is back in the air idle (%d ticks)" % [face, hop, after])
+		await ticks(90)
+		# an air attack cuts in at once and comes out into it
+		await place(a, b, 6.0, face, 7.5); await ticks(8)
+		await hit(0)
+		var rolled: bool = a.move_name == "ROLL OVER"
+		await ticks(34)
+		check(rolled and a.move_name == "" and not a.is_grounded() and hanging(a), "face %d: Roll Over starts from the air idle and ends back in it" % face)
+		await ticks(70)
+		# ---- ordinary landings are as they were: no superhero landing, no dust, same wait ----
+		for row in [["a full jump", 0.0, {2: w, 16: wu}, 5], ["a fall from 9 m", 9.0, {}, 5], ["a short hop", 0.0, {2: func(): key(KEY_SPACE, true), 4: func(): key(KEY_SPACE, false)}, 5],
+				["a fast fall", 0.0, {2: w, 16: wu, 38: func(): key(KEY_S, true), 42: func(): key(KEY_S, false)}, 9]]:
+			await place(a, b, 6.0, face, row[1])
+			if row[1] == 0.0: await ticks(30)
+			var r: Dictionary = await watch(a, 110, row[2])
+			check(r.landings == 0 and r.phases.is_empty() and r.dust == 0 and not r.knelt and r.jab - r.landed == row[3], "face %d: %s lands as before: no superhero landing, no dust, first jab %d ticks after landing (was %d)" % [face, row[0], r.jab - r.landed, row[3]])
+			await ticks(40)
+		# ---- Flying Tackle from the ground ----
+		for big in [false, true]:
+			var label := "SUCH TACKLE" if big else "Flying Tackle"
+			await place(a, b, 6.0, face); a.position.x = -face * 7.0; b.position.x = face * 6.5; await ticks(30)
+			if big: a.wow_seen = {"A": true, "B": true, "C": true, "D": true, "E": true}; a.pips = 5; a.armed = true
+			var from: float = a.global_position.x
+			var seen := {"knelt_at": -1, "dust_at": -1, "dust_gone": -1, "free": -1, "up": -1, "most": 0, "held": 0}
+			for t in 100:
+				if t == 0: g.call()
+				if t == 3: gu.call()
+				await ticks(1)
+				if seen.free < 0 and t > 3 and a.move_name == "": seen.free = t
+				if seen.knelt_at < 0 and kneeling(a): seen.knelt_at = t
+				seen.held += int(kneeling(a))
+				seen.most = maxi(seen.most, a._dust.shown())
+				if seen.dust_at < 0 and a._dust.shown() > 0: seen.dust_at = t
+				if seen.dust_at >= 0 and seen.dust_gone < 0 and a._dust.shown() == 0: seen.dust_gone = t
+				if seen.knelt_at >= 0 and seen.up < 0 and a.hero_phase == "" and rel(a, "Hips").y > 0.85: seen.up = t
+			var went := absf(a.global_position.x - from)
+			check(seen.knelt_at >= 26 and seen.knelt_at <= 32 and seen.held >= 18 and seen.up > 0 and a.hero_landings > 0, "face %d: %s ends in the superhero landing: on one knee from tick %d for %d ticks, standing again at tick %d" % [face, label, seen.knelt_at, seen.held, seen.up])
+			check(seen.most == 12 and seen.dust_at >= 26 and seen.dust_at <= 33 and seen.dust_gone - seen.dust_at >= 14 and seen.dust_gone - seen.dust_at <= 18 and a._dust.shown() == 0, "face %d: %s: twelve dust puffs from tick %d, gone %d ticks later" % [face, label, seen.dust_at, seen.dust_gone - seen.dust_at])
+			check(seen.free == 38 and b.damage_percent == 0 and (near(went, 6.125) if big else near(went, 4.254)), "face %d: %s is still over 38 ticks after the press and travels %.3f m (was %s)" % [face, label, went, "6.125" if big else "4.254"])
+			# the first jab comes out exactly when it did before, and cuts the pose
+			await place(a, b, 6.0, face); a.position.x = -face * 7.0; b.position.x = face * 6.5; await ticks(30)
+			if big: a.wow_seen = {"A": true, "B": true, "C": true, "D": true, "E": true}; a.pips = 5; a.armed = true
+			var r: Dictionary = await watch(a, 60, {0: g, 3: gu}, 8)
+			check(r.jab == 39 and r.knelt and a.hero_phase == "" and a.poses.hero_land < 0.05 and rel(a, "Hips").y > 0.8, "face %d: %s: the first jab starts %d ticks after the press (was 39) and he is up: the landing never holds him" % [face, label, r.jab])
+			await ticks(30)
+		# it still hits for the same
+		await place(a, b, 3.0, face); await ticks(30)
+		var hitr: Dictionary = await watch(a, 70, {0: g, 3: gu}, 1000)
+		check(near(b.damage_percent, 12.0) and hitr.knelt and hitr.dust == 12, "face %d: a Flying Tackle that hits does %.1f and still lands on one knee with the dust" % [face, b.damage_percent])
+		await ticks(40)
+		# walking away, crouching and jumping cut it short too
+		for row in [["walking", fw], ["crouching", KEY_S], ["jumping", KEY_W]]:
+			await place(a, b, 6.0, face); a.position.x = -face * 7.0; b.position.x = face * 6.5; await ticks(30)
+			g.call(); await ticks(3); gu.call(); await ticks(37)
+			var was: bool = kneeling(a) and a.hero_phase == "land"
+			key(row[1], true); await ticks(9)
+			var cut: bool = a.hero_phase == "" and a.poses.hero_land < 0.05
+			key(row[1], false); await ticks(40)
+			check(was and cut, "face %d: %s out of the landing cuts it short (kneeling before %s, gone after %s)" % [face, row[0], was, cut])
+		# ---- Flying Tackle in the air ----
+		for big in [false, true]:
+			var label := "SUCH TACKLE" if big else "Flying Tackle"
+			await place(a, b, 6.0, face, 4.5); a.position.x = -face * 7.0; b.position.x = face * 6.5
+			if big: a.wow_seen = {"A": true, "B": true, "C": true, "D": true, "E": true}; a.pips = 5; a.armed = true
+			var count := {"air": 0, "pose": 0}
+			var ev := {0: g, 3: gu}
+			for t in range(30, 70): ev[t] = func(): fall_probe(a, count)
+			var r: Dictionary = await watch(a, 130, ev)
+			check(r.phases.has("fall") and r.phases.has("land") and count.pose >= count.air - 6 and count.air >= 15, "face %d: %s in the air: he comes down leaning in, far arm up, near arm ahead (%d of %d ticks)" % [face, label, count.pose, count.air])
+			check(r.landings == 1 and r.knelt and r.dust == 12 and r.jab - r.landed == 5 and a._dust.shown() == 0, "face %d: %s in the air lands on one knee with twelve dust puffs; first jab %d ticks after landing (was 5)" % [face, label, r.jab - r.landed])
+			await ticks(40)
+		# a mid-air jump on the way down drops the landing
+		await place(a, b, 6.0, face, 6.0); a.position.x = -face * 7.0; b.position.x = face * 6.5
+		g.call(); await ticks(3); gu.call(); await ticks(40)
+		var was_falling: bool = a.hero_phase == "fall"
+		key(KEY_W, true); await ticks(3); key(KEY_W, false); await ticks(3)
+		var dropped: bool = a.hero_phase == ""
+		var r3: Dictionary = await watch(a, 150, {}, 1000)
+		check(was_falling and dropped and r3.landings == 0 and r3.dust == 0 and not r3.knelt, "face %d: a mid-air jump after the tackle gives an ordinary landing" % face)
+		await ticks(30)
+		# ---- cleanup: a hit or a lost stock in the middle of it ----
+		await place(a, b, 6.0, face); a.position.x = -face * 7.0; b.position.x = face * 6.5; await ticks(30)
+		g.call(); await ticks(3); gu.call(); await ticks(31)
+		var dusty: bool = a._dust.shown() == 12 and a.hero_phase == "land"
+		a.receive_hit(5, Vector3(-face, 0.4, 0), 5.0)
+		var cut_after := -1
+		for t in 50:
+			await ticks(1)
+			if cut_after < 0 and a.hero_phase == "" and a.poses.hero_land < 0.05: cut_after = t + 1
+		check(dusty and cut_after > 0 and cut_after <= 8 and a._dust.shown() == 0 and near(a.damage_percent, 5.0), "face %d: a hit on the landing ends it (gone %d ticks after the hit, dust up at the hit %s), and the dust is gone afterwards" % [face, cut_after, dusty])
+		await place(a, b, 6.0, face); a.position.x = -face * 7.0; b.position.x = face * 6.5; await ticks(30)
+		g.call(); await ticks(3); gu.call(); await ticks(31)
+		dusty = a._dust.shown() == 12
+		a.lose_stock(); await ticks(2)
+		check(dusty and a._dust.shown() == 0 and a.hero_phase == "" and not a._dust.active(), "face %d: losing a stock clears the dust and the landing" % face)
+		await ticks(30)
 func run() -> void:
 	var ground := {"JAB": [0, 3.0], "SHAKE": [1, 9.0], "BEG": [KEY_W, 8.0], "BARK": [KEY_S, 6.0]}
 	var foes: Array = FOES + ["nous_girl", "gottz", "doge_v2"]
+	if "@air" in OS.get_cmdline_user_args():      # only the air idle and the landing
+		await air_and_landing()
+		arena.queue_free(); await ticks(3); OS.delay_msec(500); await ticks(2)
+		print("DOGE_V2_AIR_COMPLETE checks=%d failures=%d" % [checks, failures])
+		quit(1 if failures else 0)
+		return
 	if not OS.get_cmdline_user_args().is_empty(): foes = Array(OS.get_cmdline_user_args())      # a quick run against a few
 	for foe in foes:
 		for face in [1, -1]:
@@ -319,6 +506,7 @@ func run() -> void:
 	key(KEY_E, true); await ticks(2); key(KEY_E, false); await ticks(30)
 	check(a.accepted_taunt.active, "the taunt starts")
 	await ticks(200)
+	await air_and_landing()
 	await launch("doge_v2", "teknium", "bot")
 	a = arena.fighters[0]; b = arena.fighters[1]
 	a.reset_fighter(Vector3(-3, 0, 0), true); b.reset_fighter(Vector3(1, 0, 0), true)
