@@ -25,6 +25,25 @@ const FIGHTERS := {
 	"don_v2": {"name": "New Don Piedro", "script": "res://newcomers/don_v2/fighter.gd", "model": "res://newcomers/don_v2/don_v2.glb", "hue": 0.06, "cushion": "puff"},
 	"emo": {"name": "Emo", "script": "res://newcomers/emo/fighter.gd", "model": "res://newcomers/emo/emo.glb", "hue": 0.15, "cushion": "puff"},
 }
+# Palettes: four looks of the same body. "trail" is the kick-trail colour that goes with the suit.
+const LOOKS := {
+	"nous_girl": [{"id": "01", "name": "Midnight Navy"},
+		{"id": "02", "name": "Rose Crimson", "albedo": "res://newcomers/nous_girl/nous_girl_02.jpg"},
+		{"id": "03", "name": "Ultra Violet", "albedo": "res://newcomers/nous_girl/nous_girl_03.jpg"},
+		{"id": "04", "name": "Deep Teal", "albedo": "res://newcomers/nous_girl/nous_girl_04.jpg"}],
+	"fleety": [{"id": "01", "name": "Money Green"},
+		{"id": "02", "name": "Burgundy Red", "albedo": "res://fleet/fleety_02.jpg", "trail": Color(1.0, 0.30, 0.38)},
+		{"id": "03", "name": "Mustard Gold", "albedo": "res://fleet/fleety_03.jpg", "trail": Color(1.0, 0.97, 0.66)},
+		{"id": "04", "name": "Royal Plum", "albedo": "res://fleet/fleety_04.jpg", "trail": Color(0.80, 0.45, 1.0)}],
+	"realtimeuk": [{"id": "01", "name": "Navy Blue"},
+		{"id": "02", "name": "Oxblood", "albedo": "res://newcomers/realtimeuk/realtimeuk_02.jpg", "trail": Color(1.0, 0.24, 0.24)},
+		{"id": "03", "name": "Camel Tan", "albedo": "res://newcomers/realtimeuk/realtimeuk_03.jpg", "trail": Color(1.0, 0.86, 0.68)},
+		{"id": "04", "name": "Dove Grey", "albedo": "res://newcomers/realtimeuk/realtimeuk_04.jpg", "trail": Color(0.80, 0.86, 0.95)}],
+	"sahil": [{"id": "01", "name": "Violet Nebula"},
+		{"id": "02", "name": "Crimson Nebula", "albedo": "res://newcomers/sahil/sahil_02.jpg"},
+		{"id": "03", "name": "Emerald Nebula", "albedo": "res://newcomers/sahil/sahil_03.jpg"},
+		{"id": "04", "name": "Amber Nebula", "albedo": "res://newcomers/sahil/sahil_04.jpg"}],
+}
 const LEDGE := {"skeleton": "skeleton", "prefix": "mixamorig_", "spine": ["Spine", "Spine1"], "neck": ["Neck", "Head"], "out": 0.29, "yaw": 1.35, "catch": 0.3, "climb": 1.2}
 
 static func has(id: String) -> bool:
@@ -52,7 +71,7 @@ static func table(base: Dictionary, kind: String) -> Dictionary:
 			"taunt":
 				var d := part(id, "taunt")
 				if not d.is_empty(): out[id] = d
-			"results": out[id] = "res://newcomers/costume_results.gd" if FIGHTERS[id].has("costumes") else "res://scripts/posed_results.gd"
+			"results": out[id] = "res://newcomers/costume_results.gd" if not costumes(id).is_empty() else "res://scripts/posed_results.gd"
 			"victory":
 				var path := "res://assets/victory/%s_victory_v1.res" % id
 				if ResourceLoader.exists(path): out[id] = path
@@ -61,7 +80,7 @@ static func table(base: Dictionary, kind: String) -> Dictionary:
 # Costumes. Optional per fighter: "costumes": [{"id": "01", "name": "...", and "model": a body on the same skeleton OR
 # "albedo": a texture that recolours this body}, ...]. The first is the default. No entry: one costume, "01", as before.
 static func costumes(id: String) -> Array:
-	return FIGHTERS.get(id, {}).get("costumes", [])
+	return FIGHTERS.get(id, {}).get("costumes", LOOKS.get(id, []))
 
 static func costume(id: String, costume_id: String) -> Dictionary:
 	for look in costumes(id):

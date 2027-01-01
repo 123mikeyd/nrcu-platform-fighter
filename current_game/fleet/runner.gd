@@ -12,15 +12,19 @@ func _build_visuals():
  sk=model.find_children("*","Skeleton3D",true,false)[0]
  # He turns left by mirroring. A double-sided material then lights him inside out (dark blue),
  # so draw front faces only.
+ look=preload("res://newcomers/index.gd").costume(character_id,costume_id)
  for mi in model.find_children("*","MeshInstance3D",true,false):
   for i in mi.mesh.get_surface_count():
    var mat=mi.get_active_material(i)
    if mat is BaseMaterial3D:
-    mat=mat.duplicate();mat.cull_mode=BaseMaterial3D.CULL_BACK;mi.set_surface_override_material(i,mat)
+    mat=mat.duplicate();mat.cull_mode=BaseMaterial3D.CULL_BACK
+    if look.has("albedo") and mat.albedo_texture:mat.albedo_texture=load(look.albedo)
+    mi.set_surface_override_material(i,mat)
  print("rig ",sk.get_bone_count()," ",sk.global_transform," ",sk.get_bone_global_rest(sk.find_bone("LeftHand")))
 # Hooks for a fighter that shares this kit on a body of his own (RealtimeUK): his model and his kick-trail colour.
 func _body()->PackedScene:return preload("res://fleet/fleety.glb")
-func _cloth()->Color:return CLOTH
+func _cloth()->Color:return look.get("trail",CLOTH)
+var look:Dictionary={} # his palette (newcomers/index.gd LOOKS); empty keys mean the original suit
 # The two men share the ground kit and the specials; each has his own five air attacks. A subclass supplies
 # its own data (_load_kit), routing (_air_move), poses (_air_pose) and landing (_air_touchdown).
 func _load_kit()->Dictionary:return JSON.parse_string(FileAccess.get_file_as_string("res://fleet/kit.json"))

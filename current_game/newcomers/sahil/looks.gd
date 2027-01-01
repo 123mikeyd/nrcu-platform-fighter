@@ -3,6 +3,8 @@ extends RefCounted
 # the pieces that style wears. Built once; one style is shown at a time.
 const H := "mixamorig_"
 const LONG := 1.15            # the katana is drawn a little long so it reads from the match camera
+const PALETTES = preload("res://newcomers/sahil/palettes.gd")
+var palette: Dictionary
 var actor
 var sk: Skeleton3D
 var body: MeshInstance3D
@@ -18,24 +20,32 @@ var now := ""
 
 func setup(a) -> void:
 	actor = a
+	palette = PALETTES.of(a.costume_id)
 	sk = a.skeleton
 	body = a.model.find_children("*", "MeshInstance3D", true, false)[0]
 	base_mat = body.get_active_material(0)
+	if palette.albedo != "":
+		base_mat = base_mat.duplicate()
+		(base_mat as BaseMaterial3D).albedo_texture = load(palette.albedo)
 	body.mesh = _with_rest(body.mesh)
 	body.set_surface_override_material(0, base_mat)
 	var tex: Texture2D = (base_mat as BaseMaterial3D).albedo_texture
 	var pen := ShaderMaterial.new(); pen.shader = preload("res://newcomers/sahil/outline.gdshader")
 	mats.ink = _shader("res://newcomers/sahil/ink.gdshader", tex, 0)
 	mats.ink.next_pass = pen
+	mats.ink.set_shader_parameter("wash_color", _rgb(palette.wash))
 	mats.samurai = _shader("res://newcomers/sahil/armour.gdshader", tex, 0)
 	mats.mecha = _shader("res://newcomers/sahil/armour.gdshader", tex, 1)
+	for m in [mats.samurai, mats.mecha]:
+		m.set_shader_parameter("silk_color", _rgb(palette.silk)); m.set_shader_parameter("neon_color", _rgb(palette.neon))
+		m.set_shader_parameter("night_color", _rgb(palette.night)); m.set_shader_parameter("dawn_color", _rgb(palette.dawn))
 	# Chibi: his own colours turned up and held in a thick toy outline.
 	var toy := (base_mat as BaseMaterial3D).duplicate() as BaseMaterial3D
-	toy.albedo_color = Color(1.45, 1.35, 1.6)
+	toy.albedo_color = palette.toy
 	toy.roughness = 1.0
 	var rim := ShaderMaterial.new(); rim.shader = preload("res://newcomers/sahil/outline.gdshader")
 	rim.set_shader_parameter("grow", 0.034)
-	rim.set_shader_parameter("color", Color(0.10, 0.04, 0.2))
+	rim.set_shader_parameter("color", palette.rim)
 	toy.next_pass = rim
 	mats.chibi = toy
 	_build_samurai()
@@ -57,6 +67,8 @@ func _with_rest(mesh: Mesh) -> ArrayMesh:
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
 		out.surface_set_material(s, mesh.surface_get_material(s))
 	return out
+
+static func _rgb(c: Color) -> Vector3: return Vector3(c.r, c.g, c.b)      # as written, like the shader's own literals
 
 func _shader(path: String, tex: Texture2D, kind: int) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
@@ -111,7 +123,7 @@ func _rod(parent: Node3D, radius: float, length: float, at: Vector3, mat: Materi
 func _build_samurai() -> void:
 	var lacquer := solid(Color(0.035, 0.03, 0.045), 0.3, 0.2)
 	var gold := solid(Color(0.86, 0.60, 0.17), 0.9, 0.3, Color(0.86, 0.6, 0.17), 0.22)
-	var wrap := solid(Color(0.22, 0.08, 0.42), 0.0, 0.6)
+	var wrap := solid((palette.silk as Color).lightened(0.06), 0.0, 0.6)
 	# Sode: four laced plates hanging over each upper arm.
 	for side in [1.0, -1.0]:
 		var name := "Left" if side > 0.0 else "Right"
@@ -147,7 +159,7 @@ func _build_samurai() -> void:
 	for k in [-0.07, 0.02, 0.11]: _box(sword, Vector3(0.04, 0.02, 0.046), Vector3(0, k, 0), gold)
 	_rod(sword, 0.055, 0.014, Vector3(0, 0.155, 0), gold)
 	var steel := solid(Color(0.92, 0.94, 1.0), 0.35, 0.18, Color(0.80, 0.78, 1.0), 0.9)
-	var edge := solid(Color(0.85, 0.6, 1.0), 0.0, 0.3, Color(0.78, 0.45, 1.0), 3.0)
+	var edge := solid((palette.accent as Color).lightened(0.2), 0.0, 0.3, palette.accent, 3.0)
 	_box(sword, Vector3(0.014, 0.44, 0.040), Vector3(0, 0.38, 0), steel)
 	_box(sword, Vector3(0.014, 0.40, 0.036), Vector3(0, 0.79, -0.012), steel, Basis(Vector3.RIGHT, -0.06))
 	_box(sword, Vector3(0.018, 0.44, 0.012), Vector3(0, 0.38, 0.022), edge)
@@ -213,11 +225,12 @@ func _build_mecha() -> void:
 	var plate := solid(Color(0.24, 0.26, 0.34), 0.35, 0.42)
 	var bright := solid(Color(0.50, 0.53, 0.62), 0.4, 0.34)
 	var dark := solid(Color(0.06, 0.065, 0.095), 0.3, 0.5)
-	var neon := solid(Color(0.55, 0.22, 1.0), 0.0, 0.5, Color(0.55, 0.22, 1.0), 3.0)
-	var lit := solid(Color(0.55, 0.22, 1.0), 0.0, 0.5, Color(0.62, 0.3, 1.0), 1.6)
+	var neon := solid(palette.neon, 0.0, 0.5, palette.neon, 3.0)
+	var lit := solid(palette.neon, 0.0, 0.5, (palette.neon as Color).lightened(0.08), 1.6)
+	var paint := solid(palette.paint, 0.2, 0.42)      # the plates that carry his palette: chest, shoulders, gauntlets, hips, knees, toes
 	# ---- chest, collar, back and the pack: all ride the upper spine ----
 	var chest := _group("mecha", "Spine2")
-	_slab(chest, Vector3(0.46, 0.18, 0.11), Vector3(0, 1.355, 0.215), plate, Basis.IDENTITY, Vector2(0.80, 0.70), Vector2(0, -0.02))
+	_slab(chest, Vector3(0.46, 0.18, 0.11), Vector3(0, 1.355, 0.215), paint, Basis.IDENTITY, Vector2(0.80, 0.70), Vector2(0, -0.02))
 	_slab(chest, Vector3(0.36, 0.13, 0.09), Vector3(0, 1.205, 0.228), plate, Basis.IDENTITY, Vector2(1.22, 1.08))
 	_slab(chest, Vector3(0.13, 0.17, 0.035), Vector3(0, 1.335, 0.283), bright, Basis.IDENTITY, Vector2(0.8, 1.0))
 	for turn in [0.78, -0.78]: _box(chest, Vector3(0.115, 0.024, 0.02), Vector3(0, 1.335, 0.303), neon, Basis(Vector3.BACK, turn))
@@ -246,7 +259,7 @@ func _build_mecha() -> void:
 		_prism(pod, 0.066, 0.104, 0.11, Vector3(0, -0.255, 0), bright, Basis.IDENTITY, 10)      # the nozzle bell
 		_prism(pod, 0.09, 0.09, 0.024, Vector3(0, -0.19, 0), neon, Basis.IDENTITY, 10)
 		_prism(pod, 0.05, 0.08, 0.012, Vector3(0, -0.312, 0), lit, Basis.IDENTITY, 10)             # the throat glows faintly; flame only in the boost
-		_slab(pod, Vector3(0.02, 0.30, 0.12), Vector3(0.0, 0.0, -0.125), plate, Basis.IDENTITY, Vector2(1.0, 0.4), Vector2(0, 0.035))
+		_slab(pod, Vector3(0.02, 0.30, 0.12), Vector3(0.0, 0.0, -0.125), paint, Basis.IDENTITY, Vector2(1.0, 0.4), Vector2(0, 0.035))
 		var jet := Node3D.new(); jet.position = Vector3(0, -0.30, 0); jet.visible = false; pod.add_child(jet)
 		var fire := StandardMaterial3D.new()
 		fire.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; fire.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -268,7 +281,7 @@ func _build_mecha() -> void:
 	_slab(hips, Vector3(0.17, 0.10, 0.05), Vector3(0, 0.945, 0.25), bright, Basis.IDENTITY, Vector2(1.25, 1.0))
 	_box(hips, Vector3(0.09, 0.02, 0.02), Vector3(0, 0.945, 0.28), neon)
 	for x in [-1.0, 1.0]:
-		_slab(hips, Vector3(0.05, 0.25, 0.25), Vector3(x * 0.285, 0.81, 0.01), plate, Basis(Vector3.BACK, x * 0.1), Vector2(1.0, 1.2))
+		_slab(hips, Vector3(0.05, 0.25, 0.25), Vector3(x * 0.285, 0.81, 0.01), paint, Basis(Vector3.BACK, x * 0.1), Vector2(1.0, 1.2))
 		_box(hips, Vector3(0.02, 0.16, 0.02), Vector3(x * 0.315, 0.80, 0.01), lit, Basis(Vector3.BACK, x * 0.1))
 	_slab(hips, Vector3(0.30, 0.15, 0.045), Vector3(0, 0.86, -0.225), plate, Basis.IDENTITY, Vector2(1.15, 1.0))
 	# ---- arms ----
@@ -277,7 +290,7 @@ func _build_mecha() -> void:
 		var hint := Vector3(side * 0.45, 0.89, 0.0)
 		var g := _group("mecha", name + "Arm", name + "ForeArm", hint)
 		var f := frame(_rest_at(name + "Arm"), _rest_at(name + "ForeArm"), hint)
-		_on_limb(g, f, Vector3(0.33, 0.25, 0.09), Vector3(0.035, 0.152, 0.0), bright, Vector2(0.8, 1.0))
+		_on_limb(g, f, Vector3(0.33, 0.25, 0.09), Vector3(0.035, 0.152, 0.0), paint, Vector2(0.8, 1.0))
 		_on_limb(g, f, Vector3(0.20, 0.16, 0.045), Vector3(-0.005, 0.218, 0.0), plate, Vector2(0.78, 1.0))
 		_on_limb(g, f, Vector3(0.335, 0.022, 0.03), Vector3(0.165, 0.118, 0.0), neon)
 		for across in [-0.17, 0.17]: _on_limb(g, f, Vector3(0.04, 0.22, 0.14), Vector3(0.05, 0.072, across), plate, Vector2(1.0, 0.7))
@@ -287,7 +300,7 @@ func _build_mecha() -> void:
 		var w := _group("mecha", name + "ForeArm", name + "Hand", hint2)
 		var f2 := frame(_rest_at(name + "ForeArm"), _rest_at(name + "Hand"), hint2)
 		_on_limb(w, f2, Vector3(0.205, 0.23, 0.205), Vector3(0.135, 0.0, 0.0), plate, Vector2(0.84, 0.84))
-		_on_limb(w, f2, Vector3(0.15, 0.19, 0.04), Vector3(0.135, 0.115, 0.0), bright, Vector2(0.8, 1.0))
+		_on_limb(w, f2, Vector3(0.15, 0.19, 0.04), Vector3(0.135, 0.115, 0.0), paint, Vector2(0.8, 1.0))
 		_on_limb(w, f2, Vector3(0.03, 0.15, 0.02), Vector3(0.135, 0.142, 0.0), neon)
 		_on_limb(w, f2, Vector3(0.17, 0.075, 0.07), Vector3(0.30, 0.05, 0.0), bright, Vector2(0.9, 0.8))
 	# ---- legs: knee cap, shin guard and boot plates ride the shin and foot bones ----
@@ -295,12 +308,12 @@ func _build_mecha() -> void:
 		var name := "Left" if side > 0.0 else "Right"
 		var thigh := _group("mecha", name + "UpLeg")
 		var ft := frame(_rest_at(name + "UpLeg"), _rest_at(name + "Leg"), Vector3.BACK)
-		_on_limb(thigh, ft, Vector3(0.15, 0.19, 0.05), Vector3(0.25, 0.128, 0.0), plate, Vector2(0.85, 1.0))
+		_on_limb(thigh, ft, Vector3(0.15, 0.19, 0.05), Vector3(0.25, 0.128, 0.0), paint, Vector2(0.85, 1.0))
 		_on_limb(thigh, ft, Vector3(0.09, 0.016, 0.02), Vector3(0.20, 0.158, 0.0), lit)
 		_on_limb(thigh, ft, Vector3(0.045, 0.19, 0.15), Vector3(0.25, 0.01, side * -0.118), plate, Vector2(1.0, 0.8))
 		var shin := _group("mecha", name + "Leg")
 		var f := frame(_rest_at(name + "Leg"), _rest_at(name + "Foot"), Vector3.BACK)
-		_on_limb(shin, f, Vector3(0.16, 0.14, 0.07), Vector3(0.0, 0.135, 0.0), bright, Vector2(0.85, 0.7), Vector2(0, -0.012))
+		_on_limb(shin, f, Vector3(0.16, 0.14, 0.07), Vector3(0.0, 0.135, 0.0), paint, Vector2(0.85, 0.7), Vector2(0, -0.012))
 		_on_limb(shin, f, Vector3(0.17, 0.25, 0.065), Vector3(0.185, 0.125, 0.0), plate, Vector2(0.72, 0.8))
 		_on_limb(shin, f, Vector3(0.022, 0.19, 0.02), Vector3(0.185, 0.162, 0.0), neon)
 		for across in [-0.108, 0.108]: _on_limb(shin, f, Vector3(0.04, 0.23, 0.17), Vector3(0.18, 0.01, across), plate, Vector2(1.0, 0.75))
@@ -308,7 +321,7 @@ func _build_mecha() -> void:
 		var boot := _group("mecha", name + "Foot")
 		var foot := _rest_at(name + "Foot")
 		_slab(boot, Vector3(0.18, 0.075, 0.215), Vector3(foot.x, 0.155, foot.z + 0.012), plate, Basis.IDENTITY, Vector2(0.9, 0.9))
-		_slab(boot, Vector3(0.165, 0.08, 0.18), Vector3(foot.x + side * 0.02, 0.062, 0.105), bright, Basis.IDENTITY, Vector2(0.82, 0.72), Vector2(0, -0.02))
+		_slab(boot, Vector3(0.165, 0.08, 0.18), Vector3(foot.x + side * 0.02, 0.062, 0.105), paint, Basis.IDENTITY, Vector2(0.82, 0.72), Vector2(0, -0.02))
 		_box(boot, Vector3(0.12, 0.018, 0.02), Vector3(foot.x + side * 0.02, 0.085, 0.192), neon)
 
 # ---------------- each frame ----------------

@@ -7,6 +7,10 @@ uniform sampler2D tex : source_color, filter_linear_mipmap;
 uniform int kind = 0;
 uniform float clock = 0.0;
 uniform float surge = 0.0;      // mecha seams flare while the thrusters fire
+uniform vec3 silk_color = vec3(0.17, 0.06, 0.34);
+uniform vec3 neon_color = vec3(0.55, 0.22, 1.0);
+uniform vec3 night_color = vec3(0.035, 0.02, 0.09);
+uniform vec3 dawn_color = vec3(0.13, 0.05, 0.30);
 varying vec3 rest;
 
 void vertex() {
@@ -31,7 +35,7 @@ void fragment() {
 	if (kind == 0) {
 		vec3 lacquer = vec3(0.022, 0.020, 0.028);
 		vec3 gold = vec3(0.86, 0.60, 0.17);
-		vec3 silk = vec3(0.17, 0.06, 0.34);
+		vec3 silk = silk_color;
 		float row; float lace;
 		if (arm > 0.5) { row = fract(along / 0.085); lace = step(row, 0.13); }
 		else if (rest.y > 0.98) { row = fract(rest.y / 0.085); lace = step(row, 0.13); }
@@ -47,12 +51,12 @@ void fragment() {
 		vec3 suit = vec3(0.022, 0.024, 0.036);
 		float tail = step(rest.y, 0.97) * smoothstep(0.50, 0.54, rest.y) * (1.0 - arm);      // the coat below the belt
 		float ribs = (1.0 - tail) * step(0.55, fract(rest.y * 24.0));                           // ribbed flex fabric at the joints
-		vec3 cosmos = mix(vec3(0.035, 0.02, 0.09), vec3(0.13, 0.05, 0.30), hash(floor(rest * 6.0)));
+		vec3 cosmos = mix(night_color, dawn_color, hash(floor(rest * 6.0)));
 		float star = step(0.975, hash(floor(rest * 46.0)));
 		col = mix(suit * mix(1.0, 1.9, ribs), cosmos, tail);
 		metal = 0.1; rough = mix(0.75, 0.5, tail);
 		float pulse = 0.8 + 0.2 * sin(clock * 9.0);
-		glow = vec3(0.55, 0.22, 1.0) * tail * star * (1.6 * pulse + 3.0 * surge);
+		glow = neon_color * tail * star * (1.6 * pulse + 3.0 * surge);
 	}
 	ALBEDO = mix(col, c, face);
 	METALLIC = mix(metal, 0.0, face);

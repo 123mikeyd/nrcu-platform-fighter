@@ -35,7 +35,7 @@ func run() -> void:
 	check(config.costume_ids("gottz") == ["01", "02"] and config.default_costume("gottz") == "01" and config.valid_costume("gottz", "02") and not config.valid_costume("gottz", "03"), "two costumes, 01 the default: %s" % [config.costume_ids("gottz")])
 	check(config.costume_name("gottz", "01") == "Street Rider" and config.costume_name("gottz", "02") == "Padded Jacket", "costume names: %s, %s" % [config.costume_name("gottz", "01"), config.costume_name("gottz", "02")])
 	check(ResourceLoader.exists(config.costume_portrait("gottz", "01")) and ResourceLoader.exists(config.costume_portrait("gottz", "02")), "both costume previews exist")
-	check(config.costume_ids("nous_girl") == ["01"] and config.costume_name("nous_girl", "01") == "Original" and index.costumes("nous_girl").is_empty() and config.costume_ids("teknium").size() == 4, "fighters with no costumes entry answer as before")
+	check(config.costume_ids("adolan") == ["01"] and config.costume_name("adolan", "01") == "Original" and index.costumes("adolan").is_empty() and config.costume_ids("teknium").size() == 4, "fighters with no costumes entry answer as before")
 	# ---- both bodies stand on one skeleton ----
 	var bodies := []; var scenes := []
 	for look in index.costumes("gottz"):

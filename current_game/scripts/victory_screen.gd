@@ -25,9 +25,9 @@ const OWN_VISUALS := {
 	"ggb": "res://scripts/ggb_visual.gd",
 	"bobo": "res://scripts/bobo_visual.gd",
 	"ice_mage": "res://scripts/ice_mage_visual.gd",
-	"fleety": "res://scripts/posed_results.gd",
+	"fleety": "res://newcomers/costume_results.gd",
 	"quark": "res://scripts/posed_results.gd",
-	"nous_girl": "res://scripts/posed_results.gd",
+	"nous_girl": "res://newcomers/costume_results.gd",
 	"mephisto": "res://scripts/posed_results.gd",
 	"flownium": "res://flownium/results.gd",   # his own fighter; the entry's costume is the stage he finished in
 }

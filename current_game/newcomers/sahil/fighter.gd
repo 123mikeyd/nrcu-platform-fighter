@@ -12,6 +12,7 @@ const LIGHT_HIT := 9.0         # mecha plating shrugs off one hit weaker than th
 const SMALL := 0.42            # chibi body size
 const BIG_HEAD := 3.2
 const VIOLET := Color("bf79ff")
+var tint := VIOLET      # his palette's accent; replaces VIOLET everywhere he draws
 const INK := Color(0.03, 0.03, 0.05)
 const PAPER := Color(0.97, 0.95, 0.90)
 # speed on foot, damage of F attacks, how far hits send him
@@ -71,7 +72,8 @@ func _setup_poses() -> void:
 		for y in [-width, width]: edge.surface_add_vertex(Vector3(point.x, 1.661 + y, point.y))
 	edge.surface_end()
 	visor.mesh = edge
-	visor.material_override = FX.material(VIOLET, false)
+	tint = LOOKS.PALETTES.of(costume_id).accent
+	visor.material_override = FX.material(tint, false)
 	visor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	skeleton.add_child(visor)
 	looks = LOOKS.new()
@@ -88,7 +90,7 @@ func set_form(next: String, announce := true) -> void:
 	form_left = STYLE_TIME if next != "" else 0.0
 	plating = next == "mecha"
 	sword_out = false
-	accent = STYLE[next].color
+	accent = style_color(next)
 	accent2 = accent.lightened(0.5)
 	kit.slots = base_slots.duplicate()
 	if next != "": kit.slots.merge(kit.forms[next].slots, true)
@@ -110,7 +112,7 @@ func _fit_body(small: bool) -> void:
 
 func _announce(style: String, leaving: bool) -> void:
 	var mid := global_position + Vector3(0, 0.9 * size + 0.1, 0.3)
-	var c: Color = STYLE[style].color
+	var c: Color = style_color(style)
 	var k := 0.6 if leaving else 1.0
 	match style:
 		"ink":          # pen strokes flung outward
@@ -171,7 +173,7 @@ func _kit_tick(dt: float) -> void:
 	if look != worn:
 		worn = look
 		looks.show(look)
-		if look != form or form == "": fx.ring(global_position + Vector3(0, 0.9, 0.3), 0.3, 0.9, 0.2, STYLE[look].color if look != "ink" else VIOLET)
+		if look != form or form == "": fx.ring(global_position + Vector3(0, 0.9, 0.3), 0.3, 0.9, 0.2, style_color(look) if look != "ink" else tint)
 	size = move_toward(size, SMALL if worn == "chibi" else 1.0, dt * 8.0)
 	if move_name != "Samurai Draw": _stop_passing(false)
 	var d := normal()
@@ -338,7 +340,7 @@ func _show_tag() -> void:
 	if tag == null: return
 	tag.visible = form != ""
 	if form == "": return
-	var c: Color = STYLE[form].color
+	var c: Color = style_color(form)
 	var paper := form == "ink"
 	tag_name.text = STYLE[form].name
 	tag_name.modulate = INK if paper else c
@@ -553,7 +555,7 @@ func hit_capsule(from: Vector3, to: Vector3, radius: float, damage: float, push:
 			var before: float = target.damage_percent
 			# The game's shared hit spark takes the fighter's colour: each style gets its own, ink gets none.
 			var own := body_color
-			body_color = SPARK[form]
+			body_color = SPARK[form] if form != "" else tint
 			BODY.deliver_capsule(target, damage, Vector3(toward, lift, 0), push, shape, pair[1], pair[0], self)
 			body_color = own
 			_mark_hit(pair[0].lerp(pair[1], 0.5))
@@ -596,11 +598,11 @@ func _tick_special(_dt: float) -> void:
 				origin_at = global_position
 				velocity = Vector3(facing * float(v.drift), float(v.rise), 0)
 				SOUND.play(self, "sound_wave", -14 if sketching else -9)
-				fx.ring(global_position + Vector3.UP * .06, .2, 0.7 if sketching else 1.2, .3, VIOLET if sketching else Color(1.0, 0.7, 0.3), true)
+				fx.ring(global_position + Vector3.UP * .06, .2, 0.7 if sketching else 1.2, .3, tint if sketching else Color(1.0, 0.7, 0.3), true)
 				fx.dust(global_position, 0.0, 6)
 			"Chibi Pop":
 				if is_grounded(): velocity.y = float(kit.pop.hop)
-				if sketching: fx.ring(global_position + Vector3(0, 0.6, 0.3), 0.15, 0.6, 0.2, VIOLET)
+				if sketching: fx.ring(global_position + Vector3(0, 0.6, 0.3), 0.15, 0.6, 0.2, tint)
 	var weak := SKETCH if sketching else 1.0
 	match move_name:
 		"Ink Stroke":
@@ -611,7 +613,7 @@ func _tick_special(_dt: float) -> void:
 				if sketching:       # a thin pencil line where the brush stroke would be
 					var thin := QuadMesh.new(); thin.size = Vector2(1.0, 0.045)
 					line.mesh = thin
-					line.material_override = FX.material(VIOLET, false)
+					line.material_override = FX.material(tint, false)
 					line.transform = Transform3D(Basis(Vector3.BACK, -0.9 * facing), Vector3(0, 0, 0.3))
 				else:
 					line.mesh = brush()
@@ -624,7 +626,7 @@ func _tick_special(_dt: float) -> void:
 				shot.drawing = glyph
 				get_parent().add_child(shot)
 				shot.global_position = Vector3(global_position.x + .75 * facing, global_position.y + 1.0 * size + 0.05, 0)
-				if sketching: fx.streak(global_position + Vector3(-.1 * facing, 1.75, .3), global_position + Vector3(.95 * facing, 0.75, .3), .03, .22, VIOLET)
+				if sketching: fx.streak(global_position + Vector3(-.1 * facing, 1.75, .3), global_position + Vector3(.95 * facing, 0.75, .3), .03, .22, tint)
 				else: _draw(global_position + Vector3(-.1 * facing, 1.75, 0), global_position + Vector3(.95 * facing, 0.75, 0), .2, .22)
 				SOUND.play(self, "swing_heavy", -16 if sketching else -10)
 		"Samurai Draw":
@@ -646,7 +648,7 @@ func _tick_special(_dt: float) -> void:
 					if other != self and other is CharacterBody3D and not other in passing:
 						passing.append(other)
 						add_collision_exception_with(other); other.add_collision_exception_with(self)
-				fx.ribbon_point(_flat(bone_at("RightHand")) + Vector3(0, 0, .3), _flat(looks.tip()) + Vector3(0, 0, .3), VIOLET if sketching else accent, .04 if sketching else .16)
+				fx.ribbon_point(_flat(bone_at("RightHand")) + Vector3(0, 0, .3), _flat(looks.tip()) + Vector3(0, 0, .3), tint if sketching else accent, .04 if sketching else .16)
 				# Whoever he has passed is cut as he goes by, and is thrown back the way he came.
 				var here := global_position + Vector3(0, 0.95, 0)
 				hit_capsule(Vector3(origin_at.x, here.y, 0), here, .45, float(v.damage) * weak, float(v.push) * weak, float(v.lift), -move_heading)
@@ -659,7 +661,7 @@ func _tick_special(_dt: float) -> void:
 				var v: Dictionary = kit.boost
 				hit_capsule(origin_at + Vector3.UP * .6, global_position + Vector3.UP * 1.33, 1.02, float(v.damage) * weak, float(v.push) * weak, float(v.lift), facing, true)
 				if sketching:       # no thrusters to fire: two pencil lines under his boots
-					for side in [-0.12, 0.12]: fx.streak(global_position + Vector3(side, 0.05, 0.3), global_position + Vector3(side, -0.45, 0.3), 0.025, 0.12, VIOLET)
+					for side in [-0.12, 0.12]: fx.streak(global_position + Vector3(side, 0.05, 0.3), global_position + Vector3(side, -0.45, 0.3), 0.025, 0.12, tint)
 		"Chibi Pop":
 			if move_beat == 0 and move_clock < .2:
 				var v: Dictionary = kit.pop
@@ -674,3 +676,5 @@ func _stop_passing(now: bool) -> void:
 		if is_instance_valid(other):
 			remove_collision_exception_with(other); other.remove_collision_exception_with(self)
 		passing.remove_at(i)
+
+func style_color(style: String) -> Color: return tint if style == "" else STYLE[style].color

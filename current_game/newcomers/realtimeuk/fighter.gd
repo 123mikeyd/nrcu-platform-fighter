@@ -16,7 +16,7 @@ var joined := 1.0                      # the left hand clasped over it
 var tall := 1.0                        # straight back, chin level
 
 func _body() -> PackedScene: return BODY
-func _cloth() -> Color: return NAVY
+func _cloth() -> Color: return look.get("trail", NAVY)
 
 # His own five air attacks (airs.json) in place of Fleety's; the ground kit and the specials are Fleety's.
 func _load_kit() -> Dictionary:
