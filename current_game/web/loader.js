@@ -52,20 +52,44 @@ async function decode(row){
  const body=new Response(bytes).body.pipeThrough(new DecompressionStream('gzip'));
  const b=await new Response(body).arrayBuffer();
  if(!row[3]){if(b.byteLength!==row[2])throw Error('Incorrect block size');return new Uint8Array(b)}
- const src=new Uint8Array(b), n=src.length/2, out=new Float32Array(n);
+ const mode=row[3], normals=mode===4||mode===5;
+ if(!Number.isInteger(mode)||mode<1||mode>5||b.byteLength%2||b.byteLength*(normals?1:2)!==row[2])throw Error('Invalid animation block');
+ const src=new Uint8Array(b), n=src.length/2;
+ if(mode!==1){
+  const stride=mode%2?49152:24576;
+  const words=new Int16Array(n);
+  for(let i=0;i<n;i++){
+   const z=src[i]|src[i+n]<<8;
+   words[i]=((z>>>1)^-(z&1))+(i<stride?0:words[i-stride]);
+  }
+  if(normals)return new Uint8Array(words.buffer);
+  const coords=new Float32Array(n);
+  for(let i=0;i<n;i++)coords[i]=words[i]===-32768?-0:words[i]/1024;
+  return new Uint8Array(coords.buffer);
+ }
+ const out=new Float32Array(n);
  for(let i=0;i<n;i++){
   const q=((src[i]|src[i+n]<<8)<<16)>>16;
   out[i]=q===-32768?-0:q/1024;
  }
  return new Uint8Array(out.buffer);
 }
+// Godot may defer progress until WASM starts, even while most of the PCK is downloading.
+const unpackedTotal=all.reduce((sum,row)=>sum+row[2],0);
+let delivered=0;
+function updateLoad(current,max){
+   if(!max||fatal||Math.floor(current/max*100)<=Number(by('play').dataset.pct||-1))return;by('play').dataset.pct=Math.floor(current/max*100);by('amount').textContent=current>=max?'Starting…':(store&&!ephemeral?'Saving game data locally':'Session only');
+   by('meter').value=current/max;by('play').querySelector('strong').textContent=Math.floor(current/max*100)+'%';
+   by('status').textContent=current>=max?'Starting the engine…':`${(fetched/1e6).toFixed(1)} MB downloaded · ${(reused/1e6).toFixed(1)} MB reused${ephemeral?' · Storage full; remaining files are temporary':''}`;
+}
 function packageResponse(name){
  const rows=files[name], queue=[];let i=0;
  return new Response(new ReadableStream({async pull(c){
-  while(queue.length<4&&i<rows.length&&!fatal)queue.push(decode(rows[i++]).catch(error=>({error})));
+  while(queue.length<6&&i<rows.length&&!fatal)queue.push(decode(rows[i++]).catch(error=>({error})));
   if(!queue.length){c.close();return}
   const chunk=await queue.shift();
   if(chunk.error){fatal=true;showError(chunk.error);c.error(chunk.error);return}
+  delivered+=chunk.byteLength;updateLoad(delivered,unpackedTotal);
   c.enqueue(chunk);
  }}),{headers:{'Content-Type':name.endsWith('wasm')?'application/wasm':'application/octet-stream','Content-Length':String(config.fileSizes[name])}});
 }
@@ -85,11 +109,7 @@ async function launch(){
    if(files[name]&&url.href===new URL(name,location.href).href)return Promise.resolve(packageResponse(name));
    return nativeFetch(input,opts);
   };
-  await engine.startGame({canvas:by('canvas'),onProgress:(current,max)=>{
-   if(!max||fatal||Math.floor(current/max*100)===Number(by('play').dataset.pct))return;by('play').dataset.pct=Math.floor(current/max*100);by('amount').textContent=current>=max?'Starting…':(store&&!ephemeral?'Saving game data locally':'Session only');
-   by('meter').value=current/max;by('play').querySelector('strong').textContent=Math.floor(current/max*100)+'%';
-   by('status').textContent=current>=max?'Starting the engine…':`${(fetched/1e6).toFixed(1)} MB downloaded · ${(reused/1e6).toFixed(1)} MB reused${ephemeral?' · Storage full; remaining files are temporary':''}`;
-  }});
+  await engine.startGame({canvas:by('canvas')});
   window.fetch=nativeFetch;loadingGuide.stop();by('gate').hidden=true;document.body.classList.add('running');by('canvas').focus();
   if(store&&!ephemeral&&saved===total){for(const req of await store.keys()){if(!budget.has(req.url.split('/').pop()))await store.delete(req)}}
  }catch(e){window.fetch=nativeFetch;showError(e)}

@@ -12,7 +12,7 @@ def ranges(f):
     items=[]
     for _ in range(uint()):
         name=f.read(uint()).rstrip(b'\0'); offset,size=struct.unpack('<QQ',f.read(16));f.read(20)
-        if size>=BLOCK//2: items.append((base+offset,size,name.endswith(b'positions.bin')))
+        if size>=BLOCK//2: items.append((base+offset,size,1 if name.endswith(b'positions.bin') else (2 if name.endswith(b'normals.bin') else 0)))
     cursor=0
     for start,size,pose in sorted(items):
         if start<cursor: continue
@@ -27,12 +27,32 @@ def build(src,dst):
         p,start,n,pose=task
         with p.open('rb') as f: f.seek(start);raw=f.read(n)
         data=raw; codec=0
-        if pose:
+        if pose == 1:
             a=np.frombuffer(raw,dtype='<f4');q=(a*1024).astype('<i2');q[(a==0)&np.signbit(a)]=-32768
             exact=q.astype('<f4')/1024;exact[q==-32768]=-0.0
             if exact.tobytes()==raw:
                 data=q.view('u1').reshape(-1,2).T.tobytes();codec=1
-        blob=gzip.compress(data,compresslevel=4,mtime=0)
+        # Animation atlases store 8192 or 16384 XYZ samples per frame. Predict each
+        # 16-bit word from the preceding frame within this block; no dependency on
+        # earlier downloads. Preserve the exact bit patterns, including negative zero.
+        if (codec == 1 or pose == 2) and n >= 196608:
+            words = q.view('<u2') if codec else np.frombuffer(raw,dtype='<u2')
+            # Pick the better temporal predictor on a small sample, then check the
+            # actual compressed size against the original fallback representation.
+            def predict(a, stride):
+                delta=a.copy()
+                delta[stride:] -= a[:-stride]
+                zig=(delta << 1) ^ (0-(delta >> 15))
+                return zig.view('u1').reshape(-1,2).T.tobytes()
+            stride=min((24576,49152),key=lambda k: len(gzip.compress(predict(words[:147456],k),1,mtime=0)))
+            candidate=gzip.compress(predict(words,stride),compresslevel=4,mtime=0)
+            blob=gzip.compress(data,compresslevel=4,mtime=0)
+            if len(candidate)<len(blob):
+                # 2/3: positions; 4/5: normal words. Odd variants use the longer stride.
+                codec=(2 if codec else 4)+int(stride==49152)
+                blob=candidate
+        else:
+            blob=gzip.compress(data,compresslevel=4,mtime=0)
         key=hashlib.sha256(blob).hexdigest();(blocks/key).write_bytes(blob)
         return [key,len(blob),n,codec]
     manifest={}
