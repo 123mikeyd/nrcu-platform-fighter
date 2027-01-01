@@ -8,7 +8,7 @@ const loadingGuide = (() => {
    ['Six Piece (six presses)','Shake; running: Shoulder Check','Beg','Bark'],['Super Doge Punch','Flying Tackle','Flame Uppercut','Tyson Counter'],['Roll Over','Forward: Catch; back: Dig','Snap','Sit']],
   ['ggb','GGB','Use a gust to push the opponent back, or take off with Wing Rise.',
    ['Double Chomp','Short Sting','Gummy Uppercut','Jelly Sweep'],['Sticky Goo','Wing Gust','Wing Rise / Flip / Dive','Steel Form'],['Gummy Spin','Short Sting','Bump','Stinger']],
-  ['turbofit','Sovthpaw / TurboFit','Tap Attack for jab, elbow, then headbutt. Run forward into Attack for Pit Check.',
+  ['turbofit','Sovthpaw','Tap Attack for jab, elbow, then headbutt. Run forward into Attack for Pit Check.',
    ['Jab string','Guitar Swing','Rising guitar swing','Goalkeeper Kick'],['Power Chord','Sound Wave','Snapline','Sound Orb'],['Air Kick','Superman Punch','Backflip Kick','Down Kick']],
   ['don_v2','Don Piedro','Hold Down + Special to fill the Power Level bar. Special fires at once, sized by the bar, and empties it: Spirit Bomb on the ground, Final Flash in the air.',
    ['Chest Chops (hold)','Ki Palm; running: Lariat','Headbutt','Bear Trap'],['Ground: Spirit Bomb; air: Final Flash','RKO','Blast Off','Power Up (hold)'],['Burst','Forward: Double Axe Handle; back: Hip Attack','Press','Diving Elbow']],

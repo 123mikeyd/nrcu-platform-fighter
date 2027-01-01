@@ -56,9 +56,9 @@ A gifted, magical gummy bee — translucent green, clear wings, curled antennae,
 
 ---
 
-<img src="images/roster/turbofit.png" align="left" height="260" alt="TurboFit">
+<img src="images/roster/turbofit.png" align="left" height="260" alt="Sovthpaw">
 
-### 🎸 Sovthpaw (TurboFit) — The Quiet Riff
+### 🎸 Sovthpaw — The Quiet Riff
 *"…turn it up."*
 
 A rock-and-roll dude and a single father — the NRCU fighter version of Sovthpaw. Long messy hair, dark shades, punk/grunge fit, guitar on his back. Kinda soft-spoken for a guy who lives for the mosh pit… until the chord drops.
@@ -371,4 +371,4 @@ CoffeeBlender likes coffee. They get student discounts because they’re a stude
 
 ---
 
-<sub>VS portrait art for TurboFit, Doge Man, GGB and Witcheer by [Arts Bro](https://github.com/realartsbro).</sub>
+<sub>VS portrait art for Sovthpaw, Doge Man, GGB and Witcheer by [Arts Bro](https://github.com/realartsbro).</sub>

@@ -61,7 +61,7 @@ G Sticky Goo · ↔+G Wing Gust (no damage)
 ↑+G Wing Rise / flip / dive / ripple  
 ↓+G Steel Form: 3s, 40% resist; any hit breaks
 
-### Sovthpaw (TurboFit)
+### Sovthpaw
 
 F Jab, elbow, headbutt (press 3×)  
 ↔+F Guitar Swing · run ↔+F Pit Check  
