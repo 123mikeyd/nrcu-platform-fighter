@@ -24,3 +24,4 @@ Arguments: `blender -b --factory-startup -P <tool> -- <id>.json <source folder> 
 | user123321 | user123321_apose | variants/user123321_rig_fighter.py |
 | doge_v2 | dogeman | variants/doge_don_rig_fighter.py |
 | don_v2 | don_piedro | variants/doge_don_rig_fighter.py |
+| fleety costume 05 (`fleet/fleety_05.glb`) | fleety_anime | variants/fleety_costume_on_fleety.py, arguments `-- <fleet/fleety.glb> <source folder> <out.glb>` (no JSON: the mesh is fitted onto Fleety's own armature); select picture: variants/fleety_costume_render_select.py |

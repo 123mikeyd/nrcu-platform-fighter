@@ -8,11 +8,11 @@ var model:Node3D
 func _build_visuals():
  super()
  for part in _visual_root.get_children(): part.free()
- model=_body().instantiate();_visual_root.add_child(model)
+ look=preload("res://newcomers/index.gd").costume(character_id,costume_id)
+ model=(load(look.model) if look.has("model") else _body()).instantiate();_visual_root.add_child(model) # a look may name a body of its own on this skeleton
  sk=model.find_children("*","Skeleton3D",true,false)[0]
  # He turns left by mirroring. A double-sided material then lights him inside out (dark blue),
  # so draw front faces only.
- look=preload("res://newcomers/index.gd").costume(character_id,costume_id)
  for mi in model.find_children("*","MeshInstance3D",true,false):
   for i in mi.mesh.get_surface_count():
    var mat=mi.get_active_material(i)
