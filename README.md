@@ -14,7 +14,7 @@
 
 ## Start a match
 
-1. Click **Play in your browser**, then **Play full game**. While it downloads you can flip through all ten fighters' move cards. They show moves; they don't choose your fighter.
+1. Click **Play in your browser**, then **Play full game**. While it downloads you can flip through every fighter's move card. They show moves; they don't choose your fighter.
 2. In the game, choose **Local Match**. Pick fighters and costumes, set each other slot to human, CPU or empty, then choose an arena. One opponent is a good first match.
 3. Try a basic attack standing still, then hold a direction and attack again. Specials and air attacks have their own directional moves too.
 
@@ -22,7 +22,7 @@ Local matches support up to four players and teams. There is no online multiplay
 
 ### Fighters
 
-**Teknium, Doge Man, GGB, Sovthpaw (TurboFit), Don Piedro, Witcheer, Mephisto, Flownium, Fleety and Quark.** All ten are available from the start. [Meet them in the roster](ROSTER.md).
+**Teknium, Doge Man, GGB, Sovthpaw (TurboFit), Don Piedro, Witcheer, Mephisto, Hermes Crab, Flownium, Fleety, Quark, Nous Girl, Adolan, Arts Bro, Glitchwave, GottZ, Tinuviel, RealtimeUK, Sahil, Sidbin, Gille, CoffeeBlender and Cthulhu.** Every one is available from the start. [Meet them in the roster](ROSTER.md).
 
 ### Arenas
 
@@ -53,6 +53,6 @@ For a match intro, choose **Fortress** with human **Teknium as P1** against Doge
 
 ## Credits
 
-**Mike (123mikeyd)** — creator, game, animation and music. **[Arts Bro](https://github.com/realartsbro)** — [menus and frontend](https://github.com/123mikeyd/nrcu-platform-fighter/pull/1), VS portraits and [VS screen design](https://github.com/123mikeyd/nrcu-platform-fighter/pull/8). **[Quarker](https://github.com/quarker1337)** — fighter state coordination, adapted from his [experimental combat core](https://github.com/123mikeyd/nrcu-platform-fighter/pull/2). **[Teknium](https://github.com/teknium1)** — [browser launcher, loading and keyboard-layout work](https://github.com/123mikeyd/nrcu-platform-fighter/pull/29). **supermut** — "Noose Research x Teknium Teknium (Mashup)", on Rain Street. Built with **Godot** and **Hermes Agent**.
+**Mike (123mikeyd)** — creator, game, animation and music. **[Arts Bro](https://github.com/realartsbro)** — [menus and frontend](https://github.com/123mikeyd/nrcu-platform-fighter/pull/1), VS portraits and [VS screen design](https://github.com/123mikeyd/nrcu-platform-fighter/pull/8). **[Quarker](https://github.com/quarker1337)** — fighter state coordination, adapted from his [experimental combat core](https://github.com/123mikeyd/nrcu-platform-fighter/pull/2). **[Teknium](https://github.com/teknium1)** — [browser launcher, loading and keyboard-layout work](https://github.com/123mikeyd/nrcu-platform-fighter/pull/29). **supermut** — "Noose Research x Teknium Teknium (Mashup)", on Rain Street. **GottZ** — his own Street Rider design. **Gille** — the idea for his own specials, grab and taunt. Built with **Godot** and **Hermes Agent**.
 
 No blanket asset license is granted; please don't reuse the character art separately.
