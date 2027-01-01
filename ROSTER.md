@@ -371,4 +371,36 @@ CoffeeBlender likes coffee. They get student discounts because they’re a stude
 
 ---
 
+<img src="current_game/assets/character_select/sudonightwing_full.png" align="left" height="260" alt="SudoNightwing — new in v0.8">
+
+### SudoNightwing — new in v0.8
+*"Wicka-wicka."*
+
+A DJ from the 1970s who somehow time-traveled to the present day.
+
+**Playstyle:** two sides of one record: a fast DJ, and a ninja with a sword
+- **Flip the Record** (↓+G) turns him over between his two sides, and the flip is itself an attack
+- A-Side, the DJ: the sword stays on his back. Fast moves, short reach
+- B-Side, the ninja: the sword is in his hand. His ground attacks become cuts that reach further, hit harder and destroy projectiles, but they are slower
+- **Spin a Record** (G), **Fast Forward** (↔+G), and **45 RPM** (↑+G) to get back to the stage
+
+<br clear="left">
+
+---
+
+<img src="current_game/assets/character_select/emo_full.png" align="left" height="260" alt="Emozilla — new in v0.8">
+
+### Emozilla — new in v0.8
+*"...meh."*
+
+**Playstyle:** small, bored, hands in his pockets, and bigger every time you hurt him
+- **Zilla**: he grows as he is hurt. One and a half times his size from 50% damage, twice from 100%. A new stock starts small
+- Bigger, every attack reaches further and launches harder, and he is a bigger target
+- **Little Brothers** (↓+G): small copies of him run in and bonk the first opponent they reach. One, two or three come, by his size
+- **Heavy Sigh** (hold G) pushes with a cone of breath · **Rampage** (↔+G) takes one hit without flinching · **Big Huff** (↑+G) to get back to the stage
+
+<br clear="left">
+
+---
+
 <sub>VS portrait art for Sovthpaw, Doge Man, GGB and Witcheer by [Arts Bro](https://github.com/realartsbro).</sub>

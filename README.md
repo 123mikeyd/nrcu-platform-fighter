@@ -22,7 +22,7 @@ Local matches support up to four players and teams. There is no online multiplay
 
 ### Fighters
 
-**Teknium, Doge Man, GGB, Sovthpaw, Don Piedro, Witcheer, Mephisto, Hermes Crab, Flownium, Fleety, Quark, Nous Girl, Adolan, Arts Bro, Glitchwave, GottZ, Tinuviel, RealtimeUK, Sahil, Sidbin, Gille, CoffeeBlender and Cthulhu.** Every one is available from the start. [Meet them in the roster](ROSTER.md).
+**Teknium, Doge Man, GGB, Sovthpaw, Don Piedro, Witcheer, Mephisto, Hermes Crab, Flownium, Fleety, Quark, Nous Girl, Adolan, Arts Bro, Glitchwave, GottZ, Tinuviel, RealtimeUK, Sahil, Sidbin, Gille, CoffeeBlender, Cthulhu, SudoNightwing and Emozilla.** Every one is available from the start. [Meet them in the roster](ROSTER.md).
 
 ### Arenas
 

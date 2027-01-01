@@ -47,7 +47,11 @@ const loadingGuide = (() => {
   ['coffeeblender','CoffeeBlender','Hits and Top Up fill the Caffeine bar. Full: Buzzed for 6 seconds, faster, with more hits on the spinning moves. Then a 3 second Crash, slow, with the bar locked empty.',
    ['Pulse','Handle Hook; running: Rolling Boil','Whipped Peak','Spill'],['Espresso Shot','Frappe Dash','Froth Up','Top Up (hold)'],['Blend','Forward: Cream Top; back: Backwash','Shaken','Grind']],
   ['cthulhu','Cthulhu','Hold Down + Special to turn to stone for up to 1.5 seconds: hits do half damage and cannot move him, but he cannot act. In the air the statue drops and hits.',
-   ['Feeler Flick','Big Head; running: Belly Slide','Wing Clap','Tail Spin'],['Ink Spit','Tentacle Tug','Flap Flap Flap','Figurine (hold)'],['Whirl','Forward: Reach; back: Wing Slap','Dome','Plop']]
+   ['Feeler Flick','Big Head; running: Belly Slide','Wing Clap','Tail Spin'],['Ink Spit','Tentacle Tug','Flap Flap Flap','Figurine (hold)'],['Whirl','Forward: Reach; back: Wing Slap','Dome','Plop']],
+  ['sudonightwing','SudoNightwing','Down + Special flips him between the A-Side (sword on his back: fast, short reach) and the B-Side (sword in hand: cuts that reach further, hit harder and destroy projectiles, but are slower). Ground moves are listed A-Side / B-Side.',
+   ['Crossfade / Scratch','Boogie Shoe / Long Play; running: Knee Slide / Cut the Track','Fever Point / High Cut','Floor Split / Low End'],['Spin a Record','Fast Forward','45 RPM','Flip the Record'],['Mirror Ball','Forward: Drop the Bass; back: Backspin','Treble','Needle Drop']],
+  ['emo','Emozilla','Zilla: he grows as he is hurt, to one and a half times his size at 50% damage and twice at 100%. Bigger, he reaches further and launches harder, and is a bigger target.',
+   ['Whatever','Goggle Bonk; running: Pill Roll','Eye Roll','Flop'],['Heavy Sigh (hold)','Rampage','Big Huff','Little Brothers'],['Tumble Dry','Forward: Lean In; back: Cold Shoulder','Not Listening','Dead Weight']]
  ];
  const host=by('loadingGuide'), nav=host.querySelector('nav'), article=host.querySelector('article');
  const dirs=['Neutral','Side','Up','Down']; let index=0, timer=0, manual=false;

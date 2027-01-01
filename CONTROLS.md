@@ -351,3 +351,36 @@ Hold ↓+G Figurine: stone for up to 1.5s. Hits do
 half damage and cannot move him, but he cannot  
 act. In the air the statue drops and hits. Then  
 a 3s wait, shown as a bar over his head.
+
+### SudoNightwing
+
+↓+G Flip the Record: A-Side / B-Side  
+A-SIDE, sword on his back · F Crossfade (two chops)  
+↔+F Boogie Shoe · run ↔+F Knee Slide  
+↑+F Fever Point · ↓+F Floor Split (both sides)  
+B-SIDE, sword in hand · F Scratch (two cuts)  
+↔+F Long Play · run ↔+F Cut the Track  
+↑+F High Cut · ↓+F Low End  
+Air F Mirror Ball · air ↑+F Treble  
+Air forward+F Drop the Bass · air back+F Backspin  
+Air ↓+F Needle Drop  
+G Spin a Record · ↔+G Fast Forward · ↑+G 45 RPM  
+The flip is an attack itself. B-Side cuts reach  
+further, hit harder and destroy projectiles, but  
+are slower. Each stock starts on the A-Side.
+
+### Emozilla
+
+F Whatever · ↔+F Goggle Bonk  
+Run ↔+F Pill Roll · ↑+F Eye Roll · ↓+F Flop  
+Air F Tumble Dry · air ↑+F Not Listening  
+Air forward+F Lean In · air back+F Cold Shoulder  
+Air ↓+F Dead Weight  
+G Heavy Sigh (hold): a breath that pushes  
+↔+G Rampage: a charge that takes one hit  
+↑+G Big Huff  
+↓+G Little Brothers: small copies of him run in  
+and bonk, as many as his size (1, 2 or 3)  
+Zilla: he grows as he is hurt, 1.5× at 50% and 2×  
+at 100%. Bigger, he reaches further and launches  
+harder, and is a bigger target.
