@@ -92,6 +92,10 @@ Run commands from `current_game/` with `godot --path .` (add `--headless --fixed
 26. **Build from who the character is.** One background moment is not a kit (RealtimeUK played cards once in a
     film; he is a British man in a suit). Where two characters are the same kind of person, say so and propose
     a shared kit before building a second one.
+30. **The signature mechanic is not another fill-it-then-spend-it meter, and nothing floats over the fighter's
+    head** (no bar, pips, dots, badge or counter). Its state is shown on the fighter's own body or on the stage.
+    Mike 12-31: "everyone is getting a little bar over their head or some dots to build energy. We don't want
+    everyone to do that."
 
 ## F. Proof (all must pass before the video goes out)
 
