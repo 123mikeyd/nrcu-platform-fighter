@@ -3,7 +3,8 @@ var failures=0
 var rows=[]
 func _initialize():call_deferred('run')
 func frames(n):
- for i in n:await physics_frame;await process_frame
+ # A render frame can batch several physics ticks; sample inputs on every tick.
+ for i in n:await physics_frame
 func key(code,down):
  var e=InputEventKey.new();e.keycode=code;e.physical_keycode=code;e.pressed=down;Input.parse_input_event(e);Input.flush_buffered_events()
 func check(ok,msg):
@@ -28,6 +29,8 @@ func run():
 
   a.show_setup();await frames(2);a.setup._start();a.setup.choose_stage(0);a.setup.launch_match();if not await ready_match(a):return
   f=a.fighters[0];p=a.fighters[1];v=f._visual_root.get_node('WitcheerVisual')
+  # Doge's hurtboxes follow his animated bones; advance them on the same clock.
+  p._visual_root.get_node('DogeVisual').animation_player.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
   for clip in ['CaneUpV002']:
    for gap in [1.25,2.2]:
     f.reset_fighter(Vector3(-face*gap/2,0,0),true);p.reset_fighter(Vector3(face*gap/2,0,0),true);f.facing=face;p.facing=-face;await frames(20)
