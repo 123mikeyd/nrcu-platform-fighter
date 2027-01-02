@@ -299,7 +299,7 @@ func _build_fighter_page() -> void:
 	shade_bottom = picture(canvas, _fade_texture(Color(INK, 0.0), Color(INK, 0.82)), Rect2(0, 650, 1280, 70)); shade_bottom.name = "HintPlate"
 	shade_bottom.stretch_mode = TextureRect.STRETCH_SCALE; canvas.move_child(shade_bottom, under + 2)
 	var back: Button = find_child("BackToMenu", true, false)
-	back.text = "◄ BACK"; back.position = Vector2(40, 18); back.size = Vector2(104, 30)
+	back.text = "BACK"; back.position = Vector2(40, 18); back.size = Vector2(104, 30)
 	pill(back, Color("5c2a30"), Color("b9756c"), Color("f6dcd2"), 14, 15)
 	mode.position = Vector2(1072, 18); mode.size = Vector2(168, 30)
 	pill(mode, NAVY, CYAN, Color("cfeaf2"), 14, 15)
@@ -480,7 +480,7 @@ func _build_card(i: int) -> void:
 	c.tag = art(box, "coin_p%d" % (i + 1), Rect2(0, 0, 40, 42), "PlayerTag")
 	c.remove = null
 	if i > 1:
-		c.remove = Button.new(); c.remove.name = "RemovePlayer"; c.remove.text = "✕"; box.add_child(c.remove)
+		c.remove = Button.new(); c.remove.name = "RemovePlayer"; c.remove.text = "X"; box.add_child(c.remove)
 		pill(c.remove, Color(INK, 0.8), GOLD_MID, Color.WHITE, 12, 12)
 		c.remove.add_theme_font_override("font", ThemeDB.fallback_font)
 		c.remove.pressed.connect(_remove_player.bind(i))
@@ -1058,17 +1058,25 @@ func _nudge() -> void:
 	if sound: sound.say("ui_back")
 
 func _input(event):
+	if temple_built and ready_ui and stage_page.is_visible_in_tree() and not settings.visible and not is_instance_valid(help_page):
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ENTER, KEY_KP_ENTER] and not _popup_open():
+			# The focused stage is already selected; accepting it should fight, not reselect it.
+			var focus := get_viewport().gui_get_focus_owner()
+			if focus == null or focus in stage_cards:
+				get_viewport().set_input_as_handled()
+				launch_match()
+				return
 	if temple_built and ready_ui and is_visible_in_tree() and not stage_page.visible and not settings.visible and not is_instance_valid(help_page):
 		if event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_START and not waiting().is_empty():
 			get_viewport().set_input_as_handled(); _nudge(); return
 	super._input(event)
 
-func _build_hints() -> void:
+func _key_hints(parent: Control, hints: Array) -> void:
 	# Key hints at a readable size (the baked picture was 36 px high with 11 px letters).
 	var bar := HBoxContainer.new(); bar.name = "KeyHints"; bar.position = Vector2(40, 670); bar.size = Vector2(500, 30)
 	bar.add_theme_constant_override("separation", 5); bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	canvas.add_child(bar)
-	for hint in [[["←", "→"], "move"], [["Enter"], "pick"], [["Q", "E"], "player"], [["C", "V"], "costume"]]:
+	parent.add_child(bar)
+	for hint in hints:
 		for cap in hint[0]:
 			var key := Label.new(); key.text = cap; key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; key.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			key.custom_minimum_size = Vector2(28, 26); key.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1082,6 +1090,9 @@ func _build_hints() -> void:
 		word.add_theme_font_override("font", f_pal); word.add_theme_font_size_override("font_size", FS_LARGE)
 		word.add_theme_color_override("font_color", Color("cfeaf2"))
 		bar.add_child(word)
+
+func _build_hints() -> void:
+	_key_hints(canvas, [[["<", ">"], "move"], [["Enter"], "pick"], [["Q", "E"], "player"], [["C", "V"], "costume"]])
 	prompt = Label.new(); prompt.name = "ReadyPrompt"; prompt.position = Vector2(560, 658); prompt.size = Vector2(680, 54)
 	prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; prompt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1121,9 +1132,9 @@ func _build_stage_page() -> void:
 				child.add_theme_font_override("font", f_imp); child.add_theme_font_size_override("font_size", 17)
 				child.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var back: Button = stage_page.get_node("StageBack")
-	back.text = "◄ BACK"; back.position = Vector2(40, 18); back.size = Vector2(104, 30)
+	back.text = "BACK"; back.position = Vector2(40, 18); back.size = Vector2(104, 30)
 	pill(back, Color("5c2a30"), Color("b9756c"), Color("f6dcd2"), 14, 15)
-	art(stage_page, "hints_stage", Rect2(40, 668, 251, 36), "KeyHints")
+	_key_hints(stage_page, [[["<", ">"], "stage"], [["Enter"], "fight"], [["Esc"], "back"]])
 	var fight: Button = stage_page.get_node("StageGo")
 	fight.position = Vector2(560, 658); fight.size = Vector2(720, 54)
 	skin(fight, "sash_go")
@@ -1183,9 +1194,12 @@ func _build_squad() -> void:
 		var face := picture(portrait_frame, head(figure_texture(id, costume)), Rect2(2, 2, side - 4, side - 4)); face.stretch_mode = TextureRect.STRETCH_SCALE
 		var tx := 92.0 + side + 12.0
 		var big := h >= 80.0
-		var title := Label.new(); title.text = display_name(id); title.position = Vector2(tx, (h * 0.5 - 37.0) if big else (h * 0.5 - 30.0)); title.size = Vector2(440 - tx - 10, 34)
+		var title := Label.new(); title.text = display_name(id); title.position = Vector2(tx, (h * 0.5 - 37.0) if big else (h * 0.5 - 30.0))
+		# Enable clipping before sizing so the fallback font's minimum width cannot expand the label.
+		style_plate_label(title, 28 if big else 24, PG[i][1])
+		title.size = Vector2(440 - tx - 10, 34)
 		title.mouse_filter = Control.MOUSE_FILTER_IGNORE; row.add_child(title)
-		style_plate_label(title, 28 if big else 24, PG[i][1]); fit_plate_label(title, 28 if big else 24)
+		fit_plate_label(title, 28 if big else 24)
 		var human: bool = rows[i].kind.selected == 0
 		var who: String = ("HUMAN · " + rows[i].device.get_item_text(rows[i].device.selected)) if human else ("CPU · " + rows[i].difficulty.get_item_text(rows[i].difficulty.selected))
 		if mode.selected == 1: who += " · TEAM " + "AB"[rows[i].team.selected]
