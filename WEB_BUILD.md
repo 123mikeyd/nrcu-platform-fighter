@@ -1,8 +1,8 @@
 # Browser build
 
-**Live:** [v0.7.5](https://legends.123mikeyd.com/v0.7.5/) · [patch notes](docs/patch-v0.7.5.md) · [build identity](https://legends.123mikeyd.com/v0.7.5/build.json)
+**Live:** [v0.8](https://legends.123mikeyd.com/v0.8/) · [patch notes](docs/patch-v0.8.md) · [build identity](https://legends.123mikeyd.com/v0.8/build.json)
 
-The game is the Godot project in [`current_game`](current_game). The page downloads about 670 MB after you click **Play full game** and keeps it in the browser's storage, so later visits only fetch what changed.
+The game is the Godot project in [`current_game`](current_game). The page downloads the full game (see `download_bytes` in the build identity) after you click **Play full game** and keeps it in the browser's storage, so later visits only fetch what changed.
 
 ## Build it
 

@@ -46,5 +46,8 @@ func run():
    key(behind,true);await ticks(12);key(behind,false);key(ahead,true);await ticks(14)
    if air:key(KEY_SPACE,true);await ticks(8);key(KEY_SPACE,false)
    key(KEY_F,true);await ticks(3);key(KEY_F,false);key(ahead,false)
-   check(a.last_move==('Flying Dropkick' if air else 'Late for Work') and a.facing==face,'attack after turnaround '+str(face)+(' air ' if air else ' ground ')+a.last_move);await ticks(70)
+   check(a.last_move==('Bounced Cheque' if air else 'Late for Work') and a.facing==face,'attack after turnaround '+str(face)+(' air ' if air else ' ground ')+a.last_move);await ticks(70)
+ # End the match and give the landing sound a moment to stop before quitting: the run is faster than real time,
+ # and quitting while a sound is still playing leaves it alive at exit, which the release gate reads as a leak.
+ m.queue_free();await ticks(3);OS.delay_msec(500);await ticks(2)
  print('KICK_DUST_DONE failures=',errors);quit(1 if errors else 0)

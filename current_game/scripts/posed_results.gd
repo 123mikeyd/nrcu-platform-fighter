@@ -2,7 +2,8 @@ extends Node3D
 # Results-screen body for the fighters whose match poses are made in code (Fleety, Quark) or cut
 # from one long reel (Mephisto). The match body needs a live fighter, so the podium plays clips:
 # Fleety and Quark's were recorded from their own taunt and idle in the engine.
-const MODELS := {"fleety": "res://fleet/fleety.glb", "quark": "res://quark/quark.glb", "mephisto": "res://assets/mephisto_girl2/girl2_native.glb"}
+const OWN := {"fleety": "res://fleet/fleety.glb", "quark": "res://quark/quark.glb", "nous_girl": "res://newcomers/nous_girl/nous_girl.glb", "mephisto": "res://assets/mephisto_girl2/girl2_native.glb"}
+static var MODELS: Dictionary = preload("res://newcomers/index.gd").table(OWN, "model")
 var character_id := "quark"
 var animation_player: AnimationPlayer
 var _reel: AnimationPlayer

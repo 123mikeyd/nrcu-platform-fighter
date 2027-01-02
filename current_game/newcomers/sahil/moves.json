@@ -1,0 +1,662 @@
+{
+ "speed": 1,
+ "body": {
+  "head": [
+   0.085,
+   0.16,
+   0.155
+  ],
+  "torso": 0.22,
+  "leg": 0.125,
+  "arm": 0.1
+ },
+ "slots": {
+  "jab": "SIGHT",
+  "side": "CROSS OUT",
+  "up": "HIGHLIGHT",
+  "down": "HORIZON",
+  "run": "SMUDGE",
+  "nair": "SPREAD",
+  "fair": "VANISHING POINT",
+  "bair": "BLIND SPOT",
+  "uair": "ZENITH",
+  "dair": "DROP SHADOW"
+ },
+ "forms": {
+  "ink": {
+   "slots": {}
+  },
+  "samurai": {
+   "slots": {
+    "jab": "KESA",
+    "side": "KESA",
+    "up": "MOONRISE",
+    "down": "REAP",
+    "run": "PASSING CUT",
+    "nair": "CRESCENT",
+    "fair": "CRESCENT",
+    "bair": "CRESCENT",
+    "uair": "HIGH MOON",
+    "dair": "PLUNGE"
+   }
+  },
+  "mecha": {
+   "slots": {
+    "jab": "PISTON",
+    "side": "PISTON",
+    "down": "QUAKE"
+   }
+  },
+  "chibi": {
+   "slots": {
+    "jab": "BONK",
+    "side": "BONK",
+    "run": "BONK",
+    "up": "BOING",
+    "uair": "BOING",
+    "down": "TANTRUM",
+    "nair": "CANNONBALL",
+    "fair": "CANNONBALL",
+    "bair": "CANNONBALL",
+    "dair": "BELLY FLOP"
+   },
+   "body": {
+    "head": [
+     0.1,
+     0.2,
+     0.2
+    ],
+    "torso": 0.1,
+    "leg": 0.055,
+    "arm": 0.045
+   }
+  }
+ },
+ "normals": {
+  "SIGHT": {
+   "duration": 0.29,
+   "hits": [
+    [
+     0.067,
+     0.162,
+     3,
+     1,
+     0.18
+    ]
+   ],
+   "limb": "LeftHand",
+   "offset": [
+    0.24,
+    0
+   ],
+   "radius": 0.37,
+   "next": "FRAME",
+   "next_at": 0.16
+  },
+  "FRAME": {
+   "duration": 0.43,
+   "hits": [
+    [
+     0.12,
+     0.215,
+     6,
+     5,
+     0.52
+    ]
+   ],
+   "limb": "LeftHand",
+   "offset": [
+    0.34,
+    0
+   ],
+   "radius": 0.44
+  },
+  "CROSS OUT": {
+   "duration": 0.5,
+   "hits": [
+    [
+     0.085,
+     0.15,
+     4,
+     0.6,
+     0.1
+    ],
+    [
+     0.23,
+     0.31,
+     6,
+     5.6,
+     0.38
+    ]
+   ],
+   "limb": "Hips",
+   "offset": [
+    0.95,
+    0.2
+   ],
+   "radius": 0.5
+  },
+  "HIGHLIGHT": {
+   "duration": 0.43,
+   "hits": [
+    [
+     0.115,
+     0.21,
+     8,
+     4.8,
+     2.25
+    ]
+   ],
+   "limb": "LeftHand",
+   "offset": [
+    0.34,
+    0
+   ],
+   "radius": 0.52,
+   "column": 0.78
+  },
+  "HORIZON": {
+   "duration": 0.46,
+   "hits": [
+    [
+     0.14,
+     0.235,
+     7,
+     4.1,
+     0.27
+    ]
+   ],
+   "limb": "Hips",
+   "offset": [
+    1.06,
+    0
+   ],
+   "radius": 0.424
+  },
+  "SMUDGE": {
+   "duration": 0.49,
+   "hits": [
+    [
+     0.09,
+     0.185,
+     9,
+     5,
+     0.47
+    ]
+   ],
+   "limb": "RightForeArm",
+   "offset": [
+    0.36,
+    0
+   ],
+   "radius": 0.45,
+   "dash": 8.6
+  },
+  "SPREAD": {
+   "duration": 0.4,
+   "hits": [
+    [
+     0.09,
+     0.185,
+     7,
+     4,
+     0.48
+    ]
+   ],
+   "limb": "Spine",
+   "offset": [
+    0,
+    -0.1
+   ],
+   "radius": 1.03,
+   "around": true,
+   "air": true,
+   "land": 0.12
+  },
+  "VANISHING POINT": {
+   "duration": 0.43,
+   "hits": [
+    [
+     0.107,
+     0.202,
+     10,
+     5.5,
+     0.34
+    ]
+   ],
+   "limb": "LeftHand",
+   "offset": [
+    0.3,
+    -0.13
+   ],
+   "radius": 0.43,
+   "air": true,
+   "land": 0.12
+  },
+  "BLIND SPOT": {
+   "duration": 0.43,
+   "hits": [
+    [
+     0.097,
+     0.192,
+     11,
+     6,
+     0.35
+    ]
+   ],
+   "limb": "RightHand",
+   "offset": [
+    0.34,
+    -0.18
+   ],
+   "radius": 0.47,
+   "back": true,
+   "air": true,
+   "land": 0.12
+  },
+  "ZENITH": {
+   "duration": 0.42,
+   "hits": [
+    [
+     0.1,
+     0.195,
+     9,
+     5,
+     2.4
+    ]
+   ],
+   "limb": "RightHand",
+   "offset": [
+    0,
+    0.16
+   ],
+   "radius": 0.54,
+   "around": true,
+   "air": true,
+   "land": 0.12
+  },
+  "DROP SHADOW": {
+   "duration": 0.6,
+   "hits": [
+    [
+     0.14,
+     0.53,
+     12,
+     5,
+     -0.65
+    ]
+   ],
+   "limb": "RightFoot",
+   "offset": [
+    0,
+    0
+   ],
+   "radius": 0.56,
+   "dive": 14,
+   "around": true,
+   "air": true,
+   "land": 0.12
+  },
+  "KESA": {
+   "duration": 0.58,
+   "hits": [
+    [
+     0.2,
+     0.31,
+     12,
+     6.2,
+     0.45
+    ]
+   ],
+   "limb": "RightHand",
+   "offset": [
+    0.6,
+    -0.2
+   ],
+   "radius": 0.26,
+   "blade": true,
+   "sound": [
+    "swing_heavy",
+    -9
+   ],
+   "step": [
+    0.1,
+    0.2,
+    4.5
+   ]
+  },
+  "MOONRISE": {
+   "duration": 0.54,
+   "hits": [
+    [
+     0.09,
+     0.27,
+     10,
+     5,
+     2.3
+    ]
+   ],
+   "limb": "RightHand",
+   "offset": [
+    0.3,
+    0.6
+   ],
+   "radius": 0.26,
+   "blade": true,
+   "sound": [
+    "swing_heavy",
+    -9
+   ]
+  },
+  "HIGH MOON": {
+   "duration": 0.5,
+   "hits": [
+    [
+     0.08,
+     0.25,
+     10,
+     5,
+     2.3
+    ]
+   ],
+   "limb": "RightHand",
+   "offset": [
+    0.3,
+    0.6
+   ],
+   "radius": 0.34,
+   "blade": true,
+   "air": true,
+   "land": 0.14,
+   "sound": [
+    "swing_heavy",
+    -9
+   ],
+   "around": true
+  },
+  "REAP": {
+   "duration": 0.56,
+   "hits": [
+    [
+     0.18,
+     0.3,
+     9,
+     4.6,
+     0.3
+    ]
+   ],
+   "limb": "RightHand",
+   "offset": [
+    0.6,
+    -0.1
+   ],
+   "radius": 0.26,
+   "blade": true,
+   "sound": [
+    "swing_heavy",
+    -9
+   ]
+  },
+  "PASSING CUT": {
+   "duration": 0.55,
+   "hits": [
+    [
+     0.12,
+     0.27,
+     11,
+     5.6,
+     0.4
+    ]
+   ],
+   "limb": "RightHand",
+   "offset": [
+    0.6,
+    0
+   ],
+   "radius": 0.28,
+   "blade": true,
+   "dash": 9.5,
+   "sound": [
+    "swing_heavy",
+    -9
+   ]
+  },
+  "CRESCENT": {
+   "duration": 0.5,
+   "hits": [
+    [
+     0.05,
+     0.36,
+     9,
+     5,
+     0.5
+    ]
+   ],
+   "limb": "RightHand",
+   "offset": [
+    0.6,
+    0
+   ],
+   "radius": 0.3,
+   "blade": true,
+   "around": true,
+   "air": true,
+   "land": 0.14,
+   "sound": [
+    "swing_heavy",
+    -9
+   ]
+  },
+  "PLUNGE": {
+   "duration": 0.6,
+   "hits": [
+    [
+     0.14,
+     0.55,
+     13,
+     5.5,
+     -0.6
+    ]
+   ],
+   "limb": "RightHand",
+   "offset": [
+    0,
+    -0.6
+   ],
+   "radius": 0.3,
+   "blade": true,
+   "around": true,
+   "air": true,
+   "dive": 15,
+   "land": 0.16,
+   "sound": [
+    "swing_heavy",
+    -9
+   ]
+  },
+  "PISTON": {
+   "duration": 0.56,
+   "hits": [
+    [
+     0.2,
+     0.31,
+     10,
+     7.4,
+     0.4
+    ]
+   ],
+   "limb": "RightHand",
+   "offset": [
+    0.38,
+    0
+   ],
+   "radius": 0.46,
+   "sound": [
+    "swing_heavy",
+    -8
+   ]
+  },
+  "QUAKE": {
+   "duration": 0.62,
+   "hits": [
+    [
+     0.24,
+     0.34,
+     8,
+     6,
+     1.7
+    ]
+   ],
+   "limb": "Hips",
+   "offset": [
+    0,
+    0
+   ],
+   "radius": 1.2,
+   "around": true,
+   "sound": [
+    "swing_heavy",
+    -8
+   ]
+  },
+  "BONK": {
+   "duration": 0.3,
+   "hits": [
+    [
+     0.07,
+     0.18,
+     4,
+     3,
+     0.35
+    ]
+   ],
+   "limb": "Head",
+   "offset": [
+    0.2,
+    0.1
+   ],
+   "radius": 0.36,
+   "dash": 6.5
+  },
+  "BOING": {
+   "duration": 0.36,
+   "hits": [
+    [
+     0.06,
+     0.21,
+     4,
+     3,
+     2.0
+    ]
+   ],
+   "limb": "Head",
+   "offset": [
+    0,
+    0.3
+   ],
+   "radius": 0.38,
+   "around": true,
+   "air": true,
+   "land": 0.08
+  },
+  "TANTRUM": {
+   "duration": 0.34,
+   "hits": [
+    [
+     0.06,
+     0.26,
+     4,
+     3,
+     0.4
+    ]
+   ],
+   "limb": "Hips",
+   "offset": [
+    0,
+    -0.15
+   ],
+   "radius": 0.95,
+   "around": true
+  },
+  "CANNONBALL": {
+   "duration": 0.36,
+   "hits": [
+    [
+     0.06,
+     0.27,
+     4,
+     3.2,
+     0.5
+    ]
+   ],
+   "limb": "Spine",
+   "offset": [
+    0,
+    0
+   ],
+   "radius": 0.85,
+   "around": true,
+   "air": true,
+   "land": 0.08
+  },
+  "BELLY FLOP": {
+   "duration": 0.56,
+   "hits": [
+    [
+     0.12,
+     0.5,
+     5,
+     3.5,
+     0.7
+    ]
+   ],
+   "limb": "Hips",
+   "offset": [
+    0,
+    -0.1
+   ],
+   "radius": 0.52,
+   "around": true,
+   "air": true,
+   "dive": 11,
+   "land": 0.1
+  }
+ },
+ "ink": {
+  "speed": 12,
+  "lifetime": 0.95,
+  "push": 3.7,
+  "damage": 6
+ },
+ "mark": {
+  "life": 1.5,
+  "wait": 0.3,
+  "radius": 0.36,
+  "damage": 3,
+  "push": 2.4,
+  "lift": 0.8,
+  "most": 3
+ },
+ "draw": {
+  "damage": 9,
+  "push": 5.2,
+  "lift": 0.42,
+  "speed": 13,
+  "from": 0.17,
+  "to": 0.31
+ },
+ "boost": {
+  "damage": 8,
+  "push": 5,
+  "lift": 1.84,
+  "rise": 13.0,
+  "drift": 3.0
+ },
+ "pop": {
+  "damage": 3,
+  "push": 2.6,
+  "lift": 0.9,
+  "radius": 1.1,
+  "hop": 5.5
+ }
+}

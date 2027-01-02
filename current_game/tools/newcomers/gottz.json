@@ -1,0 +1,331 @@
+{
+ "height": 1.85,
+ "joints": {
+  "Hips": [
+   0,
+   0.01,
+   0.03
+  ],
+  "Spine": [
+   0,
+   0.01,
+   0.08
+  ],
+  "Spine1": [
+   0,
+   0.01,
+   0.14
+  ],
+  "Spine2": [
+   0,
+   0.01,
+   0.205
+  ],
+  "Neck": [
+   0,
+   0.015,
+   0.325
+  ],
+  "Head": [
+   0,
+   0.0,
+   0.385
+  ],
+  "HeadTop": [
+   0,
+   -0.02,
+   0.5
+  ],
+  "L_Shoulder": [
+   0.03,
+   0.015,
+   0.29
+  ],
+  "L_Arm": [
+   0.118,
+   0.012,
+   0.275
+  ],
+  "L_ForeArm": [
+   0.186,
+   0.018,
+   0.165
+  ],
+  "L_Hand": [
+   0.245,
+   -0.018,
+   0.06
+  ],
+  "L_HandTip": [
+   0.268,
+   -0.035,
+   -0.04
+  ],
+  "L_UpLeg": [
+   0.062,
+   0.005,
+   -0.01
+  ],
+  "L_Leg": [
+   0.098,
+   0.012,
+   -0.235
+  ],
+  "L_Foot": [
+   0.115,
+   0.04,
+   -0.415
+  ],
+  "L_ToeBase": [
+   0.135,
+   -0.045,
+   -0.475
+  ],
+  "L_ToeTip": [
+   0.15,
+   -0.11,
+   -0.485
+  ]
+ },
+ "rules": [
+  {
+   "do": "bone",
+   "bone": "Head",
+   "z": [
+    0.43,
+    0.6
+   ]
+  },
+  {
+   "do": "bone",
+   "bone": "Head",
+   "z": [
+    0.385,
+    0.43
+   ],
+   "absx": [
+    0,
+    0.053
+   ],
+   "y": [
+    -0.2,
+    0.024
+   ]
+  },
+  {
+   "do": "bone",
+   "bone": "Head",
+   "z": [
+    0.345,
+    0.385
+   ],
+   "absx": [
+    0,
+    0.042
+   ],
+   "y": [
+    -0.08,
+    -0.02
+   ]
+  },
+  {
+   "do": "forbid",
+   "bones": [
+    "LeftArm",
+    "RightArm",
+    "LeftForeArm",
+    "RightForeArm",
+    "LeftHand",
+    "RightHand"
+   ],
+   "z": [
+    0.3,
+    0.43
+   ],
+   "absx": [
+    0,
+    0.075
+   ]
+  },
+  {
+   "do": "forbid",
+   "bones": [
+    "LeftShoulder",
+    "RightShoulder"
+   ],
+   "z": [
+    0.3,
+    0.43
+   ],
+   "absx": [
+    0,
+    0.065
+   ]
+  },
+  {
+   "do": "forbid",
+   "bones": [
+    "Head"
+   ],
+   "z": [
+    0.28,
+    0.43
+   ],
+   "y": [
+    0.028,
+    0.2
+   ]
+  },
+  {
+   "do": "forbid",
+   "bones": [
+    "Head"
+   ],
+   "z": [
+    0.28,
+    0.43
+   ],
+   "absx": [
+    0.0535,
+    0.2
+   ]
+  },
+  {
+   "do": "forbid",
+   "bones": [
+    "LeftArm",
+    "RightArm",
+    "LeftForeArm",
+    "RightForeArm",
+    "LeftHand",
+    "RightHand"
+   ],
+   "z": [
+    0.32,
+    0.43
+   ],
+   "absx": [
+    0,
+    0.1
+   ]
+  },
+  {
+   "do": "forbid",
+   "bones": [
+    "LeftArm",
+    "RightArm",
+    "LeftForeArm",
+    "RightForeArm",
+    "LeftHand",
+    "RightHand",
+    "LeftShoulder",
+    "RightShoulder"
+   ],
+   "z": [
+    -0.1,
+    0.13
+   ],
+   "absx": [
+    0,
+    0.135
+   ]
+  },
+  {
+   "do": "forbid",
+   "bones": [
+    "LeftUpLeg",
+    "RightUpLeg",
+    "LeftLeg",
+    "RightLeg"
+   ],
+   "z": [
+    0.065,
+    0.3
+   ]
+  },
+  {
+   "do": "forbid",
+   "bones": [
+    "Hips",
+    "Spine",
+    "Spine1",
+    "Spine2",
+    "Neck",
+    "Head",
+    "LeftUpLeg",
+    "RightUpLeg",
+    "LeftLeg",
+    "RightLeg"
+   ],
+   "z": [
+    -0.06,
+    0.13
+   ],
+   "absx": [
+    0.165,
+    0.4
+   ]
+  },
+  {
+   "do": "skirt",
+   "z": [
+    0.0,
+    0.085
+   ],
+   "absx": [
+    0,
+    0.14
+   ],
+   "follow": 0.4
+  },
+  {
+   "do": "smooth",
+   "z": [
+    -0.12,
+    0.1
+   ],
+   "absx": [
+    0,
+    0.15
+   ],
+   "iters": 5
+  },
+  {
+   "do": "smooth",
+   "z": [
+    0.1,
+    0.27
+   ],
+   "absx": [
+    0.06,
+    0.2
+   ],
+   "iters": 4
+  },
+  {
+   "do": "bone",
+   "bone": "LeftUpLeg",
+   "z": [
+    -0.27,
+    -0.09
+   ],
+   "x": [
+    0.145,
+    0.17
+   ]
+  },
+  {
+   "do": "bone",
+   "bone": "RightUpLeg",
+   "z": [
+    -0.27,
+    -0.09
+   ],
+   "x": [
+    -0.17,
+    -0.145
+   ]
+  }
+ ],
+ "smooth_normals": true
+}

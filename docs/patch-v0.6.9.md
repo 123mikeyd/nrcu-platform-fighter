@@ -1,4 +1,4 @@
-> Old version, kept as history. [Play the current version, v0.7.5](https://legends.123mikeyd.com/v0.7.5/).
+> Old version, kept as history. [Play the current version, v0.8](https://legends.123mikeyd.com/v0.8/).
 
 # NRCU v0.6.9 — reduced browser alpha
 
@@ -30,6 +30,6 @@ Start with a two-fighter Local Match, against a friend or CPU. Try ordinary move
 Further guardian/Bobo polish, the deferred spinning tackle and Flownium work, hitbox pictures, and additional sound work. These are future work, not promises that deferred material is ready or approved for publication.
 
 ## Play and downloads
-[Play the current version, v0.7.5](https://legends.123mikeyd.com/v0.7.5/)
+[Play the current version, v0.8](https://legends.123mikeyd.com/v0.8/)
 
 Existing contributor credits and bundled third-party notices are retained.

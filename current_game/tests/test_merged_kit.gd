@@ -41,7 +41,7 @@ func open_game() -> void:
 func start(look: String, foe := "teknium") -> Array:
 	var Config = load("res://scripts/match_config.gd")
 	var slots = Config.default_slots()
-	slots[0].character = "flownium"; slots[0].costume = look; slots[0].kind = "human"
+	slots[0].character = "flownium"; slots[0].costume = look if Config.valid_costume("flownium", look) else Config.default_costume("flownium"); slots[0].kind = "human"   # his looks are stages now, not costumes
 	slots[1].character = foe; slots[1].costume = Config.default_costume(foe); slots[1].kind = "human"
 	slots[2].kind = "empty"; slots[3].kind = "empty"
 	var ok: bool = game.start_match(slots.duplicate(true), false)
@@ -210,25 +210,18 @@ func whole_roster() -> void:
 				check(is_equal_approx(s[1].damage_percent, row[3]), "touching %s f=%d: %s does %.0f (%.1f)" % [foe, int(face), row[0], row[3], s[1].damage_percent])
 
 func run() -> void:
+	# The kit this file used to test (Hermes Crab's ground moves and Doge Man's air attacks on three cosmetic
+	# looks) is gone: Flownium is his own fighter and tests/test_flownium_kit.gd covers him. What stays here is
+	# the helper set that test_toy_room.gd and test_fortress_city.gd build on, and the facts of the change.
 	await open_game()
-	var Config = load("res://scripts/match_config.gd"); var Look = load("res://scripts/flownium_look.gd")
-	check(Config.costume_ids("flownium") == LOOKS and Look.ids() == LOOKS, "three looks selectable")
-	check(Config.default_costume("flownium") == "flownium", "default look is Flownium")
-	check("bobo" not in load("res://scripts/roster.gd").ids(), "Bobo stays off the roster")
-	for look in LOOKS:
-		for face in [1.0, -1.0]:
-			var s: Array = await start(look)
-			if s.is_empty(): quit(1); return
-			var p = s[0]; var q = s[1]
-			if face > 0:
-				check(p.get_script().resource_path == "res://scripts/flownium_player.gd" and p.fighter_name == "FLOWNIUM", look + ": the standalone fighter spawns")
-				check(p.look != null and p.look.look_id == look and p.look.missing == 0 and p.look.target.get_bone_count() == 24, look + ": own model, 24/24 bones")
-				check(p.look.emitter_counts.LeftHand > 20 and p.look.emitter_counts.RightHand > 20, look + ": both fists measured from the model")
-				check(p.doge_airs() and p.cannon_airs.name == "FlowniumAirs", look + ": Doge air attacks, not the old cannons")
-			await airs(p, q, look, face)
-			await grounds(p, q, look, face)
-			await specials(p, q, look, face)
-	await melee_contacts()
-	await whole_roster()
-	print("MERGED_KIT_COMPLETE checks=%d failures=%d" % [checks, failed])
+	var Config = load("res://scripts/match_config.gd")
+	check(Config.costume_ids("flownium") == ["01", "02", "03", "04"], "one card: the three looks are stages of Suit Up, not costumes")
+	check("bobo" in load("res://scripts/roster.gd").ids() and "flownium" in load("res://scripts/roster.gd").ids(), "Hermes Crab and Flownium are two cards")
+	for look in LOOKS + ["01"]:
+		var s: Array = await start(look)
+		if s.is_empty(): quit(1); return
+		var p = s[0]
+		check(p.get_script().resource_path == "res://scripts/flownium_player.gd" and p.fighter_name == "FLOWNIUM" and p.character_id == "flownium", look + ": his own fighter spawns")
+		check(p.get_script().get_base_script().resource_path == "res://flownium/fighter.gd" and p.get("bomb_drop") == null and p.stage == 1, look + ": nothing of Hermes Crab's kit, and he starts in stage 1")
+	print("MERGED_KIT checks=%d failures=%d (the kit itself: tests/test_flownium_kit.gd)" % [checks, failed])
 	quit(1 if failed else 0)

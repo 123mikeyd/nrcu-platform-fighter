@@ -182,6 +182,7 @@ func _build_visuals() -> void:
             if mat is BaseMaterial3D:
                 mat = mat.duplicate()
                 mat.cull_mode = BaseMaterial3D.CULL_BACK
+                preload("res://scripts/legacy_palettes.gd").dye(mat, "quark", costume_id)
                 mesh.set_surface_override_material(i, mat)
     # Keep the approved source silhouette close to Teknium's visible height.
     model.scale = Vector3.ONE
@@ -306,6 +307,11 @@ func read_controls(delta: float) -> Dictionary:
         input.left = false
         input.right = false
     return input
+
+# The mid-air jump animation starts with the cushion effect. Looks only: scripts/tumble_turn.gd.
+func _fire_air_cushion() -> void:
+    super()
+    if poses: poses.aerial.second_jump()
 
 func try_jump() -> bool:
     if move_name != "" and move_name != "Quantum Leap": return false

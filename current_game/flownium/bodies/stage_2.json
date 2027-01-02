@@ -1,0 +1,426 @@
+{
+	"_note": "Everything that depends on THIS mesh. Replace the mesh and re-run OUT/tools/make_bodies.gd; the kit and the poses do not change.",
+	"color": "ff7ad9",
+	"glow": "ff9a3d",
+	"hands": {
+		"Left": {
+			"at": [
+				-6.26,
+				15.79,
+				8.94
+			],
+			"radius": 0.095,
+			"tip": 25.13
+		},
+		"Right": {
+			"at": [
+				-12.21,
+				13.29,
+				-6.75
+			],
+			"radius": 0.095,
+			"tip": 25.24
+		}
+	},
+	"hurtboxes": [
+		{
+			"a": [
+				2.11,
+				5.62,
+				-11.24
+			],
+			"b": [
+				2.72,
+				5.56,
+				-11.37
+			],
+			"bone": "Head",
+			"name": "Head",
+			"radius": 13.47
+		},
+		{
+			"a": [
+				-1.71,
+				-5.54,
+				-11.92
+			],
+			"b": [
+				2.65,
+				-6.71,
+				-12.06
+			],
+			"bone": "Hips",
+			"name": "Pelvis",
+			"radius": 16.37
+		},
+		{
+			"a": [
+				-4.27,
+				8.48,
+				1.66
+			],
+			"b": [
+				4.08,
+				8.41,
+				-0.63
+			],
+			"bone": "Spine02",
+			"name": "Chest",
+			"radius": 14.7
+		},
+		{
+			"a": [
+				-11.89,
+				7.12,
+				5.83
+			],
+			"b": [
+				6.57,
+				12.41,
+				-15.38
+			],
+			"bone": "LeftShoulder",
+			"name": "LeftShoulder",
+			"radius": 8.58
+		},
+		{
+			"a": [
+				-7.46,
+				13.78,
+				-12.57
+			],
+			"b": [
+				11.64,
+				7.47,
+				5.2
+			],
+			"bone": "RightShoulder",
+			"name": "RightShoulder",
+			"radius": 8.88
+		},
+		{
+			"a": [
+				4.7,
+				17.61,
+				-6.59
+			],
+			"b": [
+				6.68,
+				22.69,
+				-13.62
+			],
+			"bone": "LeftArm",
+			"name": "LeftUpperArm",
+			"radius": 10.64
+		},
+		{
+			"a": [
+				1.55,
+				16.11,
+				-0.51
+			],
+			"b": [
+				0.56,
+				20.56,
+				-1.02
+			],
+			"bone": "LeftForeArm",
+			"name": "LeftForearm",
+			"radius": 15.31
+		},
+		{
+			"a": [
+				-9.68,
+				10.06,
+				6.86
+			],
+			"b": [
+				-8.52,
+				11.06,
+				7.09
+			],
+			"bone": "LeftHand",
+			"name": "LeftHand",
+			"radius": 10.37
+		},
+		{
+			"a": [
+				-8.13,
+				22.22,
+				-14.17
+			],
+			"b": [
+				-5.19,
+				16.8,
+				-6.55
+			],
+			"bone": "RightArm",
+			"name": "RightUpperArm",
+			"radius": 10.34
+		},
+		{
+			"a": [
+				-2.15,
+				16.2,
+				-1.96
+			],
+			"b": [
+				-0.82,
+				21.1,
+				-2.87
+			],
+			"bone": "RightForeArm",
+			"name": "RightForearm",
+			"radius": 15.32
+		},
+		{
+			"a": [
+				-7.38,
+				11.77,
+				-7.9
+			],
+			"b": [
+				-6.05,
+				11.77,
+				-8.62
+			],
+			"bone": "RightHand",
+			"name": "RightHand",
+			"radius": 10.14
+		},
+		{
+			"a": [
+				10.51,
+				10.23,
+				3.46
+			],
+			"b": [
+				11.05,
+				22.42,
+				4.16
+			],
+			"bone": "LeftUpLeg",
+			"name": "LeftThigh",
+			"radius": 13.18
+		},
+		{
+			"a": [
+				1.96,
+				5.13,
+				-0.31
+			],
+			"b": [
+				3.61,
+				23.6,
+				-1.27
+			],
+			"bone": "LeftLeg",
+			"name": "LeftShin",
+			"radius": 13.5
+		},
+		{
+			"a": [
+				-4.41,
+				3.64,
+				3.8
+			],
+			"b": [
+				-4.41,
+				3.64,
+				3.8
+			],
+			"bone": "LeftFoot",
+			"name": "LeftFoot",
+			"radius": 11.07
+		},
+		{
+			"a": [
+				-21.69,
+				-0.12,
+				0.32
+			],
+			"b": [
+				-21.69,
+				-0.12,
+				0.32
+			],
+			"bone": "LeftToeBase",
+			"name": "LeftToes",
+			"radius": 6.23
+		},
+		{
+			"a": [
+				-10.71,
+				11.25,
+				3.65
+			],
+			"b": [
+				-10.71,
+				21.91,
+				3.56
+			],
+			"bone": "RightUpLeg",
+			"name": "RightThigh",
+			"radius": 13.53
+		},
+		{
+			"a": [
+				-3.28,
+				5.36,
+				0.67
+			],
+			"b": [
+				-4.16,
+				23.64,
+				-1.57
+			],
+			"bone": "RightLeg",
+			"name": "RightShin",
+			"radius": 13.16
+		},
+		{
+			"a": [
+				3.98,
+				3.9,
+				3.43
+			],
+			"b": [
+				3.98,
+				3.9,
+				3.43
+			],
+			"bone": "RightFoot",
+			"name": "RightFoot",
+			"radius": 11.17
+		},
+		{
+			"a": [
+				20.49,
+				-0.3,
+				0.31
+			],
+			"b": [
+				20.49,
+				-0.3,
+				0.31
+			],
+			"bone": "RightToeBase",
+			"name": "RightToes",
+			"radius": 6.23
+		},
+		{
+			"a": [
+				0.69,
+				14.4,
+				1.69
+			],
+			"b": [
+				0.69,
+				14.4,
+				1.69
+			],
+			"bone": "Spine01",
+			"name": "Torso",
+			"radius": 19.36
+		},
+		{
+			"a": [
+				-1.38,
+				16.41,
+				-3.31
+			],
+			"b": [
+				1.48,
+				14.88,
+				-3.66
+			],
+			"bone": "Spine",
+			"name": "UpperChest",
+			"radius": 17.34
+		},
+		{
+			"a": [
+				1.22,
+				6.78,
+				-0.05
+			],
+			"b": [
+				0.1,
+				5.36,
+				5.57
+			],
+			"bone": "neck",
+			"name": "Neck",
+			"radius": 5.07
+		}
+	],
+	"name": "TWIN GAUNTLETS",
+	"pieces": [
+		{
+			"bones": [
+				"LeftForeArm",
+				"LeftHand"
+			],
+			"name": "left gauntlet"
+		},
+		{
+			"bones": [
+				"RightForeArm",
+				"RightHand"
+			],
+			"name": "right gauntlet"
+		},
+		{
+			"bones": [
+				"Spine"
+			],
+			"name": "upper chest, rig and collar"
+		},
+		{
+			"bones": [
+				"Spine01"
+			],
+			"name": "jacket front"
+		},
+		{
+			"bones": [
+				"LeftLeg"
+			],
+			"name": "left shin and knee pad"
+		},
+		{
+			"bones": [
+				"RightLeg"
+			],
+			"name": "right shin and knee pad"
+		},
+		{
+			"bones": [
+				"LeftUpLeg"
+			],
+			"name": "left thigh and holster"
+		},
+		{
+			"bones": [
+				"RightUpLeg"
+			],
+			"name": "right thigh and holster"
+		},
+		{
+			"bones": [
+				"LeftFoot",
+				"LeftToeBase"
+			],
+			"name": "left boot"
+		},
+		{
+			"bones": [
+				"RightFoot",
+				"RightToeBase"
+			],
+			"name": "right boot"
+		}
+	],
+	"scale": 0.94,
+	"scene": "res://assets/flownium/flownium_stage2.glb"
+}

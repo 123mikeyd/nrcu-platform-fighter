@@ -36,10 +36,10 @@ func run():
 	check(arena.ready_remaining > 3.0 and not arena.ready_label.visible, "READY waits behind the splash")
 	check(vs.hero_id == "teknium" and vs.opponent_id == "bobo", "splash shows hero vs current opponent")
 	check(vs.left_art.texture != null and vs.right_art.texture != null, "Teknium (Arts Bro) and Bobo (in-game picture) portraits load")
-	check(U.is_locked("bobo") and vs.silhouette, "hidden Bobo starts as a silhouette")
+	check(not U.is_locked("bobo") and not vs.silhouette, "playable Hermes Crab is shown in colour, not as a silhouette")
 	check(not vs.left_art.flip_h and not vs.right_art.flip_h, "Teknium (drawn left) and Bobo (shot facing left) face inward unflipped")
 	await create_timer(1.75).timeout
-	check(vs.right_name.text == "BOBO" and vs.right_art.modulate.is_equal_approx(Color.WHITE), "silhouette revealed in color with name as VS lands")
+	check(vs.right_name.text == "HERMES CRAB" and vs.right_art.modulate.is_equal_approx(Color.WHITE), "shown in color with his name as VS lands")
 	vs.skip()
 	check(not vs.visible and arena.ready_remaining <= 1.35 and arena.ready_label.visible, "skip hands over to the normal READY")
 	arena._cancel_ready()
@@ -51,10 +51,10 @@ func run():
 	arena.story_action.pressed.emit()
 	await process_frame
 	check(not arena.victory_screen.visible and not arena.story_result_bar.visible and arena.story_title.visible, "next briefing returns to the full panel")
-	check(arena.story_title.text == "STORY 02 / DON PIEDRO", "briefing 2 is Don Piedro")
+	check(arena.story_title.text == "STORY 02 / DON PIEDRO SAVASTANO" and arena.story_opponent() == "don_v2", "briefing 2 is Don Piedro, the rebuilt fighter")
 	arena.story_action.pressed.emit()
 	await process_frame
-	check(vs.visible and not vs.silhouette and vs.right_name.text == "DON PIEDRO", "Don is the next named available opponent")
+	check(vs.visible and not vs.silhouette and vs.right_name.text == "DON PIEDRO SAVASTANO" and arena.player_two.character_id == "don_v2", "Don is the next named available opponent")
 
 	vs.skip()
 	arena._cancel_ready()
@@ -75,6 +75,8 @@ func run():
 		if arena.story_video.active: arena.story_video.skip()
 		vs.skip()
 	check(arena.player_two.character_id == arena.story_route.back() and arena.player_two.character_id != "mephisto", "last retained encounter matches route; rejected boss absent")
+	check(arena.story_route.back() == "doge_v2" and vs.opponent_id == "doge_v2" and vs.right_name.text == "MIKEY D" and vs.right_art.texture != null, "the last opponent is the rebuilt Doge Man, under the plain name, with Doge Man's picture on the VS card")
+	check(not "doge_man" in arena.story_route and not "don_piedro" in arena.story_route, "the old Doge Man and Don Piedro are not Story opponents")
 	arena._cancel_ready()
 	_force_result(arena, arena.player_two)
 	var ending = arena.story_ending

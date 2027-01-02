@@ -44,11 +44,11 @@ func run() -> void:
         ["Executive Decision", KEY_F, KEY_D, false],
         ["Promotion", KEY_F, KEY_W, false],
         ["Budget Cuts", KEY_F, KEY_S, false],
-        ["Spinning Double Kick", KEY_F, 0, true],
-        ["Flying Dropkick", KEY_F, KEY_D, true],
-        ["Rear Heel", KEY_F, KEY_A, true],
-        ["Overhead Scissors", KEY_F, KEY_W, true],
-        ["Two-Foot Stomp", KEY_F, KEY_S, true],
+        ["Pocket Check", KEY_F, 0, true],
+        ["Bounced Cheque", KEY_F, KEY_D, true],
+        ["Kickback", KEY_F, KEY_A, true],
+        ["Shakedown", KEY_F, KEY_W, true],
+        ["Bear Market", KEY_F, KEY_S, true],
         ["Loose Change", KEY_G, 0, false],
         ["Overdraft", KEY_G, KEY_D, false],
         ["Corporate Ladder", KEY_G, KEY_W, false],
@@ -56,7 +56,7 @@ func run() -> void:
     ]
     for face in [1, -1]:
         for row in routes:
-            for hit in [true, false] if row[0] in ["Business Casual", "Executive Decision", "Overdraft", "Two-Foot Stomp"] else [false]:
+            for hit in [true, false] if row[0] in ["Business Casual", "Executive Decision", "Overdraft", "Bear Market"] else [false]:
                 var distance = 1.02 if hit else (7.5 if row[0] == "Overdraft" else 3.8)
                 a.reset_fighter(Vector3(-face * distance, 0, 0), true)
                 b.reset_fighter(Vector3.ZERO, true)
@@ -73,10 +73,10 @@ func run() -> void:
                 if row[2]: key(row[2] if face == 1 or row[2] in [KEY_W, KEY_S] else KEY_A if row[2] == KEY_D else KEY_D, false)
                 check(label == row[0], "%s face=%d hit=%s route=%s" % [row[0], face, hit, label])
                 await ticks(28)
-                if row[0] in ["Business Casual", "Executive Decision", "Overdraft", "Two-Foot Stomp"]:
+                if row[0] in ["Business Casual", "Executive Decision", "Overdraft", "Bear Market"]:
                     check((b.damage_percent > 0) == hit, "%s contact face=%d hit=%s damage=%.1f" % [row[0], face, hit, b.damage_percent])
                 if row[0] == "Loose Change": check(b.damage_percent == 0, "Loose Change is not a projectile")
-    for row in [["Promotion", KEY_W, false, true], ["Budget Cuts", KEY_S, false, false], ["Flying Dropkick", KEY_D, true, false], ["Overhead Scissors", KEY_W, true, true], ["Loose Change", 0, false, false]]:
+    for row in [["Promotion", KEY_W, false, true], ["Budget Cuts", KEY_S, false, false], ["Bounced Cheque", KEY_D, true, false], ["Loose Change", 0, false, false]]:
         a.reset_fighter(Vector3(-1.0, 0, 0), true); b.reset_fighter(Vector3.ZERO, true)
         a.facing = 1; b.facing = -1
         await ticks(6)
@@ -103,22 +103,25 @@ func run() -> void:
         await tap(KEY_F)
         key(KEY_A if face == 1 else KEY_D, false)
         await ticks(26)
-        check(a.last_move == "Rear Heel" and b.damage_percent > 0, "rear heel contacts behind face=%d move=%s damage=%.1f gap=%.2f" % [face, a.last_move, b.damage_percent, (b.position.x-a.position.x)*face])
-    # Neutral aerial is two distinct kicks, never a multi-frame damage loop.
-    a.reset_fighter(Vector3(-0.9, 0, 0), true); b.reset_fighter(Vector3.ZERO, true)
-    a.facing = 1; b.facing = -1
-    await ticks(6)
-    a.position.y = 0.85; a.velocity.y = 0
-    await ticks(2)
-    var right_leg = a.sk.find_bone("RightUpLeg")
-    var idle_right_pose = a.sk.get_bone_pose_rotation(right_leg)
-    await tap(KEY_F); await ticks(16)
-    check(a.sk.get_bone_pose_rotation(right_leg).angle_to(idle_right_pose) > 0.12, "second aerial kick visibly uses right leg")
-    for i in 11:
-        b.position.x = a.position.x + 0.9
-        b.velocity = Vector3.ZERO
-        await ticks(1)
-    check(b.damage_percent <= 10 and b.damage_percent > 0, "spinning double kick deals at most two five-damage hits (%.1f)" % b.damage_percent)
+        check(a.last_move == "Kickback" and b.damage_percent > 0, "Kickback contacts behind face=%d move=%s damage=%.1f gap=%.2f" % [face, a.last_move, b.damage_percent, (b.position.x-a.position.x)*face])
+    # The neutral aerial hits once on each side, never a multi-frame damage loop. (tests/test_fleety_airs.gd
+    # covers where every air attack hits and misses, and what each one does.)
+    for way in [-1, 1]: # the side in front of him last: the next check resets him onto that side's ground
+        a.reset_fighter(Vector3.ZERO, true); b.reset_fighter(Vector3(way * 1.1, 0, 0), true)
+        a.facing = 1; b.facing = -way
+        await ticks(6)
+        a.position.y = 0.7; a.velocity.y = 0
+        await ticks(2)
+        var left_arm = a.sk.find_bone("LeftArm")
+        var idle_arm_pose = a.sk.get_bone_pose_rotation(left_arm)
+        await tap(KEY_F); await ticks(8)
+        check(a.last_move == "Pocket Check" and a.sk.get_bone_pose_rotation(left_arm).angle_to(idle_arm_pose) > 0.3, "Pocket Check flings the arms wide")
+        for i in 14:
+            b.position.x = a.position.x + way * 1.1
+            b.velocity = Vector3.ZERO
+            await ticks(1)
+        check(is_equal_approx(b.damage_percent, 6.0), "Pocket Check hits a target on side %d exactly once (%.1f)" % [way, b.damage_percent])
+        await ticks(90) # let the target finish reeling before the next check
     # A second tap brings the double kick, but holding F does not auto-repeat.
     a.reset_fighter(Vector3(-1.3, 0, 0), true); b.reset_fighter(Vector3.ZERO, true)
     a.facing = 1; b.facing = -1

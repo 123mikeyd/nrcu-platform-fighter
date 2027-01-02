@@ -1,4 +1,4 @@
-> Old version, kept as history. [Play the current version, v0.7.5](https://legends.123mikeyd.com/v0.7.5/).
+> Old version, kept as history. [Play the current version, v0.8](https://legends.123mikeyd.com/v0.8/).
 
 # NRCU v0.6.9.2 — Cane Boomerang, named moves and a smaller download
 
@@ -36,6 +36,6 @@ Report the fighter, opponent, stage, input and what went wrong.
 The new leaping RKO against every fighter, Bobo's kit, a hitbox review of every current fighter, then Flownium. These are future work, not promises that deferred material is ready.
 
 ## Play and downloads
-[Play the current version, v0.7.5](https://legends.123mikeyd.com/v0.7.5/)
+[Play the current version, v0.8](https://legends.123mikeyd.com/v0.8/)
 
 Existing contributor credits and bundled third-party notices are retained.

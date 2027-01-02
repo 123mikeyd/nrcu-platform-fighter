@@ -68,6 +68,20 @@ func _build_visuals() -> void:
         if node.setup(visual, costume_id): look = node
         else: node.queue_free()
     get_node("PlayerLabel").position.y = 2.26
+# [tumble job] Hermes Crab's curled ball (TumbleHold) turns over once on a plain launch. Timing is the shared
+# scripts/tumble_turn.gd; the turn waits until his own flinch has handed over to the ball. Looks only; the reel
+# roll (TumbleRoll), the flinch and Flownium (who borrows this script) are untouched.
+var ball_turn = preload("res://scripts/tumble_turn.gd").new()
+func _turn_ball(sk: Skeleton3D) -> void:
+    if absf(ball_turn.angle) < 0.0005: return
+    var hips := sk.find_bone("Hips")
+    var t := sk.get_bone_global_pose(hips)
+    var world := sk.global_basis.orthonormalized()
+    var roll: Basis = (world.inverse() * Basis(Vector3.BACK, -ball_turn.way * ball_turn.angle) * world).orthonormalized()
+    var centre: Vector3 = t.origin.lerp(sk.get_bone_global_pose(sk.find_bone("Spine01")).origin, 0.5)
+    sk.set_bone_global_pose(hips, Transform3D(roll * t.basis, centre + roll * (t.origin - centre)))
+    sk.force_update_all_bone_transforms()
+
 func _update_move_visuals(delta := 0.0, interrupted := false) -> void:
     super._update_move_visuals(delta, interrupted)
     if accepted_taunt and accepted_taunt.active: return
@@ -76,6 +90,9 @@ func _update_move_visuals(delta := 0.0, interrupted := false) -> void:
     var visual = _visual_root.get_node_or_null("BoboVisual")
     if not visual: return
     _visual_root.scale = Vector3.ONE
+    if tumble and character_id == "bobo" and look == null:   # [tumble job] keep the ball's turn in step with the flight
+        if ball_turn.actor == null: ball_turn.setup(self); ball_turn.hold = tumble.BOBO_TUMBLE_ENTRY
+        ball_turn.update(delta)
     if freeze_remaining <= 0:
         visual.model.rotation.y = (thrust_facing if thrust_active else facing) * PI / 2
     if interrupted or not controls_enabled or stocks <= 0:
@@ -87,6 +104,7 @@ func _update_move_visuals(delta := 0.0, interrupted := false) -> void:
         if fitted_reaction and fitted_reaction.active: fitted_reaction.clear()
         visual.cancel_locomotion()
         visual.present_tumble(tumble.clock - tumble.BOBO_TUMBLE_ENTRY, tumble.reeling)
+        if character_id == "bobo" and look == null and not tumble.reeling: _turn_ball(visual.contact.sk)   # [tumble job]
         return
     visual.end_tumble()
     if freeze_remaining > 0 or is_instance_valid(caught_by) or hitstun > 0 or (tumble and tumble.active):

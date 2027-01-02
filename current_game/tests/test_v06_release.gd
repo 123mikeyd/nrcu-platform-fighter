@@ -116,8 +116,8 @@ func run_suite():
 		# Standalone Flownium keeps Bobo's internal character id; his own script is who he is.
 		var made: String = "flownium" if id == "flownium" and arena.player_one.get_script().resource_path.ends_with("flownium_player.gd") else arena.player_one.character_id
 		check(made == id, "actor created " + id)
-		check(arena.player_one.get_script().resource_path == {"flownium": "res://scripts/flownium_player.gd", "bobo": "res://scripts/bobo_player.gd", "fleety": "res://fleet/runner.gd", "quark": "res://quark/fighter.gd"}.get(id, "res://scripts/fighter.gd"), "current factory " + id)
-		check((arena.player_one.ledge_grab != null) == (id in ["teknium", "doge_man", "turbofit", "fleety", "quark"]) if id not in ["flownium", "bobo"] else true, "ledge component only for Tek/Doge/Turbo/Fleety/Quark " + id)
+		check(arena.player_one.get_script().resource_path == {"flownium": "res://scripts/flownium_player.gd", "bobo": "res://scripts/bobo_player.gd", "fleety": "res://fleet/runner.gd", "quark": "res://quark/fighter.gd", "nous_girl": "res://newcomers/nous_girl/fighter.gd"}.get(id, load("res://newcomers/index.gd").FIGHTERS[id].script if load("res://newcomers/index.gd").has(id) else "res://scripts/fighter.gd"), "current factory " + id)
+		check((arena.player_one.ledge_grab != null) == (id in ["teknium", "doge_man", "turbofit", "fleety", "quark", "nous_girl"] or load("res://newcomers/index.gd").has(id)) if id not in ["flownium", "bobo"] else true, "ledge component only for Tek/Doge/Turbo/Fleety/Quark " + id)
 		if id == "turbofit": check(arena.player_one.turbofit_snapline != null, "TurboFit Snapline installed")
 		if id == "mephisto": check(arena.player_one.mephisto_moves != null and arena.player_one.mephisto_moves.grasp() != null and arena.player_one.mephisto_moves.grasp().get_script().resource_path == "res://scripts/mephisto_dream_grasp.gd", "Mephisto Dream Grasp installed")
 	U.path_override = SAVE
@@ -146,14 +146,16 @@ func run_suite():
 
 	dev.enabled = true   # all heroes selectable for the route check
 	# Story is switched off in this release. Its route is still kept working for the seven original heroes.
-	var heroes: Array = arena._story_playable_ids().filter(func(id): return id not in ["bobo", "flownium", "fleety", "quark"])
-	check(heroes.size() == 7 and "don_piedro" in heroes and not "ice_mage" in heroes, "seven original Story heroes; no NPC")
+	# Mike 1-1: two of the seven are the rebuilt Doge Man (doge_v2) and Don Piedro (don_v2); the old pair are hidden.
+	var heroes: Array = arena._story_playable_ids().filter(func(id): return id not in ["bobo", "flownium", "fleety", "quark"] and (id in ["doge_v2", "don_v2"] or not load("res://newcomers/index.gd").FIGHTERS.has(id)))
+	check(heroes.size() == 7 and "don_v2" in heroes and "doge_v2" in heroes and not "ice_mage" in heroes, "seven original Story heroes, Doge Man and Don Piedro as the rebuilt fighters; no NPC")
+	check(not "doge_man" in arena._story_playable_ids() and not "don_piedro" in arena._story_playable_ids(), "the old Doge Man and Don Piedro are not Story heroes")
 	var clears_before := U.story_clears()
 	for hero in heroes:
 		arena.open_story(); select_story_hero(hero)
 		arena.story_action.pressed.emit(); await process_frame
-		check(arena.story_hero == hero and arena.story_route == ["bobo", "don_piedro", "witcheer", "ggb", "turbofit", "doge_man", "teknium"].filter(func(id): return id != hero), "route skips hero " + hero)
-		check(arena.story_route[-1] == ("doge_man" if hero == "teknium" else "teknium"), "final opponent " + hero)
+		check(arena.story_hero == hero and arena.story_route == ["bobo", "don_v2", "witcheer", "ggb", "turbofit", "doge_v2", "teknium"].filter(func(id): return id != hero), "route skips hero " + hero)
+		check(arena.story_route[-1] == ("doge_v2" if hero == "teknium" else "teknium"), "final opponent " + hero)
 		while true:
 
 			if arena.story_opponent() == "turbofit":
@@ -186,8 +188,9 @@ func run_suite():
 
 
 	wipe(); await new_arena()
-	for id in ["teknium", "turbofit", "doge_man", "ggb", "don_piedro", "flownium", "fleety", "quark"]: check(U.is_playable(id), "starter playable " + id)
-	check(U.is_locked("bobo"), "Bobo stays hidden")
+	for id in ["teknium", "turbofit", "doge_v2", "ggb", "don_v2", "flownium", "fleety", "quark"]: check(U.is_playable(id), "starter playable " + id)
+	for id in ["doge_man", "don_piedro"]: check(U.is_locked(id), "old fighter stays hidden; the rebuilt one replaces it: " + id)
+	check(U.is_playable("bobo"), "Hermes Crab (bobo) playable from the start")
 	for id in ["witcheer", "mephisto"]: check(U.is_locked(id), "locked on fresh save " + id)
 	for i in U.mephisto_match_threshold(): U.record_versus_match()
 	check(U.next_challenger() == "mephisto", "Mephisto challenger after configured versus threshold")

@@ -1,5 +1,5 @@
 {
-  "_note": "Cosmetic looks for the standalone Flownium (roster id 'flownium'; still built on bobo_player.gd). Looks never change contacts, reach, speed or jump. 'emitters' is optional: hand-bone-local points [x,y,z] in the look skeleton's units, either {LeftHand,RightHand} or per mode {up,side,neutral}{LeftHand,RightHand}. When absent the fist centre is measured from the mesh at load.",
+  "_note": "Looks that Hermes Crab's code (scripts/flownium_look.gd) can dress a Bobo rig in. No roster card selects one any more: Flownium is his own fighter (res://flownium/) and Hermes Crab's costumes are 01-04. The scenes point at Flownium's three current bodies so nothing here names a file that is gone.",
   "order": [
     "flownium",
     "suit",
@@ -8,17 +8,17 @@
   "looks": {
     "flownium": {
       "name": "Flownium",
-      "scene": "res://assets/flownium/flownium_default.glb",
+      "scene": "res://assets/flownium/flownium_stage2.glb",
       "own_walk": true
     },
     "suit": {
       "name": "Armoured Suit",
-      "scene": "res://assets/flownium/flownium_suit.glb",
+      "scene": "res://assets/flownium/flownium_stage3.glb",
       "own_walk": true
     },
     "jacket": {
       "name": "Jacket + Gauntlet",
-      "scene": "res://assets/flownium/flownium_jacket.glb",
+      "scene": "res://assets/flownium/flownium_stage1.glb",
       "own_walk": true
     }
   }

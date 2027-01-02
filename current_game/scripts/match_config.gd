@@ -1,36 +1,44 @@
 extends RefCounted
 
-const CHARACTERS := ["teknium", "doge_man", "ggb", "turbofit", "don_piedro", "witcheer", "mephisto", "bobo", "flownium", "fleety", "quark"]
-const NAMES := ["Teknium", "Doge Man", "GGB", "TurboFit", "Don Piedro", "Witcheer", "Mephisto", "Bobo", "Flownium", "Fleety", "Quark"]
+const CHARACTERS := ["teknium", "doge_v2", "ggb", "turbofit", "don_v2", "witcheer", "mephisto", "bobo", "flownium", "fleety", "quark", "nous_girl", "adolan", "arts_bro", "glitchwave", "gottz", "tinuviel", "realtimeuk", "sahil", "sidbin", "tunacookie", "user123321", "gille", "coffeeblender", "cthulhu", "sudonightwing", "emo", "doge_man", "don_piedro"]
+const NAMES := ["Teknium", "Mikey D", "GGB", "Sovthpaw", "Don Piedro Savastano", "Witcheer", "Mephisto", "Hermes Crab", "Flownium", "Fleety", "Quark", "Nous Girl", "Adolan", "Arts Bro", "Glitchwave", "GottZ", "Tinuviel", "RealtimeUK", "Sahil", "Sidbin", "TunaCookie", "User123321", "Gille", "CoffeeBlender", "Cthulhu", "SudoNightwing", "Emozilla", "Doge Man", "Don Piedro"]
 const DIFFICULTIES := ["easy", "normal", "hard"]
 const PLAYER_COLORS := [Color("ed6868"), Color("74b9e5"), Color("edc16d"), Color("8eccad")]
 const COSTUMES := {
+    "quark": ["01", "02", "03", "04"],
+    "flownium": ["01", "02", "03", "04"],
+    "mephisto": ["01", "02", "03", "04"],
     "turbofit": ["01", "02", "03", "04"],
     "teknium": ["01", "02", "03", "04"],
     "ggb": ["01", "02", "03", "05", "06", "07"],
     "witcheer": ["01", "02", "03", "04"],
     "bobo": ["01", "02", "03", "04"],
-    "flownium": ["flownium", "suit", "jacket"], # standalone fighter; looks are cosmetic only (assets/flownium/looks.json)
     "doge_man": ["01", "02", "04", "07"],
 }
 
 const COSTUME_NAMES := {
+    "quark": {"01":"Original", "02":"Jade Council", "03":"Crimson Order", "04":"Sapphire Sage"},
+    "flownium": {"01":"Original", "02":"Solar Flare", "03":"Tidal Reactor", "04":"Gold Standard"},
+    "mephisto": {"01":"Original", "02":"Blood Moon", "03":"Frozen Soul", "04":"Celestial Shadow"},
     "turbofit": {"01":"Black Russet", "02":"Midnight Indigo", "03":"Tangerine Denim", "04":"Swamp Moss"},
     "teknium": {"01":"Burgundy Charcoal", "02":"Midnight Violet", "03":"Emerald Forest", "04":"Tangerine Eggshell"},
     "ggb": {"01":"Original", "02":"Candy Cyan", "03":"Orchid Pink", "05":"Amber Honey", "06":"Royal Blue", "07":"Warm Berry"},
     "witcheer": {"01":"Burgundy Burnt Oak", "02":"Midnight Violet", "03":"Emerald Forest", "04":"Mango Eggshell"},
     "bobo": {"01":"Dark Cherry", "02":"Mango Tangerine", "03":"Royal Electric", "04":"Icy Pearl Cobalt"},
-    "flownium": {"flownium":"Flownium", "suit":"Armoured Suit", "jacket":"Jacket + Gauntlet"},
     "doge_man": {"01":"Original", "02":"Midnight", "04":"Emerald", "07":"Obsidian"},
 }
 
+# Newcomers declare their costumes in newcomers/index.gd ("costumes"); everyone else is listed above.
 static func costume_name(character: String, costume: String) -> String:
-    return COSTUME_NAMES.get(character, {}).get(costume, "Original")
+    var look: Dictionary = preload("res://newcomers/index.gd").costume(character, costume)
+    return str(look.name) if look.has("name") else COSTUME_NAMES.get(character, {}).get(costume, "Original")
 
 static func costume_portrait(character: String, costume: String) -> String:
     return "res://assets/costume_previews/%s_%s.png" % [character, costume]
 
 static func costume_ids(character: String) -> Array:
+    var looks: Array = preload("res://newcomers/index.gd").costumes(character)
+    if not looks.is_empty(): return looks.map(func(look): return look.id)
     return COSTUMES.get(character, ["01"]).duplicate()
 
 static func default_costume(character: String) -> String:

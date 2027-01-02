@@ -23,6 +23,8 @@ func select_resources(slots: Array, level: String) -> void:
    "ggb":
     paths.append(dir+costume+"/Baked_BaseColor.png")
     paths.append(dir+costume+"/Baked_MetallicRoughness.png")
+   "flownium":   # his own fighter: the three bodies of Suit Up, nothing of Bobo's
+    for body in [1,2,3]:paths.append("res://assets/flownium/flownium_stage%d.glb"%body)
    "bobo","flownium":
     # Flownium's GLB follows the shared Bobo rig. Its hidden base still loads Bobo 01 materials.
     dir="res://assets/costumes/bobo/"

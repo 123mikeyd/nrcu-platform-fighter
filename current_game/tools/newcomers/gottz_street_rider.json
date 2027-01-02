@@ -1,0 +1,27 @@
+{
+ "comment": "GottZ, Street Rider body (costume 01). Tool: variants/gottz_street_rider_rig.py. Metres on the mesh scaled to 'height': x to his left, y to his back, z up.",
+ "height": 1.85,
+ "arm": {
+  "Arm": [0.228, 0.052, 1.435],
+  "ForeArm": [0.272, 0.046, 1.165],
+  "Hand": [0.289, -0.055, 0.925],
+  "HandTip": [0.262, -0.075, 0.775]
+ },
+ "ref_tips": {
+  "HeadTop": [0.0, -0.037, 1.85],
+  "HandTip": [0.496, -0.065, 0.851],
+  "ToeTip": [0.2777, -0.2036, 0.0278]
+ },
+ "helmet": {"reach": 0.375, "chin_reach": 0.50, "chin": [-0.13, 1.52], "back": [0.10, 1.628], "collar_y": 0.083, "collar_z": 1.63},
+ "arm_tube": {"armpit": 0.70, "blend": 0.58, "wrist": [0.19, 0.27], "elbow": [0.42, 0.56], "arm_floor": 1.33},
+ "legs": {"mid": 0.03, "crotch": 0.80, "jacket_z": 0.985, "shin_z": 0.60},
+ "smooth": [
+  {"z": [0.84, 1.02], "iters": 3},
+  {"z": [1.28, 1.56], "absx": [0.10, 0.40], "iters": 3, "sleeve": true}
+ ],
+ "arm_thick": 1.0,
+ "hand_scale": 1.0,
+ "roughness": 0.5,
+ "helmet_roughness": 0.8,
+ "helmet_hard_edge": 0
+}

@@ -1,4 +1,4 @@
-> Old version, kept as history. [Play the current version, v0.7.5](https://legends.123mikeyd.com/v0.7.5/).
+> Old version, kept as history. [Play the current version, v0.8](https://legends.123mikeyd.com/v0.8/).
 
 # 📜 PATCH v0.6 — LEDGES ARE HERE!
 

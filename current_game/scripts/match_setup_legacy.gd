@@ -211,7 +211,7 @@ func selected_level() -> String:
     return LEVEL_IDS[level.selected]
 
 
-const DEFAULT_PICKS := [["teknium"], ["doge_man"], ["ggb", "turbofit"], ["turbofit", "teknium"]]
+const DEFAULT_PICKS := [["teknium"], ["doge_v2"], ["ggb", "turbofit"], ["turbofit", "teknium"]]
 func _select_default_character(option: OptionButton, slot: int) -> void:
     for id in DEFAULT_PICKS[slot] + Unlocks.STARTERS:
         for i in option.item_count:

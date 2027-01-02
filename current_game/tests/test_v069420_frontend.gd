@@ -52,8 +52,21 @@ func run():
  check(arena.setup.rows.size() == 4, "four player panels")
  await capture("selector")
  var total := 0
- check(not arena.setup.tiles.has("bobo") and arena.setup.tiles.size() == 10, "ten fighter cards; Bobo hidden")
- for id in ["teknium", "doge_man", "ggb", "witcheer"]:
+ var newcomers: Array = preload("res://newcomers/index.gd").ready_ids()
+ # The count comes from the registry: every released or finished fighter once, the hidden ones left out.
+ var scope = preload("res://scripts/release_scope.gd")
+ var shown: Array = Array(scope.PLAYABLE).filter(func(id): return not scope.hidden(id))
+ check(shown.all(func(id): return shown.count(id) == 1), "no fighter is listed twice")
+ check(arena.setup.tiles.has("bobo") and arena.setup.tiles.size() == shown.size(), "one card for each of the %d released and finished fighters (Hermes Crab included)" % shown.size())
+ for id in newcomers: check(arena.setup.tiles.has(id), "newcomer card present: " + id)
+ # Mike 1-1: the rebuilt Doge Man (doge_v2) and Don Piedro (don_v2) replace the old pair, who have no card.
+ var rebuilt := {"doge_v2": "MIKEY D", "don_v2": "DON PIEDRO SAVASTANO"}
+ var card_names: Array = arena.setup.tiles.keys().map(func(id): return arena.setup.display_name(id).to_upper())
+ check(not arena.setup.tiles.has("doge_man") and not arena.setup.tiles.has("don_piedro"), "the old Doge Man and Don Piedro have no card"); check(["DOGE MAN", "DON PIEDRO", "NEW DOGE MAN", "NEW DON PIEDRO", "TURBOFIT"].all(func(n): return not n in card_names), "no card still carries an old name")
+ for id in rebuilt: check(arena.setup.tiles.has(id) and arena.setup.display_name(id).to_upper() == rebuilt[id] and card_names.count(rebuilt[id]) == 1, "exactly one card named %s, and it is %s" % [rebuilt[id], id])
+ check(arena.setup.ORDER.find("doge_v2") == 1 and arena.setup.ORDER.find("don_v2") == 7, "the rebuilt pair stand in the old pair's places on the select screen")
+ check(arena.setup.rows[1].character.get_selected_metadata() == "doge_v2", "player 2 starts on the rebuilt Doge Man")
+ for id in ["teknium", "doge_v2", "ggb", "witcheer", "don_v2"]:
   for costume in Config.costume_ids(id):
    arena.show_setup(); arena.setup.return_to_fighters()
    arena.setup.activate_slot(0)
@@ -80,10 +93,12 @@ func run():
    var matched := false
    for path in paths:
     if path.contains("/costumes/" + id + "/") and (path.contains("/" + costume + "/") or path.get_file().begins_with(costume + "_")): matched = true
-   check(matched, "actual native material matches " + id + costume)
+   if rebuilt.has(id): check(arena.player_one.fighter_name == rebuilt[id], "the %s card starts the rebuilt fighter under the plain name" % rebuilt[id])
+   else: check(matched, "actual native material matches " + id + costume)
    if costume == Config.default_costume(id): await capture("match_" + id)
    total += 1
- check(total == 18, "all 18 released costume choices in this matrix spawned")
+ for id in ["doge_v2", "don_v2"]: check(Config.costume_ids(id) == ["01", "02", "03", "04"], "four looks for " + id)
+ check(total == 22, "all 22 choices spawned: 14 palettes of Teknium, GGB and Witcheer plus four each for Mikey D and Don Piedro Savastano")
  arena.show_setup()
  await frames(3)
  print("V069420_FRONTEND checks=", checks, " failures=", failures)

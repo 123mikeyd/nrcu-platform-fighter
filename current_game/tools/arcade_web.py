@@ -15,7 +15,11 @@ def stage(dest):
 def tune(dest):
     images = samples = 0
     worst = 0.0
-    for p in (dest/'assets').rglob('*.import'):
+    # Same Web-only limits for fighter textures outside assets/. Do not touch UI or source files.
+    from itertools import chain
+    for p in chain((dest/'assets').rglob('*.import'),
+                   (dest/'newcomers').glob('*/*albedo*.jpg.import'),
+                   (dest/'quark').glob('quark_texture*.png.import')):
         original = p.with_suffix('')
         if original.suffix.lower() not in ('.png','.jpg','.webp','.jpeg') or original.stat().st_size < 180000: continue
         text = p.read_text()

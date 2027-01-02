@@ -1,4 +1,4 @@
-> Old version, kept as history. [Play the current version, v0.7.5](https://legends.123mikeyd.com/v0.7.5/).
+> Old version, kept as history. [Play the current version, v0.8](https://legends.123mikeyd.com/v0.8/).
 
 # v0.6.2 — Legends browser tester
 
@@ -21,7 +21,7 @@ This is an unfinished tester alpha. Desktop browser smoke tests and focused auto
 This is a browser update only. The Windows download remains the earlier v0.6.1 tester. Existing browser save identity is retained.
 
 ## Download / play
-[Play the current version, v0.7.5](https://legends.123mikeyd.com/v0.7.5/)
+[Play the current version, v0.8](https://legends.123mikeyd.com/v0.8/)
 
 
 ## Coming next

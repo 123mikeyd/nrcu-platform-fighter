@@ -1,0 +1,408 @@
+{
+ "speed": 1.08,
+ "body": {
+  "head": [
+   0.07,
+   0.19,
+   0.17
+  ],
+  "torso": 0.21,
+  "leg": 0.125,
+  "arm": 0.09
+ },
+ "echo": {
+  "delay": 1.2,
+  "apart": 1.5,
+  "share": 0.5,
+  "rebuild": 1.2
+ },
+ "glitch_knife": {
+  "duration": 0.4,
+  "fire_at": 0.13,
+  "speed": 15.0,
+  "damage": 5.0,
+  "push": 3.0,
+  "lifetime": 0.75,
+  "back_in": 0.45,
+  "height": 1.06
+ },
+ "frame_skip": {
+  "duration": 0.44,
+  "start": 0.07,
+  "travel": 0.115,
+  "speed": 26.0,
+  "damage": 7.0,
+  "push": 3.6,
+  "lift": 0.55,
+  "radius": 0.5
+ },
+ "cape_warp": {
+  "duration": 0.66,
+  "start": 0.09,
+  "travel": 0.16,
+  "rise": 25.0,
+  "drift": 6.0,
+  "damage": 7.0,
+  "push": 5.2,
+  "radius": 0.95
+ },
+ "rewind": {
+  "duration": 0.5,
+  "jump_at": 0.09,
+  "damage": 9.0,
+  "push": 5.6,
+  "radius": 1.05,
+  "fizz_duration": 0.42,
+  "fizz_damage": 4.0,
+  "fizz_push": 3.0,
+  "fizz_radius": 0.72,
+  "fizz_at": 0.13
+ },
+ "slots": {
+  "jab": "TEAR",
+  "side": "LAG SPIKE",
+  "run": "OVERRUN",
+  "up": "OVERFLOW",
+  "down": "Z-FIGHT",
+  "nair": "INFINITE LOOP",
+  "fair": "SCANLINE",
+  "bair": "ROLLBACK",
+  "uair": "SKYBOX",
+  "dair": "DROPPED FRAME"
+ },
+ "normals": {
+  "TEAR": {
+   "duration": 0.3,
+   "hits": [
+    [
+     0.06,
+     0.15,
+     4,
+     1.4,
+     0.25
+    ]
+   ],
+   "limb": "RightHand",
+   "offset": [
+    0.24,
+    -0.04
+   ],
+   "radius": 0.27,
+   "step": [
+    0.01,
+    0.1,
+    3.6
+   ],
+   "next": "BIT FLIP",
+   "next_at": 0.17,
+   "trail": true,
+   "sound": [
+    "swing_light",
+    -12
+   ]
+  },
+  "BIT FLIP": {
+   "duration": 0.3,
+   "hits": [
+    [
+     0.06,
+     0.15,
+     4,
+     1.5,
+     0.45
+    ]
+   ],
+   "limb": "RightHand",
+   "offset": [
+    0.22,
+    0.1
+   ],
+   "radius": 0.28,
+   "step": [
+    0.0,
+    0.11,
+    4.6
+   ],
+   "next": "CRASH",
+   "next_at": 0.17,
+   "trail": true,
+   "sound": [
+    "swing_light",
+    -11
+   ]
+  },
+  "CRASH": {
+   "duration": 0.5,
+   "hits": [
+    [
+     0.13,
+     0.25,
+     7,
+     5.8,
+     0.35
+    ]
+   ],
+   "limb": "RightHand",
+   "offset": [
+    0.3,
+    0.0
+   ],
+   "radius": 0.3,
+   "step": [
+    0.02,
+    0.16,
+    5.0
+   ],
+   "trail": true,
+   "sound": [
+    "swing_heavy",
+    -11
+   ]
+  },
+  "LAG SPIKE": {
+   "duration": 0.52,
+   "hits": [
+    [
+     0.16,
+     0.27,
+     9,
+     5.4,
+     0.3
+    ]
+   ],
+   "limb": "RightHand",
+   "offset": [
+    0.2,
+    -0.16
+   ],
+   "radius": 0.36,
+   "step": [
+    0.1,
+    0.165,
+    8.5
+   ],
+   "skip": [
+    0.1,
+    0.15
+   ],
+   "trail": true,
+   "sound": [
+    "swing_heavy",
+    -10
+   ]
+  },
+  "OVERFLOW": {
+   "duration": 0.46,
+   "hits": [
+    [
+     0.1,
+     0.24,
+     8,
+     5.0,
+     1.7
+    ]
+   ],
+   "limb": "RightHand",
+   "offset": [
+    0.24,
+    0.2
+   ],
+   "radius": 0.4,
+   "column": 0.7,
+   "step": [
+    0.02,
+    0.1,
+    2.6
+   ],
+   "trail": true,
+   "sound": [
+    "swing_light",
+    -10
+   ]
+  },
+  "Z-FIGHT": {
+   "duration": 0.44,
+   "hits": [
+    [
+     0.1,
+     0.23,
+     6,
+     3.8,
+     0.55
+    ]
+   ],
+   "limb": "RightHand",
+   "offset": [
+    0.3,
+    -0.24
+   ],
+   "radius": 0.34,
+   "step": [
+    0.02,
+    0.1,
+    2.2
+   ],
+   "sound": [
+    "swing_light",
+    -11
+   ]
+  },
+  "OVERRUN": {
+   "duration": 0.54,
+   "hits": [
+    [
+     0.08,
+     0.32,
+     8,
+     5.2,
+     0.55
+    ]
+   ],
+   "limb": "RightHand",
+   "offset": [
+    0.26,
+    0.0
+   ],
+   "radius": 0.36,
+   "dash": 10.8,
+   "sound": [
+    "dash",
+    -10
+   ]
+  },
+  "INFINITE LOOP": {
+   "air": true,
+   "duration": 0.48,
+   "hits": [
+    [
+     0.07,
+     0.15,
+     3,
+     1.0,
+     0.35
+    ],
+    [
+     0.22,
+     0.33,
+     6,
+     4.6,
+     0.45
+    ]
+   ],
+   "limb": "Spine1",
+   "offset": [
+    0,
+    -0.1
+   ],
+   "radius": 1.05,
+   "around": true,
+   "land": 0.08,
+   "sound": [
+    "spin_swing",
+    -12
+   ]
+  },
+  "SCANLINE": {
+   "air": true,
+   "duration": 0.42,
+   "hits": [
+    [
+     0.1,
+     0.22,
+     8,
+     4.8,
+     0.3
+    ]
+   ],
+   "limb": "RightHand",
+   "offset": [
+    0.3,
+    0.0
+   ],
+   "radius": 0.36,
+   "land": 0.09,
+   "sound": [
+    "swing_light",
+    -10
+   ]
+  },
+  "ROLLBACK": {
+   "air": true,
+   "duration": 0.44,
+   "hits": [
+    [
+     0.11,
+     0.22,
+     10,
+     5.8,
+     0.3
+    ]
+   ],
+   "limb": "RightHand",
+   "offset": [
+    0.3,
+    -0.15
+   ],
+   "radius": 0.42,
+   "back": true,
+   "land": 0.11,
+   "trail": true,
+   "sound": [
+    "swing_heavy",
+    -11
+   ]
+  },
+  "SKYBOX": {
+   "air": true,
+   "duration": 0.44,
+   "hits": [
+    [
+     0.1,
+     0.25,
+     8,
+     4.4,
+     1.7
+    ]
+   ],
+   "limb": "RightHand",
+   "offset": [
+    0.0,
+    0.3
+   ],
+   "radius": 0.46,
+   "around": true,
+   "land": 0.08,
+   "trail": true,
+   "sound": [
+    "swing_light",
+    -11
+   ]
+  },
+  "DROPPED FRAME": {
+   "air": true,
+   "duration": 0.62,
+   "hits": [
+    [
+     0.13,
+     0.54,
+     10,
+     5.2,
+     -0.5
+    ]
+   ],
+   "limb": "RightHand",
+   "offset": [
+    0.04,
+    -0.34
+   ],
+   "radius": 0.36,
+   "around": true,
+   "dive": 12.5,
+   "land": 0.18,
+   "sound": [
+    "swing_heavy",
+    -11
+   ]
+  }
+ }
+}

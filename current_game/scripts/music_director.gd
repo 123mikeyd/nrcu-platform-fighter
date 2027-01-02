@@ -30,6 +30,7 @@ var _last_on_stage := {}
 var _videos: Array = []
 var _poll := 0.0
 var _paused := false
+var _aside := false  # the fighter select page is playing its own music bed (select_audio.gd)
 var _tweens := {}
 var _candidate := ""
 var _candidate_polls := 0
@@ -62,6 +63,7 @@ func active_player() -> AudioStreamPlayer:
 	return players[current]
 
 func target_db() -> float:
+	if _aside: return SILENT_DB
 	return BASE_DB + (PAUSE_DUCK_DB if _paused else 0.0)
 
 func _on_node_added(n: Node) -> void:
@@ -105,6 +107,12 @@ func _process(delta: float) -> void:
 	var paused_now: bool = is_instance_valid(pm) and pm.visible
 	if paused_now != _paused:
 		_paused = paused_now
+		if track != "": _fade(active_player(), target_db())
+	# Stand aside for the select page's bed: the menu track stays chosen and is held silent, like the pause duck.
+	var setup = s.get("setup") if s else null
+	var aside_now: bool = is_instance_valid(setup) and setup.is_visible_in_tree() and setup.get("plays_own_music") == true
+	if aside_now != _aside:
+		_aside = aside_now
 		if track != "": _fade(active_player(), target_db())
 	var c := detect_context()
 	if c == context:

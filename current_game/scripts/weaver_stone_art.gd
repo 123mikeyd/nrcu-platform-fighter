@@ -84,7 +84,8 @@ func _ready():
   start_lower.append(hand_point("low_",side)); start_middle.append(hand_point("",side))
  for d in dust: d.visible=false
 
- god.body_mi.material_override.set_shader_parameter("tint",Color(0.57,0.55,0.49))
+ god.body_mi.material_override.set_shader_parameter("tint",Color(0.70,0.63,0.58))   # warm stone: the yellow key and blue sky light turned the old grey-green tint khaki
+ god.body_mi.material_override.set_shader_parameter("grain",0.22)
  god.body_mi.material_override.shader.code=god.body_mi.material_override.shader.code.replace("ROUGHNESS = 0.32 + 0.25*veins; SPECULAR = 0.6;","ROUGHNESS = 0.94; SPECULAR = 0.16;")
  god.body_mi.material_override.set_shader_parameter("vein",Color(0.20,0.14,0.10))
  for base in [[15.0,"top_","R"],[22.0,"top_","R"],[29.0,"top_","L"],[35.0,"top_","L"],[38.5,"","R"],[47.0,"low_","R"],[47.0,"low_","L"],[54.5,"","L"],[59.8,"","R"],[59.8,"","L"],[65.0,"","R"],[67.8,"","L"],[70.6,"","R"],[73.4,"","L"]]:

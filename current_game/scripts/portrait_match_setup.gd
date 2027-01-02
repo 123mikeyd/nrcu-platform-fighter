@@ -1,5 +1,5 @@
 extends "res://scripts/match_setup_legacy.gd"
-var ORDER: Array = ["teknium","doge_man","turbofit","ggb","flownium","witcheer","mephisto"] # Mike 12-18: Flownium replaces Bobo
+var ORDER: Array = ["teknium","doge_v2","turbofit","ggb","flownium","witcheer","mephisto"] # Mike 12-18: Flownium replaces Bobo
 var tile_width := 160.0
 const CREAM=Color("f5ebd2")
 const GOLD=Color("dab373")
@@ -111,7 +111,7 @@ func focus_portrait(i:int,keyboard:bool):
  refresh_tiles()
 func select_fighter(id:String):
  if settings.visible or is_instance_valid(help_page):return
- if Unlocks.is_locked(id):error_label.text="Bobo — Coming soon" if preload("res://scripts/release_scope.gd").coming_soon(id) else "Win this fighter's challenger battle to unlock them.";return
+ if Unlocks.is_locked(id):error_label.text="Hermes Crab — Coming soon" if preload("res://scripts/release_scope.gd").coming_soon(id) else "Win this fighter's challenger battle to unlock them.";return
  if rows[active_slot].kind.selected==2:rows[active_slot].kind.select(1 if active_slot>0 else 0)
  rows[active_slot].character.select(Config.CHARACTERS.find(id));confirmations+=1;error_label.text="";_refresh()
  if confirm_tween:confirm_tween.kill()

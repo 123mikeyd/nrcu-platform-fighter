@@ -1,4 +1,4 @@
-> Old version, kept as history. [Play the current version, v0.7.5](https://legends.123mikeyd.com/v0.7.5/).
+> Old version, kept as history. [Play the current version, v0.8](https://legends.123mikeyd.com/v0.8/).
 
 # NRCU v0.6.1 — unfinished alpha tester
 
@@ -45,7 +45,7 @@ Try menus, costume cycling, stage Back, ordinary combat, results/rematch and Sto
 
 ## Download
 
-[Play the current version, v0.7.5](https://legends.123mikeyd.com/v0.7.5/)
+[Play the current version, v0.8](https://legends.123mikeyd.com/v0.8/)
 
 The first browser load is large. Keep the tab open, use landscape on phones, and try Windows if your browser struggles.
 

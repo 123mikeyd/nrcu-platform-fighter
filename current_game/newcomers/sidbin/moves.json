@@ -1,0 +1,373 @@
+{
+ "speed": 1.03,
+ "body": {
+  "head": [
+   0.04,
+   0.16,
+   0.15
+  ],
+  "torso": 0.21,
+  "leg": 0.12,
+  "arm": 0.09
+ },
+ "blind_side": {
+  "damage": 1.4,
+  "push": 1.4,
+  "reach": 2.3,
+  "tall": 1.6
+ },
+ "glint": {
+  "duration": 0.5,
+  "fire_at": 0.16,
+  "length": 4.0,
+  "drop": 0.62,
+  "radius": 0.2,
+  "damage": 3.0,
+  "push": 0.9,
+  "lift": 0.15,
+  "dazzle": 0.52
+ },
+ "smoke_drift": {
+  "duration": 0.66,
+  "start": 0.08,
+  "travel": 0.27,
+  "speed": 11.6,
+  "damage": 6.0,
+  "push": 4.4,
+  "lift": 0.55,
+  "radius": 0.62,
+  "hit_at": 0.4,
+  "trail": 1.25
+ },
+ "updraft": {
+  "duration": 0.64,
+  "rise": 12.4,
+  "drift": 3.0,
+  "lift_time": 0.3,
+  "beat": 0.13,
+  "damage": 3.0,
+  "push": 1.0,
+  "last_damage": 5.0,
+  "last_push": 5.2,
+  "radius": 0.9,
+  "ahead": 0.3
+ },
+ "about_face": {
+  "duration": 0.34,
+  "whiff": 0.8,
+  "fire_at": 0.15,
+  "reach": 1.3,
+  "radius": 0.48,
+  "damage": 1.0,
+  "push": 0.5,
+  "stumble": 0.45,
+  "wait": 3.0,
+  "dim": 0.34
+ },
+ "slip": {
+  "floor_stop": true
+ },
+ "bounce": 9.5,
+ "slots": {
+  "jab": "BRUSH OFF",
+  "side": "ALLEY BOOT",
+  "run": "SLIP PAST",
+  "up": "COLLAR UP",
+  "down": "LOOSE CHAIN",
+  "nair": "SWIRL",
+  "fair": "HEEL DOWN",
+  "bair": "OVER THE SHOULDER",
+  "uair": "LOOKING UP",
+  "dair": "LOOKING DOWN"
+ },
+ "normals": {
+  "BRUSH OFF": {
+   "duration": 0.3,
+   "hits": [
+    [
+     0.08,
+     0.165,
+     3,
+     1.2,
+     0.2
+    ]
+   ],
+   "limb": "LeftHand",
+   "offset": [
+    0.14,
+    0.0
+   ],
+   "radius": 0.27,
+   "step": [
+    0.01,
+    0.1,
+    3.6
+   ],
+   "next": "COAT SNAP",
+   "next_at": 0.17,
+   "sound": [
+    "swing_light",
+    -13
+   ]
+  },
+  "COAT SNAP": {
+   "duration": 0.44,
+   "hits": [
+    [
+     0.12,
+     0.23,
+     6,
+     5.2,
+     0.35
+    ]
+   ],
+   "limb": "Hips",
+   "offset": [
+    0.72,
+    -0.02
+   ],
+   "radius": 0.44,
+   "step": [
+    0.03,
+    0.14,
+    4.2
+   ],
+   "sound": [
+    "spin_swing",
+    -10
+   ]
+  },
+  "ALLEY BOOT": {
+   "duration": 0.52,
+   "hits": [
+    [
+     0.14,
+     0.27,
+     9,
+     5.6,
+     0.35
+    ]
+   ],
+   "limb": "RightFoot",
+   "offset": [
+    0.2,
+    0.0
+   ],
+   "radius": 0.33,
+   "step": [
+    0.02,
+    0.16,
+    4.8
+   ],
+   "trail": true,
+   "sound": [
+    "kick_swing",
+    -10
+   ]
+  },
+  "COLLAR UP": {
+   "duration": 0.48,
+   "hits": [
+    [
+     0.11,
+     0.3,
+     8,
+     5.0,
+     1.8
+    ]
+   ],
+   "limb": "Spine1",
+   "offset": [
+    0.0,
+    0.22
+   ],
+   "radius": 0.9,
+   "around": true,
+   "column": 0.4,
+   "sound": [
+    "spin_swing",
+    -11
+   ]
+  },
+  "LOOSE CHAIN": {
+   "duration": 0.5,
+   "hits": [
+    [
+     0.17,
+     0.3,
+     6,
+     3.8,
+     0.5
+    ]
+   ],
+   "limb": "RightHand",
+   "offset": [
+    0.0,
+    0.0
+   ],
+   "radius": 0.28,
+   "reach": [
+    0.45,
+    1.72
+   ],
+   "sound": [
+    "steel",
+    -12
+   ],
+   "height": 0.25
+  },
+  "SLIP PAST": {
+   "duration": 0.56,
+   "hits": [
+    [
+     0.05,
+     0.32,
+     7,
+     3.2,
+     1.0
+    ]
+   ],
+   "limb": "RightFoot",
+   "offset": [
+    0.12,
+    0.06
+   ],
+   "radius": 0.4,
+   "dash": 11.6,
+   "pop": true,
+   "sound": [
+    "dash",
+    -10
+   ]
+  },
+  "SWIRL": {
+   "air": true,
+   "duration": 0.46,
+   "hits": [
+    [
+     0.08,
+     0.32,
+     7,
+     4.2,
+     0.45
+    ]
+   ],
+   "limb": "Hips",
+   "offset": [
+    0.0,
+    -0.04
+   ],
+   "radius": 0.98,
+   "around": true,
+   "land": 0.08,
+   "sound": [
+    "spin_swing",
+    -12
+   ]
+  },
+  "HEEL DOWN": {
+   "air": true,
+   "duration": 0.44,
+   "hits": [
+    [
+     0.15,
+     0.29,
+     10,
+     5.0,
+     -0.9
+    ]
+   ],
+   "limb": "RightFoot",
+   "offset": [
+    0.1,
+    -0.04
+   ],
+   "radius": 0.4,
+   "column": 0.55,
+   "land": 0.1,
+   "trail": true,
+   "sound": [
+    "kick_swing",
+    -10
+   ]
+  },
+  "OVER THE SHOULDER": {
+   "air": true,
+   "duration": 0.44,
+   "hits": [
+    [
+     0.11,
+     0.23,
+     10,
+     6.0,
+     0.3
+    ]
+   ],
+   "limb": "RightFoot",
+   "offset": [
+    0.22,
+    0.0
+   ],
+   "radius": 0.4,
+   "back": true,
+   "land": 0.11,
+   "trail": true,
+   "sound": [
+    "kick_swing",
+    -10
+   ]
+  },
+  "LOOKING UP": {
+   "air": true,
+   "duration": 0.46,
+   "hits": [
+    [
+     0.13,
+     0.27,
+     8,
+     4.4,
+     1.8
+    ]
+   ],
+   "limb": "RightFoot",
+   "offset": [
+    0.0,
+    0.14
+   ],
+   "radius": 0.32,
+   "around": true,
+   "overhead": true,
+   "land": 0.1,
+   "sound": [
+    "kick_swing",
+    -11
+   ]
+  },
+  "LOOKING DOWN": {
+   "air": true,
+   "duration": 0.7,
+   "hits": [
+    [
+     0.14,
+     0.62,
+     9,
+     4.6,
+     -0.4
+    ]
+   ],
+   "limb": "RightFoot",
+   "offset": [
+    0.0,
+    -0.05
+   ],
+   "radius": 0.36,
+   "around": true,
+   "dive": 12.5,
+   "land": 0.18,
+   "sound": [
+    "fleety_stomp",
+    -11
+   ]
+  }
+ }
+}

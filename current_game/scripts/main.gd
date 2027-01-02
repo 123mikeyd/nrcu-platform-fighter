@@ -58,7 +58,7 @@ var heavy_bag_mode: Node   # Heavy Bag mini-game round (null outside the mini-ga
 const Unlocks = preload("res://scripts/unlocks.gd")
 
 
-const STORY_ORDER := ["bobo", "don_piedro", "witcheer", "ggb", "turbofit", "doge_man", "teknium"]
+const STORY_ORDER := ["bobo", "don_v2", "witcheer", "ggb", "turbofit", "doge_v2", "teknium"]
 const StoryCredits = preload("res://scripts/story_credits.gd")
 var story_route: Array = []
 
@@ -216,7 +216,7 @@ func _process(_delta: float) -> void:
     hud_controls.visible = not touch_hud and dev_on
     for i in hud_labels.size():
         hud_labels[i].position.y = 80 if touch_hud else 605
-        hud_labels[i].add_theme_font_size_override("font_size", 22 if touch_hud else 18)
+        hud_labels[i].add_theme_font_size_override("font_size", _hud_font_size(hud_labels[i], 22 if touch_hud else 18))
     bobo_health_bar.position.y = 140 if touch_hud else 653
     for i in range(fighters.size()):
         var fighter = fighters[i]
@@ -225,12 +225,28 @@ func _process(_delta: float) -> void:
         if heavy_bag_mode:   # mini-game: no damage %, and no label for the bag
             hud_labels[i].text = "" if fighter.has_method("is_heavy_bag") else "P%d  %s\nSTOCKS %d" % [fighter.player_index, fighter.fighter_name, fighter.stocks]
         if fighter.get_script().resource_path == "res://scripts/bobo_fighter.gd":
-            hud_labels[i].text = "BOBO\n%d / 400 HP" % ceili(fighter.health)
+            hud_labels[i].text = "HERMES CRAB\n%d / 400 HP" % ceili(fighter.health)
             bobo_health_bar.value = fighter.health
+
+
+func _hud_font_size(label: Label, size: int) -> int:
+    # A long name with a team tag ("P2  DON PIEDRO SAVASTANO  TEAM B") is wider than the 315 px between two HUD slots:
+    # step the size down until the name line fits. Worked out again only when the line or the usual size changes.
+    var line := label.text.get_slice("\n", 0)
+    var key := "%d|%s" % [size, line]
+    if label.get_meta("hud_fit_key", "") == key: return label.get_meta("hud_fit_size")
+    var font := label.get_theme_font("font")
+    while size > 12 and font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > 300.0: size -= 1
+    label.set_meta("hud_fit_key", key); label.set_meta("hud_fit_size", size)
+    return size
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
     if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+        if has_node("FinalBlow"):
+            get_viewport().set_input_as_handled()
+            get_node("FinalBlow").finish()
+            return
         if preparing:
             show_setup()
             get_viewport().set_input_as_handled()
@@ -377,6 +393,7 @@ func _spawn_match_fighter(slot: Dictionary, i: int, teams: bool, palette_counts:
     hud_labels[fighters.size()].modulate = Config.PLAYER_COLORS[i]
     var player_marker: Label3D = fighter.get_node_or_null("PlayerLabel")
     if player_marker:
+        player_marker.layers = 1 << 19  # match camera only; keep replay closeups clean
         player_marker.modulate = Config.PLAYER_COLORS[i]
         player_marker.text = "P%d" % [i + 1] + (" · " + ("A" if slot.team == 0 else "B") if teams else "")
     fighters.append(fighter)
@@ -517,8 +534,8 @@ func _layout_story_panel(compact: bool) -> void:
 func _show_story_victory(headline: String, opponent: String) -> void:
     if victory_screen == null: return
     _layout_result(true)
-    victory_screen.show_results([{"id": story_hero, "color": player_one.body_color, "costume": player_one.costume_id}],
-        [{"id": opponent, "color": player_two.body_color, "costume": player_two.costume_id}], headline)
+    victory_screen.show_results([preload("res://scripts/legacy_palettes.gd").result(story_hero, player_one)],
+        [preload("res://scripts/legacy_palettes.gd").result(opponent, player_two)], headline)
 
 func _on_story_vs_finished() -> void:
 
@@ -614,8 +631,8 @@ func open_story() -> void:
     story_route = []
     setup.hide()
     story_state = "ready"
-    story_title.text = "STORY 01 / BOBO"
-    story_detail.text = "THE GAUNTLET · your hero is skipped\n\nFirst up: Bobo, a big goofball with a slow two-hit claw attack.\nDeplete Bobo's 400 HP. Dodge his claws, then punish the recovery!\nHe stays put. You have three stocks — watch the edges!\n\n" + _story_controls_text()
+    story_title.text = "STORY 01 / HERMES CRAB"
+    story_detail.text = "THE GAUNTLET · your hero is skipped\n\nFirst up: Hermes Crab, a big goofball with a slow two-hit claw attack.\nDeplete his 400 HP. Dodge his claws, then punish the recovery!\nHe stays put. You have three stocks — watch the edges!\n\n" + _story_controls_text()
     story_choice_row.show()
     Unlocks.apply_to_option(story_character, [])
     story_action.text = "START ENCOUNTER"
@@ -702,7 +719,7 @@ func start_story() -> void:
     if started:
         story_state = "playing"
         hud_title.text = "STORY %02d — %s VS %s" % [story_encounter + 1, player_one.fighter_name, _story_name(opponent)]
-        hud_controls.text = "YOU / P1: WASD move & aim · Space jump · J basic · K special\n%s · Esc: pause" % ("Bobo: 400 HP · slow two-hit claws · punish his recovery!" if opponent == "bobo" else "%s: Normal bot · three stocks" % _story_display(opponent))
+        hud_controls.text = "YOU / P1: WASD move & aim · Space jump · J basic · K special\n%s · Esc: pause" % ("Hermes Crab: 400 HP · slow two-hit claws · punish his recovery!" if opponent == "bobo" else "%s: Normal bot · three stocks" % _story_display(opponent))
         player_one.reset_fighter(p1_spawn, true)
 
         player_two.reset_fighter(Vector3(0.6, 1.0, 0.0) if opponent == "bobo" else p2_spawn, true)
@@ -738,6 +755,7 @@ func _create_fighter(slot: Dictionary, index: int, bobo_encounter: bool, heavy_b
     if slot.character == "flownium": return load("res://scripts/flownium_player.gd").new()
     if slot.character == "fleety": return load("res://fleet/runner.gd").new()
     if slot.character == "quark": return load("res://quark/fighter.gd").new()
+    if preload("res://newcomers/index.gd").has(slot.character): return preload("res://newcomers/index.gd").create(slot.character)
     return FighterScript.new()
 
 
@@ -1019,7 +1037,7 @@ func _on_fighter_eliminated(_loser: CharacterBody3D) -> void:
         story_choice_row.hide()
         winner_label.visible = false
         if won:
-            story_detail.text = "Bobo is all tuckered out. You win this first encounter!" if opponent == "bobo" else "%s defeated! %d of %d cleared." % [_story_display(opponent), story_encounter + 1, story_route.size()]
+            story_detail.text = "Hermes Crab is all tuckered out. You win this first encounter!" if opponent == "bobo" else "%s defeated! %d of %d cleared." % [_story_display(opponent), story_encounter + 1, story_route.size()]
             story_action.text = "NEXT ENCOUNTER"
             _show_story_victory(story_title.text, opponent)
             if last:
@@ -1032,12 +1050,17 @@ func _on_fighter_eliminated(_loser: CharacterBody3D) -> void:
                 return
             _layout_story_panel(true)
         else:
-            story_detail.text = "Out of stocks! Bobo is still standing.\nRetry with three fresh stocks and Bobo at 400 HP." if opponent == "bobo" else "Out of stocks! %s wins this encounter.\nRetry with three fresh stocks for both fighters." % _story_display(opponent)
+            story_detail.text = "Out of stocks! Hermes Crab is still standing.\nRetry with three fresh stocks and Hermes Crab at 400 HP." if opponent == "bobo" else "Out of stocks! %s wins this encounter.\nRetry with three fresh stocks for both fighters." % _story_display(opponent)
             story_action.text = "RETRY"
             _layout_story_panel(false)
         story_panel.show()
         story_action.grab_focus()
         return
+    var take = _loser.get_node_or_null("ImpactTake")
+    if take and take.locked and not take.is_queued_for_deletion() and take.attacker in survivors and (take.frames.size() or DisplayServer.get_name() == "headless"):
+        take.play()
+        await take.completed
+        if not match_over or _loser not in fighters: return
     if survivors.is_empty():
         winner_label.text = "DRAW"
     elif teams_enabled:
@@ -1059,7 +1082,7 @@ func _show_victory(survivors: Array) -> void:
     var winners: Array = []
     var losers: Array = []
     for fighter in fighters:
-        var entry := {"id": fighter.character_id, "color": fighter.body_color, "costume": fighter.costume_id}
+        var entry := preload("res://scripts/legacy_palettes.gd").result(fighter.character_id, fighter)
         if fighter in survivors or (teams_enabled and fighter.team_id == survivors[0].team_id): winners.append(entry)
         else: losers.append(entry)
     victory_screen.show_results(winners, losers, winner_label.text)
@@ -1076,6 +1099,7 @@ func _layout_result(compact: bool) -> void:
         action.position = Vector2(30 + i * 335, 62 if compact else 160)
 
 func _reset_match() -> void:
+    if has_node("FinalBlow"): return
     if preparing: return
     if is_instance_valid(encounter):
         _clear_encounter()

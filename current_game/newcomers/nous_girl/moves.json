@@ -1,0 +1,417 @@
+{
+ "speed": 1.04,
+ "body": {
+  "head": [
+   0.07,
+   0.17,
+   0.16
+  ],
+  "torso": 0.2,
+  "leg": 0.12,
+  "arm": 0.09
+ },
+ "beat": {
+  "period": 0.5,
+  "window": 0.085,
+  "bonus": 1.3,
+  "max_groove": 3
+ },
+ "bass_note": {
+  "duration": 0.4,
+  "fire_at": 0.13,
+  "speed": 10.0,
+  "damage": 5.0,
+  "push": 3.2,
+  "lifetime": 1.1,
+  "beat_speed": 14.0,
+  "beat_damage": 8.0,
+  "beat_push": 5.0
+ },
+ "beat_step": {
+  "duration": 0.36,
+  "speed": 11.5,
+  "travel": 0.22,
+  "damage": 6.0,
+  "push": 4.2,
+  "radius": 0.46,
+  "links": 2,
+  "link_from": 0.2,
+  "reach": 0.66
+ },
+ "volume_up": {
+  "duration": 0.62,
+  "rise": 12.6,
+  "drift": 3.2,
+  "damage": 4.0,
+  "push": 1.0,
+  "last_damage": 5.0,
+  "last_push": 5.4,
+  "radius": 0.8
+ },
+ "drop": {
+  "duration": 0.58,
+  "fire_at": 0.24,
+  "damage": [
+   5,
+   9,
+   14,
+   20
+  ],
+  "push": [
+   3.6,
+   5.0,
+   6.8,
+   9.0
+  ],
+  "range": [
+   1.3,
+   1.7,
+   2.2,
+   2.8
+  ]
+ },
+ "slots": {
+  "jab": "SNARE",
+  "side": "TURNTABLE",
+  "run": "CROWD SURF",
+  "up": "TREBLE KICK",
+  "down": "BREAKBEAT",
+  "nair": "FEEDBACK",
+  "fair": "SIDE B",
+  "bair": "REWIND",
+  "uair": "HIGH NOTE",
+  "dair": "BASS STOMP"
+ },
+ "normals": {
+  "SNARE": {
+   "duration": 0.3,
+   "hits": [
+    [
+     0.07,
+     0.15,
+     4,
+     1.4,
+     0.25
+    ]
+   ],
+   "limb": "LeftHand",
+   "offset": [
+    0.12,
+    0.0
+   ],
+   "radius": 0.24,
+   "step": [
+    0.01,
+    0.1,
+    3.6
+   ],
+   "next": "HI-HAT",
+   "next_at": 0.17,
+   "sound": [
+    "swing_light",
+    -12
+   ]
+  },
+  "HI-HAT": {
+   "duration": 0.3,
+   "hits": [
+    [
+     0.07,
+     0.15,
+     4,
+     1.4,
+     0.25
+    ]
+   ],
+   "limb": "RightHand",
+   "offset": [
+    0.14,
+    0.0
+   ],
+   "radius": 0.26,
+   "step": [
+    0,
+    0.11,
+    5.0
+   ],
+   "next": "KICK DRUM",
+   "next_at": 0.17,
+   "sound": [
+    "swing_light",
+    -11
+   ]
+  },
+  "KICK DRUM": {
+   "duration": 0.5,
+   "hits": [
+    [
+     0.13,
+     0.24,
+     7,
+     5.8,
+     0.4
+    ]
+   ],
+   "limb": "RightFoot",
+   "offset": [
+    0.16,
+    0.04
+   ],
+   "radius": 0.36,
+   "step": [
+    0.02,
+    0.16,
+    4.6
+   ],
+   "trail": true,
+   "sound": [
+    "kick_swing",
+    -10
+   ]
+  },
+  "TURNTABLE": {
+   "duration": 0.5,
+   "hits": [
+    [
+     0.15,
+     0.26,
+     9,
+     5.4,
+     0.32
+    ]
+   ],
+   "limb": "RightFoot",
+   "offset": [
+    0.14,
+    0.02
+   ],
+   "radius": 0.36,
+   "step": [
+    0.04,
+    0.18,
+    3.4
+   ],
+   "trail": true,
+   "sound": [
+    "spin_swing",
+    -11
+   ]
+  },
+  "CROWD SURF": {
+   "duration": 0.54,
+   "hits": [
+    [
+     0.08,
+     0.3,
+     8,
+     5.2,
+     0.6
+    ]
+   ],
+   "limb": "RightFoot",
+   "offset": [
+    0.12,
+    0.05
+   ],
+   "radius": 0.36,
+   "dash": 10.8,
+   "sound": [
+    "dash",
+    -10
+   ]
+  },
+  "TREBLE KICK": {
+   "duration": 0.46,
+   "hits": [
+    [
+     0.1,
+     0.23,
+     8,
+     5.0,
+     1.7
+    ]
+   ],
+   "limb": "RightFoot",
+   "offset": [
+    0.26,
+    0.1
+   ],
+   "radius": 0.4,
+   "column": 0.7,
+   "step": [
+    0.02,
+    0.1,
+    2.6
+   ],
+   "trail": true,
+   "sound": [
+    "kick_swing",
+    -11
+   ]
+  },
+  "BREAKBEAT": {
+   "duration": 0.5,
+   "hits": [
+    [
+     0.1,
+     0.33,
+     6,
+     3.6,
+     0.6
+    ]
+   ],
+   "limb": "RightFoot",
+   "offset": [
+    0.28,
+    0.08
+   ],
+   "radius": 0.42,
+   "around": true,
+   "trail": true,
+   "step": [
+    0.02,
+    0.1,
+    1.6
+   ],
+   "sound": [
+    "spin_swing",
+    -11
+   ]
+  },
+  "FEEDBACK": {
+   "air": true,
+   "duration": 0.48,
+   "hits": [
+    [
+     0.07,
+     0.15,
+     3,
+     1.0,
+     0.35
+    ],
+    [
+     0.22,
+     0.33,
+     6,
+     4.6,
+     0.45
+    ]
+   ],
+   "limb": "Spine1",
+   "offset": [
+    0,
+    -0.18
+   ],
+   "radius": 1.08,
+   "around": true,
+   "land": 0.08,
+   "sound": [
+    "spin_swing",
+    -12
+   ]
+  },
+  "SIDE B": {
+   "air": true,
+   "duration": 0.42,
+   "hits": [
+    [
+     0.1,
+     0.22,
+     8,
+     4.8,
+     0.3
+    ]
+   ],
+   "limb": "RightFoot",
+   "offset": [
+    0.22,
+    0
+   ],
+   "radius": 0.38,
+   "land": 0.09,
+   "trail": true,
+   "sound": [
+    "kick_swing",
+    -11
+   ]
+  },
+  "REWIND": {
+   "air": true,
+   "duration": 0.44,
+   "hits": [
+    [
+     0.11,
+     0.22,
+     10,
+     5.8,
+     0.3
+    ]
+   ],
+   "limb": "LeftFoot",
+   "offset": [
+    0.22,
+    0
+   ],
+   "radius": 0.4,
+   "back": true,
+   "land": 0.11,
+   "trail": true,
+   "sound": [
+    "kick_swing",
+    -10
+   ]
+  },
+  "HIGH NOTE": {
+   "air": true,
+   "duration": 0.44,
+   "hits": [
+    [
+     0.1,
+     0.24,
+     8,
+     4.4,
+     1.7
+    ]
+   ],
+   "limb": "RightFoot",
+   "offset": [
+    0,
+    0.12
+   ],
+   "radius": 0.52,
+   "around": true,
+   "land": 0.08,
+   "trail": true,
+   "sound": [
+    "spin_swing",
+    -12
+   ]
+  },
+  "BASS STOMP": {
+   "air": true,
+   "duration": 0.62,
+   "hits": [
+    [
+     0.13,
+     0.54,
+     10,
+     5.2,
+     -0.5
+    ]
+   ],
+   "limb": "RightFoot",
+   "offset": [
+    0,
+    -0.05
+   ],
+   "radius": 0.36,
+   "around": true,
+   "dive": 12.5,
+   "land": 0.18,
+   "sound": [
+    "fleety_stomp",
+    -11
+   ]
+  }
+ }
+}

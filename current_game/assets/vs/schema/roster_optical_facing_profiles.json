@@ -161,5 +161,30 @@
    1536
   ],
   "opposite_side_rule": "horizontal_mirror"
+ },
+ "doge_v2": {
+  "canonical_inward_side": "right",
+  "mirror_safe": true,
+  "center_suitability": 0.1,
+  "silhouette": "standard_wide",
+  "primary_aspect": 0.7409,
+  "original_dimensions": [
+   1138,
+   1536
+  ],
+  "opposite_side_rule": "horizontal_mirror",
+  "center_rule": "use only when optimizer selects; FFA_3 minimizes center_suitability penalty"
+ },
+ "don_v2": {
+  "canonical_inward_side": "right",
+  "mirror_safe": true,
+  "center_suitability": 0.5,
+  "silhouette": "standard",
+  "primary_aspect": 1.0215,
+  "original_dimensions": [
+   1569,
+   1536
+  ],
+  "opposite_side_rule": "horizontal_mirror"
  }
 }

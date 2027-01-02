@@ -26,11 +26,11 @@ const FLEETY := [
     {"label": "Promotion",          "button": "F", "dir": "up",       "air": false, "hit": -1.0, "whiff": -1.0, "note": "anti-air; connects vs an elevated target"},
     {"label": "Budget Cuts",        "button": "F", "dir": "down",     "air": false, "hit": 1.0,  "whiff": 3.8},
     # Air F string
-    {"label": "Spinning Double Kick", "button": "F", "dir": "",       "air": true,  "hit": -1.0, "whiff": -1.0, "note": "air; at most two hits"},
-    {"label": "Rear Heel",            "button": "F", "dir": "back",   "air": true,  "hit": -1.0, "whiff": -1.0, "note": "strikes behind the facing"},
-    {"label": "Overhead Scissors",    "button": "F", "dir": "up",     "air": true,  "hit": -1.0, "whiff": -1.0, "note": "air anti-air"},
-    {"label": "Flying Dropkick",      "button": "F", "dir": "forward","air": true,  "hit": -1.0, "whiff": -1.0, "note": "air forward kick"},
-    {"label": "Two-Foot Stomp",       "button": "F", "dir": "down",   "air": true,  "hit": -1.0, "whiff": -1.0, "note": "air; two hits"},
+    {"label": "Pocket Check",         "button": "F", "dir": "",       "air": true,  "hit": -1.0, "whiff": -1.0, "note": "air; hits both sides once"},
+    {"label": "Kickback",             "button": "F", "dir": "back",   "air": true,  "hit": -1.0, "whiff": -1.0, "note": "strikes behind the facing"},
+    {"label": "Shakedown",            "button": "F", "dir": "up",     "air": true,  "hit": -1.0, "whiff": -1.0, "note": "air anti-air, straight above"},
+    {"label": "Bounced Cheque",       "button": "F", "dir": "forward","air": true,  "hit": -1.0, "whiff": -1.0, "note": "air forward kick"},
+    {"label": "Bear Market",          "button": "F", "dir": "down",   "air": true,  "hit": -1.0, "whiff": -1.0, "note": "air dive; a Last Cent adds a burst on landing"},
     # G string — ground
     {"label": "Loose Change",       "button": "G", "dir": "",        "air": false, "hit": -1.0, "whiff": -1.0, "note": "neutral special; deals no damage"},
     {"label": "Overdraft",          "button": "G", "dir": "forward", "air": false, "hit": 1.02, "whiff": 7.5, "note": "side special dash (7.5 = whiff reach, it travels)"},

@@ -5,7 +5,7 @@ body:
   - type: input
     id: build
     attributes:
-      label: Version (for example v0.7.5)
+      label: Version (for example v0.8)
     validations:
       required: true
   - type: textarea
